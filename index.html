@@ -39,25 +39,27 @@
 
     header {
       background-color: var(--bg-header);
-      height: clamp(60px, 8vh, 76px);
-      padding: 0 clamp(16px, 3vw, 36px);
+      min-height: clamp(58px, 8vh, 76px);
+      padding: 8px clamp(12px, 3vw, 36px);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
       flex-shrink: 0;
       position: sticky;
       top: 0;
       z-index: 40;
-      overflow: hidden;
     }
 
     .logo-wrap {
       display: flex;
       align-items: center;
       user-select: none;
-      height: 100%;
+      height: 44px;
       text-decoration: none;
       transition: transform 0.12s ease, opacity 0.15s ease;
+      flex-shrink: 0;
     }
 
     .logo-wrap:hover {
@@ -69,7 +71,7 @@
     }
 
     .logo-img {
-      height: clamp(110px, 14vw, 155px);
+      height: clamp(92px, 12vw, 145px);
       width: auto;
       display: block;
       object-fit: contain;
@@ -78,29 +80,31 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
-    .qa-nav-btn {
+    .nav-pill {
       font-family: 'Orbitron', sans-serif;
       font-weight: 700;
-      font-size: clamp(11px, 1.35vw, 13.5px);
-      letter-spacing: 0.06em;
+      font-size: clamp(10px, 1.25vw, 12.5px);
+      letter-spacing: 0.04em;
       color: var(--ink);
       background-color: #FFFFFF;
       border: 1.5px solid var(--ink);
       border-radius: 999px;
-      padding: 7px clamp(14px, 1.8vw, 18px);
+      padding: 6px clamp(10px, 1.5vw, 16px);
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      white-space: nowrap;
       transition: transform 0.12s ease, background-color 0.15s ease;
       flex-shrink: 0;
     }
 
-    .qa-nav-btn:hover {
+    .nav-pill:hover {
       transform: scale(1.03);
       background-color: var(--card-qa);
     }
@@ -109,22 +113,22 @@
       display: none;
       font-family: 'Orbitron', sans-serif;
       font-weight: 700;
-      font-size: clamp(11px, 1.3vw, 13px);
-      letter-spacing: 0.06em;
+      font-size: clamp(10px, 1.25vw, 12.5px);
+      letter-spacing: 0.04em;
       color: #fff;
       background-color: #000;
       border: 1.5px solid #000;
       border-radius: 999px;
-      padding: 7px clamp(13px, 1.8vw, 18px);
+      padding: 6px clamp(10px, 1.5vw, 16px);
       cursor: pointer;
       text-decoration: none;
+      white-space: nowrap;
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
     body.admin-mode .logs-tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
     }
 
     .logs-tab-btn:hover {
@@ -134,14 +138,15 @@
     .role-btn {
       font-family: 'Orbitron', sans-serif;
       font-weight: 700;
-      font-size: clamp(12px, 1.5vw, 15px);
-      letter-spacing: 0.08em;
+      font-size: clamp(10.5px, 1.35vw, 14px);
+      letter-spacing: 0.06em;
       color: var(--ink);
       background-color: var(--badge-guest);
       border: none;
       border-radius: 999px;
-      padding: 7px clamp(16px, 2.2vw, 22px);
+      padding: 6px clamp(12px, 1.8vw, 20px);
       cursor: pointer;
+      white-space: nowrap;
       transition: transform 0.12s ease, background-color 0.2s ease;
       flex-shrink: 0;
     }
@@ -916,6 +921,21 @@
         max-height: 180px;
       }
     }
+
+    @media (max-width: 520px) {
+      .logo-wrap {
+        height: 36px;
+      }
+      .logo-img {
+        height: 82px;
+      }
+      .nav-pill,
+      .logs-tab-btn,
+      .role-btn {
+        font-size: 9.5px;
+        padding: 5px 8px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -925,9 +945,9 @@
       <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
     </a>
     <div class="header-actions">
-      <a href="./library.html" class="qa-nav-btn">LIBRARY</a>
-      <a href="./qna.html" class="qa-nav-btn">Q&amp;A</a>
-      <a href="./logs.html" class="logs-tab-btn">ACCESS LOGS</a>
+      <a href="./library.html" class="nav-pill">LIBRARY</a>
+      <a href="./qna.html" class="nav-pill">Q&amp;A</a>
+      <a href="./logs.html" class="logs-tab-btn">LOGS</a>
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>
   </header>
