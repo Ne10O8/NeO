@@ -1256,6 +1256,7 @@
 본 약관은 2026년 12월 15일부터 시행합니다.`;
 
     const TERMS_STORAGE_KEY = "ne10o8_terms_agreed_v1";
+    const MAX_ACCURACY_METERS = 100; // 오차 반경(m) 초과 시 대략적 위치로 간주하고 차단 (예: 50~300 사이로 조절 가능)
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -1386,10 +1387,10 @@
         return {
           badge: `iOS · ${browser}`,
           diagramSvg: buildIosSettingsDiagramSvg(),
-          caption: "아이폰/아이패드는 설정 앱에서 위치 서비스와 브라우저 권한을 함께 켜야 합니다.",
+          caption: "아이폰/아이패드는 설정 앱에서 위치 서비스와 정확한 위치 스위치를 함께 켜야 합니다.",
           steps: [
             "기기 [설정] → [개인정보 보호 및 보안] → [위치 서비스]를 켜세요.",
-            `[설정] → [${browser === "Safari" ? "Safari" : browser}] → [위치]에서 [묻기] 또는 [앱을 사용하는 동안]을 선택하세요.`,
+            `[설정] → [${browser === "Safari" ? "Safari" : browser}] → [위치]에서 [앱을 사용하는 동안]을 선택하고 [정확한 위치]를 켜세요.`,
             "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
           ]
         };
@@ -1398,11 +1399,11 @@
       if (isAndroid) {
         return {
           badge: `Android · ${browser}`,
-          diagramSvg: buildAddressBarDiagramSvg("위치 허용"),
-          caption: "주소창 왼쪽 아이콘을 누르면 바로 위치 권한을 바꿀 수 있습니다.",
+          diagramSvg: buildAddressBarDiagramSvg("정확한 위치"),
+          caption: "주소창 왼쪽 아이콘을 누르면 위치 권한과 정확한 위치 옵션을 바꿀 수 있습니다.",
           steps: [
             "브라우저 주소창 왼쪽 아이콘(또는 우측 메뉴 ⋮) → [권한 / 사이트 설정] → [위치]를 [허용]으로 바꾸세요.",
-            `안 보이면 기기 [설정] → [애플리케이션] → [${browser}] → [권한] → [위치]에서 [허용]을 선택하세요.`,
+            "가능하다면 [정확한 위치 사용] 옵션을 켜고, 안 보이면 기기 [설정] → [위치]에서 정확도를 확인하세요.",
             "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
           ]
         };
@@ -1414,7 +1415,7 @@
           diagramSvg: buildAddressBarDiagramSvg("위치 허용"),
           caption: "주소창 왼쪽 아이콘과 Mac 위치 서비스 둘 다 켜져 있어야 합니다.",
           steps: [
-            `브라우저 주소창 왼쪽 아이콘을 눌러 [위치] 권한을 [허용]으로 변경하세요.`,
+            "브라우저 주소창 왼쪽 아이콘을 눌러 [위치] 권한을 [허용]으로 변경하세요.",
             `Mac [시스템 설정] → [개인정보 보호 및 보안] → [위치 서비스]에서 [${browser}]가 켜져 있는지 확인하세요.`,
             "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
           ]
@@ -1436,8 +1437,10 @@
       termsModal.classList.remove("open");
       if (reason === "gps") {
         const guide = getDeviceAndBrowserGuide();
-        blockedTitle.textContent = "GPS 위치 권한이 허용되지 않았습니다";
-        blockedDesc.innerHTML = "정확한 위치(GPS) 허용이 필요합니다. 아래 안내에 따라 위치를 허용해 주세요.";
+        blockedTitle.textContent = "정확한 GPS 위치가 확인되지 않았습니다";
+        blockedDesc.innerHTML =
+          `위치 권한을 <strong>정확한 위치</strong>(오차 반경 ${MAX_ACCURACY_METERS}m 이내)로 허용해야 이용할 수 있습니다.<br />` +
+          "대략적 위치만 켜져 있거나 신호가 약할 경우 차단될 수 있습니다.";
         gpsGuideBadge.textContent = guide.badge;
         gpsGuideDiagram.innerHTML = guide.diagramSvg;
         gpsGuideCaption.textContent = guide.caption;
@@ -1557,6 +1560,12 @@
 
       try {
         const gps = await requireGpsPosition();
+
+        if (typeof gps.accuracy !== "number" || gps.accuracy > MAX_ACCURACY_METERS) {
+          showBlockedScreen("gps");
+          return;
+        }
+
         blockedScreen.classList.remove("open");
         termsModal.classList.remove("open");
 
@@ -1567,7 +1576,7 @@
         const ipMeta = await fetchIpMeta();
         const locParts = [ipMeta.city, ipMeta.region, ipMeta.country].filter(Boolean);
         const baseLoc = locParts.length ? locParts.join(", ") : "GPS Location";
-        const locLabel = `${baseLoc} (GPS ±${gps.accuracy ?? "?"}m)`;
+        const locLabel = `${baseLoc} (GPS ±${gps.accuracy}m)`;
 
         push(ref(db, "neo/accessLogs"), {
           ip: ipMeta.ip,
