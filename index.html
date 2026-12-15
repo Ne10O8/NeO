@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <title>NE10O8 | MEMO</title>
+  <title>NE10O8 | STATUS & MEMO</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -526,14 +526,14 @@
     <section class="card status-card">
       <div class="status-display-wrap">
         <div id="statusText" class="status-display">410 GONE</div>
-        <div id="statusSub" class="status-sub">현재 자리를 비웠습니다.</div>
+        <div id="statusSub" class="status-sub">-</div>
       </div>
 
       <div class="admin-status-panel">
         <div class="preset-row">
           <button class="preset-chip" type="button" data-code="200 OK" data-sub="현재 자리에 있습니다." data-color="#1E7E34">200 OK</button>
           <button class="preset-chip" type="button" data-code="404" data-sub="찾을 수 없음 · 연결 불가" data-color="#D93025">404</button>
-          <button class="preset-chip" type="button" data-code="410 GONE" data-sub="현재 자리를 비웠습니다." data-color="#000000">410 GONE</button>
+          <button class="preset-chip" type="button" data-code="410 GONE" data-sub="-" data-color="#000000">410 GONE</button>
           <button class="preset-chip" type="button" data-code="423 LOCKED" data-sub="집중 작업 중 · 방해 금지" data-color="#E67E22">423 LOCKED</button>
           <button class="preset-chip" type="button" data-code="503 BUSY" data-sub="외부 일정 / 이동 중" data-color="#1A73E8">503 BUSY</button>
         </div>
@@ -641,7 +641,7 @@
 
     let currentStatus = {
       code: "410 GONE",
-      sub: "현재 자리를 비웠습니다.",
+      sub: "-",
       color: "#000000"
     };
     let historyItems = [];
@@ -705,7 +705,7 @@
     function renderStatus() {
       statusText.textContent = currentStatus.code || "410 GONE";
       statusText.style.color = currentStatus.color || "#000000";
-      statusSub.textContent = currentStatus.sub || "";
+      statusSub.textContent = currentStatus.sub ?? "-";
       colorPicker.value = currentStatus.color || "#000000";
     }
 
@@ -871,7 +871,7 @@
 
     document.getElementById("saveStatusBtn").addEventListener("click", () => {
       const code = document.getElementById("customStatusInput").value.trim() || currentStatus.code;
-      const sub = document.getElementById("customSubInput").value.trim();
+      const sub = document.getElementById("customSubInput").value.trim() || "-";
       set(ref(db, "neo/status"), {
         code,
         sub,
@@ -880,7 +880,7 @@
         alert("상태 저장에 실패했습니다. 관리자 로그인 상태를 확인하세요.");
         console.error(err);
       });
-      pushHistoryLog(`[상태 변경] ${code}${sub ? " - " + sub : ""}`);
+      pushHistoryLog(`[상태 변경] ${code} - ${sub}`);
     });
 
     document.getElementById("historyForm").addEventListener("submit", (e) => {
