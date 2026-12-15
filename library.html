@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>NE10O8 | LIBRARY</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg-header: #DEDEDE;
+      --bg-body: #F9F9EE;
+      --card-main: #F3F3EE;
+      --card-history: #D4C4A1;
+      --card-visit: #D5D067;
+      --card-qa: #E8E4D5;
+      --badge-guest: #5DA832;
+      --badge-admin: #F5D21F;
+      --ink: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--bg-header);
+      height: clamp(60px, 8vh, 76px);
+      padding: 0 clamp(16px, 3vw, 36px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      overflow: hidden;
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      user-select: none;
+      height: 100%;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .logo-wrap:hover {
+      opacity: 0.85;
+    }
+
+    .logo-wrap:active {
+      transform: scale(0.97);
+    }
+
+    .logo-img {
+      height: clamp(110px, 14vw, 155px);
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 1.3vw, 13px);
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      background-color: #FFFFFF;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 7px clamp(13px, 1.7vw, 17px);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .back-btn:hover {
+      transform: scale(1.03);
+      background-color: var(--card-main);
+    }
+
+    .role-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 1.4vw, 14px);
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      background-color: var(--badge-guest);
+      border-radius: 999px;
+      padding: 7px clamp(14px, 2vw, 20px);
+    }
+
+    .role-badge.is-admin {
+      background-color: var(--badge-admin);
+    }
+
+    main {
+      flex: 1;
+      padding: clamp(14px, 3vw, 36px);
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .library-shell {
+      background-color: var(--card-main);
+      border: 2px solid #000;
+      border-radius: 14px;
+      padding: clamp(18px, 2.5vw, 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .page-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(18px, 2vw, 22px);
+      letter-spacing: 0.04em;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.75);
+      color: #000;
+      cursor: pointer;
+    }
+
+    .filter-btn.active {
+      background: #000;
+      color: #fff;
+    }
+
+    .admin-book-form {
+      display: none;
+      background: var(--bg-body);
+      border: 1.5px solid #000;
+      border-radius: 12px;
+      padding: 14px;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    body.admin-mode .admin-book-form {
+      display: flex;
+    }
+
+    .form-heading {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 140px;
+      gap: 8px;
+    }
+
+    input[type="text"], select {
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #000;
+      outline: none;
+    }
+
+    .form-bottom-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .form-bottom-row input[type="text"] {
+      flex: 1;
+    }
+
+    .action-btn {
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .shelf-grid.single-col {
+      grid-template-columns: 1fr;
+    }
+
+    .shelf-panel {
+      border: 1.5px solid #000;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .shelf-panel.reading {
+      background-color: var(--card-visit);
+    }
+
+    .shelf-panel.read {
+      background-color: var(--card-history);
+    }
+
+    .shelf-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid #000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .shelf-badge {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      background: #000;
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 9px;
+    }
+
+    .book-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .book-card {
+      background: rgba(255, 255, 255, 0.84);
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .book-title {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .book-author {
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.72;
+      margin-top: 2px;
+    }
+
+    .book-note {
+      font-size: 13px;
+      line-height: 1.45;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+
+    .admin-book-actions {
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    body.admin-mode .admin-book-actions {
+      display: flex;
+    }
+
+    .toggle-status-btn {
+      background: var(--badge-admin);
+      color: #000;
+      border: 1.2px solid #000;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .del-btn {
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 820px) {
+      .form-grid,
+      .shelf-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-bottom-row {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="./index.html" class="logo-wrap" title="NE10O8 메인으로 이동">
+      <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
+    </a>
+    <div class="header-actions">
+      <a href="./index.html" class="back-btn">&larr; MAIN</a>
+      <span id="roleBadge" class="role-badge">GUEST</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="library-shell">
+      <div class="page-title">
+        <span>READING LIBRARY</span>
+        <div class="filter-row">
+          <button class="filter-btn active" data-filter="all" type="button">ALL</button>
+          <button class="filter-btn" data-filter="reading" type="button">READING</button>
+          <button class="filter-btn" data-filter="read" type="button">READ</button>
+        </div>
+      </div>
+
+      <form id="bookForm" class="admin-book-form">
+        <div class="form-heading">ADMIN · ADD BOOK</div>
+        <div class="form-grid">
+          <input type="text" id="bookTitleInput" placeholder="책 제목" required />
+          <input type="text" id="bookAuthorInput" placeholder="저자 (선택)" />
+          <select id="bookStatusSelect">
+            <option value="reading">읽고 있는 책</option>
+            <option value="read">읽은 책</option>
+          </select>
+        </div>
+        <div class="form-bottom-row">
+          <input type="text" id="bookNoteInput" placeholder="한 줄 메모나 인상 깊었던 부분 (선택)" />
+          <button type="submit" class="action-btn">책 등록</button>
+        </div>
+      </form>
+
+      <div id="shelfGrid" class="shelf-grid">
+        <div id="readingPanel" class="shelf-panel reading">
+          <div class="shelf-title">
+            <span>READING · 읽고 있는 책</span>
+            <span id="readingCount" class="shelf-badge">0</span>
+          </div>
+          <div id="readingList" class="book-list"></div>
+        </div>
+
+        <div id="readPanel" class="shelf-panel read">
+          <div class="shelf-title">
+            <span>READ · 읽은 책</span>
+            <span id="readCount" class="shelf-badge">0</span>
+          </div>
+          <div id="readList" class="book-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getDatabase, ref, push, update, remove, onValue, query, limitToLast
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    import {
+      getAuth, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCVBFqB1pb4X2pfsjOkVqBjr51FP9CS4Lg",
+      authDomain: "ne10o8-5c600.firebaseapp.com",
+      databaseURL: "https://ne10o8-5c600-default-rtdb.firebaseio.com",
+      projectId: "ne10o8-5c600",
+      storageBucket: "ne10o8-5c600.firebasestorage.app",
+      messagingSenderId: "161933137446",
+      appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+
+    let isAdmin = false;
+    let currentFilter = "all";
+    let books = [];
+
+    const roleBadge = document.getElementById("roleBadge");
+    const bookForm = document.getElementById("bookForm");
+    const bookTitleInput = document.getElementById("bookTitleInput");
+    const bookAuthorInput = document.getElementById("bookAuthorInput");
+    const bookStatusSelect = document.getElementById("bookStatusSelect");
+    const bookNoteInput = document.getElementById("bookNoteInput");
+    const readingPanel = document.getElementById("readingPanel");
+    const readPanel = document.getElementById("readPanel");
+    const shelfGrid = document.getElementById("shelfGrid");
+    const readingList = document.getElementById("readingList");
+    const readList = document.getElementById("readList");
+    const readingCount = document.getElementById("readingCount");
+    const readCount = document.getElementById("readCount");
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function renderRole() {
+      if (isAdmin) {
+        document.body.classList.add("admin-mode");
+        roleBadge.textContent = "ADMIN";
+        roleBadge.classList.add("is-admin");
+      } else {
+        document.body.classList.remove("admin-mode");
+        roleBadge.textContent = "GUEST";
+        roleBadge.classList.remove("is-admin");
+      }
+    }
+
+    function createBookCard(book) {
+      const nextStatus = book.status === "reading" ? "read" : "reading";
+      const toggleLabel = book.status === "reading" ? "완독으로 이동" : "읽는 중으로 이동";
+
+      const div = document.createElement("div");
+      div.className = "book-card";
+      div.innerHTML = `
+        <div>
+          <div class="book-title">${escapeHtml(book.title || "")}</div>
+          ${book.author ? `<div class="book-author">${escapeHtml(book.author)}</div>` : ""}
+          ${book.note ? `<div class="book-note">${escapeHtml(book.note)}</div>` : ""}
+        </div>
+        <div class="admin-book-actions">
+          <button type="button" class="toggle-status-btn">${toggleLabel}</button>
+          <button type="button" class="del-btn">삭제</button>
+        </div>
+      `;
+
+      div.querySelector(".toggle-status-btn")?.addEventListener("click", () => {
+        update(ref(db, `neo/library/${book.id}`), { status: nextStatus }).catch((err) => {
+          alert("상태 변경에 실패했습니다.");
+          console.error(err);
+        });
+      });
+
+      div.querySelector(".del-btn")?.addEventListener("click", () => {
+        remove(ref(db, `neo/library/${book.id}`)).catch((err) => {
+          alert("책 삭제에 실패했습니다.");
+          console.error(err);
+        });
+      });
+
+      return div;
+    }
+
+    function renderBooks() {
+      const readingBooks = books.filter(b => b.status !== "read");
+      const readBooks = books.filter(b => b.status === "read");
+
+      readingCount.textContent = String(readingBooks.length);
+      readCount.textContent = String(readBooks.length);
+
+      readingPanel.style.display = currentFilter === "read" ? "none" : "flex";
+      readPanel.style.display = currentFilter === "reading" ? "none" : "flex";
+      shelfGrid.classList.toggle("single-col", currentFilter !== "all");
+
+      readingList.innerHTML = "";
+      if (readingBooks.length === 0) {
+        readingList.innerHTML = '<div style="font-size:13px; opacity:0.72;">현재 읽고 있는 책이 없습니다.</div>';
+      } else {
+        readingBooks.forEach(b => readingList.appendChild(createBookCard(b)));
+      }
+
+      readList.innerHTML = "";
+      if (readBooks.length === 0) {
+        readList.innerHTML = '<div style="font-size:13px; opacity:0.72;">아직 등록된 읽은 책이 없습니다.</div>';
+      } else {
+        readBooks.forEach(b => readList.appendChild(createBookCard(b)));
+      }
+    }
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderBooks();
+      });
+    });
+
+    bookForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!isAdmin) {
+        alert("관리자만 책을 등록할 수 있습니다.");
+        return;
+      }
+
+      const title = bookTitleInput.value.trim();
+      const author = bookAuthorInput.value.trim();
+      const status = bookStatusSelect.value === "read" ? "read" : "reading";
+      const note = bookNoteInput.value.trim();
+      if (!title) return;
+
+      push(ref(db, "neo/library"), {
+        title,
+        author,
+        status,
+        note,
+        createdAt: Date.now()
+      }).then(() => {
+        bookTitleInput.value = "";
+        bookAuthorInput.value = "";
+        bookNoteInput.value = "";
+      }).catch((err) => {
+        alert("책 등록에 실패했습니다. 관리자 로그인 상태를 확인하세요.");
+        console.error(err);
+      });
+    });
+
+    onValue(query(ref(db, "neo/library"), limitToLast(200)), (snap) => {
+      const arr = [];
+      snap.forEach((child) => {
+        arr.push({ id: child.key, ...child.val() });
+      });
+      books = arr.reverse();
+      renderBooks();
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = Boolean(user);
+      renderRole();
+    });
+
+    renderRole();
+    renderBooks();
+  </script>
+</body>
+</html>
