@@ -591,6 +591,29 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .map-scope-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .map-scope-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1.5px solid #000;
+      background: #fff;
+      color: #000;
+      cursor: pointer;
+    }
+
+    .map-scope-btn.active {
+      background: #000;
+      color: #fff;
     }
 
     .paper-map-wrap {
@@ -850,7 +873,13 @@
       <div id="logsOverviewTab" class="logs-grid">
         <div class="logs-panel">
           <div class="panel-heading">
-            <span>WORLD LOCATION MAP</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span>LOCATION MAP</span>
+              <div class="map-scope-group">
+                <button class="map-scope-btn active" data-scope="world" type="button">WORLD</button>
+                <button class="map-scope-btn" data-scope="korea" type="button">KOREA</button>
+              </div>
+            </div>
             <span id="mapPointCount" style="font-size:11px; opacity:0.7;">0 PINS</span>
           </div>
           <div class="paper-map-wrap">
@@ -910,6 +939,7 @@
 
     let isAdmin = false;
     let accessTrackedInSession = false;
+    let mapScope = "world"; // "world" | "korea"
 
     let currentStatus = {
       code: "-",
@@ -942,7 +972,6 @@
     const accessLogsModal = document.getElementById("accessLogsModal");
     const mapCanvas = document.getElementById("accessMapCanvas");
 
-    // 실제 세계지도 이미지 로드
     const worldMapImg = new Image();
     worldMapImg.crossOrigin = "anonymous";
     worldMapImg.src = "https://upload.wikimedia.org/wikipedia/commons/8/80/World_map_-_low_resolution.svg";
@@ -1143,9 +1172,17 @@
       });
     }
 
+    function getMapBounds() {
+      if (mapScope === "korea") {
+        return { minLon: 123.5, maxLon: 132.5, minLat: 32.8, maxLat: 43.0 };
+      }
+      return { minLon: -180, maxLon: 180, minLat: -90, maxLat: 90 };
+    }
+
     function latLonToXY(lat, lon, w, h) {
-      const x = ((lon + 180) / 360) * w;
-      const y = ((90 - lat) / 180) * h;
+      const b = getMapBounds();
+      const x = ((lon - b.minLon) / (b.maxLon - b.minLon)) * w;
+      const y = ((b.maxLat - lat) / (b.maxLat - b.minLat)) * h;
       return { x, y };
     }
 
@@ -1167,7 +1204,19 @@
       ctx.fillRect(0, 0, cssW, cssH);
 
       if (worldMapImg.complete && worldMapImg.naturalWidth > 0) {
-        ctx.drawImage(worldMapImg, 0, 0, cssW, cssH);
+        const imgW = worldMapImg.naturalWidth;
+        const imgH = worldMapImg.naturalHeight;
+
+        if (mapScope === "korea") {
+          const b = getMapBounds();
+          const sx = ((b.minLon + 180) / 360) * imgW;
+          const sy = ((90 - b.maxLat) / 180) * imgH;
+          const sw = ((b.maxLon - b.minLon) / 360) * imgW;
+          const sh = ((b.maxLat - b.minLat) / 180) * imgH;
+          ctx.drawImage(worldMapImg, sx, sy, sw, sh, 0, 0, cssW, cssH);
+        } else {
+          ctx.drawImage(worldMapImg, 0, 0, cssW, cssH);
+        }
       } else {
         ctx.fillStyle = "#000000";
         ctx.font = "600 13px Pretendard, sans-serif";
@@ -1378,6 +1427,15 @@
 
     document.getElementById("closeLogsBtn").addEventListener("click", () => {
       accessLogsModal.classList.remove("open");
+    });
+
+    document.querySelectorAll(".map-scope-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".map-scope-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mapScope = btn.dataset.scope;
+        renderAccessLogsAndStats();
+      });
     });
 
     document.querySelectorAll(".subtab-btn").forEach(btn => {
