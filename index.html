@@ -430,7 +430,7 @@
     }
 
     .logs-modal-box {
-      max-width: 880px;
+      max-width: 900px;
       max-height: 90dvh;
       overflow-y: auto;
       background: var(--card-main);
@@ -541,7 +541,6 @@
       font-size: 13px;
     }
 
-    /* 접속 로그 & 통계 모달 스타일 */
     .logs-subtabs {
       display: flex;
       gap: 6px;
@@ -569,7 +568,7 @@
 
     .logs-grid {
       display: grid;
-      grid-template-columns: 1.25fr 1fr;
+      grid-template-columns: 1.3fr 1fr;
       gap: 14px;
     }
 
@@ -591,6 +590,30 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .map-scope-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .map-scope-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1.5px solid #000;
+      background: #fff;
+      color: #000;
+      cursor: pointer;
+    }
+
+    .map-scope-btn.active {
+      background: #000;
+      color: #fff;
     }
 
     .paper-map-wrap {
@@ -603,7 +626,7 @@
 
     #accessMapCanvas {
       width: 100%;
-      height: 250px;
+      height: 260px;
       display: block;
       cursor: crosshair;
     }
@@ -726,7 +749,7 @@
         grid-template-columns: 1fr;
       }
       #accessMapCanvas {
-        height: 210px;
+        height: 220px;
       }
     }
   </style>
@@ -835,7 +858,6 @@
     </div>
   </div>
 
-  <!-- 관리자 전용 접속 IP / 위치 지도 / 기기 통계 모달 -->
   <div id="accessLogsModal" class="modal-backdrop">
     <div class="modal-box logs-modal-box">
       <div class="modal-title">
@@ -851,11 +873,17 @@
       <div id="logsOverviewTab" class="logs-grid">
         <div class="logs-panel">
           <div class="panel-heading">
-            <span>LOCATION MAP</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span>LOCATION MAP</span>
+              <div class="map-scope-group">
+                <button class="map-scope-btn active" data-scope="world" type="button">WORLD</button>
+                <button class="map-scope-btn" data-scope="asia" type="button">EAST ASIA</button>
+              </div>
+            </div>
             <span id="mapPointCount" style="font-size:11px; opacity:0.7;">0 PINS</span>
           </div>
           <div class="paper-map-wrap">
-            <canvas id="accessMapCanvas" width="520" height="250"></canvas>
+            <canvas id="accessMapCanvas" width="540" height="260"></canvas>
             <div class="map-caption">
               <span id="selectedLocLabel">선택된 접속 위치: -</span>
               <span id="selectedCoordsLabel">LAT -, LON -</span>
@@ -911,6 +939,7 @@
 
     let isAdmin = false;
     let accessTrackedInSession = false;
+    let mapScope = "world"; // "world" | "asia"
 
     let currentStatus = {
       code: "-",
@@ -942,6 +971,112 @@
     const calendarModal = document.getElementById("calendarModal");
     const accessLogsModal = document.getElementById("accessLogsModal");
     const mapCanvas = document.getElementById("accessMapCanvas");
+
+    // 국가 식별을 위한 단순화 일러스트 폴리곤 (과도한 해안선 세부는 생략하고 국가 윤곽만 표현)
+    const ILLUSTRATED_COUNTRIES = [
+      {
+        name: "CANADA",
+        labelPos: [-105, 58],
+        scope: "world",
+        poly: [[-141, 69], [-128, 71], [-94, 71], [-78, 62], [-60, 52], [-66, 45], [-83, 45], [-95, 49], [-124, 49], [-139, 59]]
+      },
+      {
+        name: "USA",
+        labelPos: [-98, 39],
+        scope: "world",
+        poly: [[-124, 48], [-95, 49], [-83, 45], [-70, 44], [-76, 35], [-81, 25], [-97, 26], [-108, 31], [-117, 32], [-124, 38]]
+      },
+      {
+        name: "ALASKA",
+        labelPos: [-152, 64],
+        scope: "world",
+        poly: [[-166, 65], [-141, 69], [-141, 60], [-154, 57], [-163, 55]]
+      },
+      {
+        name: "MEXICO",
+        labelPos: [-101, 22],
+        scope: "world",
+        poly: [[-116, 31], [-108, 31], [-97, 26], [-90, 21], [-87, 17], [-93, 15], [-105, 19]]
+      },
+      {
+        name: "BRAZIL",
+        labelPos: [-52, -11],
+        scope: "world",
+        poly: [[-73, -2], [-50, 2], [-35, -7], [-41, -20], [-54, -29], [-64, -18], [-71, -9]]
+      },
+      {
+        name: "ARGENTINA / CHILE",
+        labelPos: [-65, -36],
+        scope: "world",
+        poly: [[-73, -22], [-64, -22], [-54, -29], [-62, -41], [-68, -54], [-74, -48], [-71, -30]]
+      },
+      {
+        name: "UK & NORDIC",
+        labelPos: [12, 61],
+        scope: "world",
+        poly: [[-8, 51], [-2, 58], [6, 59], [11, 65], [27, 70], [29, 59], [14, 55], [4, 53]]
+      },
+      {
+        name: "EUROPE",
+        labelPos: [12, 48],
+        scope: "world",
+        poly: [[-9, 37], [-2, 43], [4, 48], [13, 54], [29, 55], [33, 45], [24, 37], [15, 38], [8, 44], [-4, 37]]
+      },
+      {
+        name: "AFRICA",
+        labelPos: [20, 6],
+        scope: "world",
+        poly: [[-17, 15], [-5, 36], [11, 37], [32, 31], [43, 12], [51, 11], [40, -15], [32, -26], [18, -34], [12, -8], [-8, 5]]
+      },
+      {
+        name: "RUSSIA",
+        labelPos: [92, 61],
+        scope: "both",
+        poly: [[30, 56], [42, 67], [68, 69], [105, 72], [145, 69], [170, 65], [160, 56], [141, 53], [131, 43], [115, 50], [80, 53], [56, 52], [44, 45], [31, 47]]
+      },
+      {
+        name: "INDIA",
+        labelPos: [78, 21],
+        scope: "both",
+        poly: [[68, 24], [76, 32], [88, 27], [86, 20], [79, 9], [74, 15]]
+      },
+      {
+        name: "CHINA",
+        labelPos: [104, 35],
+        scope: "both",
+        poly: [[74, 39], [85, 47], [115, 50], [131, 43], [122, 39], [121, 30], [109, 20], [98, 24], [89, 28], [79, 35]]
+      },
+      {
+        name: "S. KOREA",
+        labelPos: [127.8, 36.2],
+        scope: "both",
+        poly: [[126.2, 37.9], [128.5, 38.4], [129.6, 36.6], [129.2, 35.1], [126.4, 34.7], [126.1, 36.3]]
+      },
+      {
+        name: "N. KOREA",
+        labelPos: [127.2, 40.2],
+        scope: "both",
+        poly: [[124.3, 40.0], [126.2, 41.8], [129.8, 42.3], [129.4, 39.8], [128.4, 38.4], [126.2, 37.9]]
+      },
+      {
+        name: "JAPAN",
+        labelPos: [138.2, 36.5],
+        scope: "both",
+        poly: [[130.5, 31.5], [133.5, 34.5], [139.8, 35.5], [141.5, 41.2], [144.8, 43.5], [140.5, 44.5], [139.0, 38.0], [131.0, 33.5]]
+      },
+      {
+        name: "SE ASIA",
+        labelPos: [103, 13],
+        scope: "both",
+        poly: [[96, 21], [108, 21], [107, 10], [101, 2], [98, 8], [95, 16]]
+      },
+      {
+        name: "AUSTRALIA",
+        labelPos: [134, -25],
+        scope: "world",
+        poly: [[114, -22], [129, -13], [142, -12], [153, -27], [148, -38], [133, -32], [115, -34]]
+      }
+    ];
 
     function getTodayStr() {
       const d = new Date();
@@ -1134,18 +1269,25 @@
       });
     }
 
-    // 웹페이지 톤(#F9F9EE / #D4C4A1 / #000000)에 맞춘 간이 세계지도 렌더러
+    function getMapBounds() {
+      if (mapScope === "asia") {
+        return { minLon: 112, maxLon: 148, minLat: 24, maxLat: 48 };
+      }
+      return { minLon: -170, maxLon: 175, minLat: -56, maxLat: 76 };
+    }
+
     function latLonToXY(lat, lon, w, h) {
-      const x = ((lon + 180) / 360) * w;
-      const y = ((90 - lat) / 180) * h;
+      const b = getMapBounds();
+      const x = ((lon - b.minLon) / (b.maxLon - b.minLon)) * w;
+      const y = ((b.maxLat - lat) / (b.maxLat - b.minLat)) * h;
       return { x, y };
     }
 
     function drawPaperWorldMap(logs, activeId) {
       const dpr = window.devicePixelRatio || 1;
       const rect = mapCanvas.getBoundingClientRect();
-      const cssW = Math.max(280, Math.floor(rect.width || 520));
-      const cssH = Math.max(180, Math.floor(rect.height || 250));
+      const cssW = Math.max(280, Math.floor(rect.width || 540));
+      const cssH = Math.max(190, Math.floor(rect.height || 260));
       if (mapCanvas.width !== cssW * dpr || mapCanvas.height !== cssH * dpr) {
         mapCanvas.width = cssW * dpr;
         mapCanvas.height = cssH * dpr;
@@ -1155,59 +1297,66 @@
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // 배경 크림지(#F9F9EE) & 격자선
+      // 배경 크림지(#F9F9EE) & 격자
       ctx.fillStyle = "#F9F9EE";
       ctx.fillRect(0, 0, cssW, cssH);
 
-      ctx.strokeStyle = "rgba(0, 0, 0, 0.12)";
+      const b = getMapBounds();
+      const gridStep = mapScope === "asia" ? 5 : 30;
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.1)";
       ctx.lineWidth = 1;
-      for (let lon = -150; lon <= 180; lon += 30) {
-        const x = ((lon + 180) / 360) * cssW;
+
+      for (let lon = Math.ceil(b.minLon / gridStep) * gridStep; lon <= b.maxLon; lon += gridStep) {
+        const x = ((lon - b.minLon) / (b.maxLon - b.minLon)) * cssW;
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, cssH);
         ctx.stroke();
       }
-      for (let lat = -60; lat <= 75; lat += 30) {
-        const y = ((90 - lat) / 180) * cssH;
+      for (let lat = Math.ceil(b.minLat / gridStep) * gridStep; lat <= b.maxLat; lat += gridStep) {
+        const y = ((b.maxLat - lat) / (b.maxLat - b.minLat)) * cssH;
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(cssW, y);
         ctx.stroke();
       }
 
-      // 간략 대륙 폴리곤(#D4C4A1 + #000000 외곽선)
-      const continents = [
-        // 북아메리카
-        [[-165, 65], [-135, 70], [-85, 72], [-58, 52], [-78, 25], [-102, 16], [-125, 36], [-155, 56]],
-        // 남아메리카
-        [[-80, 10], [-50, 4], [-35, -8], [-42, -24], [-68, -54], [-75, -42], [-78, -6]],
-        // 유럽
-        [[-10, 38], [5, 45], [28, 55], [35, 70], [10, 62], [-6, 50]],
-        // 아프리카
-        [[-17, 15], [10, 36], [34, 31], [50, 11], [38, -22], [18, -34], [12, -6], [-8, 5]],
-        // 아시아 & 한반도/일본 근방
-        [[36, 38], [65, 68], [140, 68], [170, 62], [142, 42], [126, 35], [129, 37], [136, 35], [120, 22], [103, 2], [78, 8], [62, 24], [45, 28]],
-        // 오세아니아
-        [[114, -22], [136, -12], [153, -27], [147, -39], [130, -32], [115, -34]]
-      ];
+      // 단순 일러스트 국가 윤곽 + 국가명
+      const visibleCountries = ILLUSTRATED_COUNTRIES.filter(c =>
+        mapScope === "world" ? true : (c.scope === "asia" || c.scope === "both")
+      );
 
-      ctx.fillStyle = "#D4C4A1";
-      ctx.strokeStyle = "#000000";
-      ctx.lineWidth = 1.4;
-      continents.forEach(poly => {
+      visibleCountries.forEach(c => {
         ctx.beginPath();
-        poly.forEach(([lon, lat], idx) => {
+        c.poly.forEach(([lon, lat], idx) => {
           const pt = latLonToXY(lat, lon, cssW, cssH);
           if (idx === 0) ctx.moveTo(pt.x, pt.y);
           else ctx.lineTo(pt.x, pt.y);
         });
         ctx.closePath();
+
+        const isKorea = c.name === "S. KOREA" || c.name === "N. KOREA";
+        ctx.fillStyle = isKorea ? "#D5D067" : "#D4C4A1";
         ctx.fill();
+        ctx.lineWidth = isKorea ? 1.8 : 1.35;
+        ctx.strokeStyle = "#000000";
         ctx.stroke();
+
+        if (c.labelPos) {
+          const lp = latLonToXY(c.labelPos[1], c.labelPos[0], cssW, cssH);
+          if (lp.x > 16 && lp.x < cssW - 16 && lp.y > 12 && lp.y < cssH - 10) {
+            ctx.font = mapScope === "asia"
+              ? "700 10px Orbitron, sans-serif"
+              : "700 8px Orbitron, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+            ctx.fillText(c.name, lp.x, lp.y);
+          }
+        }
       });
 
-      // 접속 위치 핀 렌더링
+      // 접속 위치 핀
       const validPoints = logs.filter(l => typeof l.lat === "number" && typeof l.lon === "number");
       validPoints.forEach((p) => {
         const pt = latLonToXY(p.lat, p.lon, cssW, cssH);
@@ -1215,8 +1364,8 @@
 
         if (isSelected) {
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(245, 210, 31, 0.45)";
+          ctx.arc(pt.x, pt.y, 13, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(245, 210, 31, 0.5)";
           ctx.fill();
         }
 
@@ -1227,6 +1376,21 @@
         ctx.lineWidth = 1.6;
         ctx.strokeStyle = "#000000";
         ctx.stroke();
+
+        if (isSelected && p.location) {
+          ctx.font = "700 11px Pretendard, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          const tag = p.location.split(",")[0].trim();
+          const tx = Math.min(cssW - 95, pt.x + 10);
+          const ty = Math.max(14, Math.min(cssH - 14, pt.y));
+          const tw = ctx.measureText(tag).width + 10;
+
+          ctx.fillStyle = "#000000";
+          ctx.fillRect(tx, ty - 9, tw, 18);
+          ctx.fillStyle = "#F9F9EE";
+          ctx.fillText(tag, tx + 5, ty);
+        }
       });
 
       ctx.restore();
@@ -1261,7 +1425,6 @@
 
       drawPaperWorldMap(accessLogs, selectedItem ? selectedItem.id : null);
 
-      // 기기(Mobile / Tablet / Desktop) 통계
       const catCounts = { Desktop: 0, Mobile: 0, Tablet: 0 };
       const platformMap = {};
 
@@ -1308,7 +1471,6 @@
         });
       }
 
-      // 접속 로그 리스트
       const listWrap = document.getElementById("accessLogList");
       listWrap.innerHTML = "";
       if (accessLogs.length === 0) {
@@ -1412,6 +1574,15 @@
 
     document.getElementById("closeLogsBtn").addEventListener("click", () => {
       accessLogsModal.classList.remove("open");
+    });
+
+    document.querySelectorAll(".map-scope-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".map-scope-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        mapScope = btn.dataset.scope;
+        renderAccessLogsAndStats();
+      });
     });
 
     document.querySelectorAll(".subtab-btn").forEach(btn => {
