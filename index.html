@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <title>NE10O8</title>
+  <title>NE10O8 | STATUS & MEMO</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -331,7 +331,7 @@
       display: flex;
     }
 
-    input[type="text"], input[type="password"] {
+    input[type="text"], input[type="email"], input[type="password"] {
       flex: 1;
       min-width: 0;
       background: rgba(255, 255, 255, 0.9);
@@ -355,6 +355,11 @@
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+
+    .action-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
     .modal-backdrop {
@@ -514,7 +519,7 @@
     <div class="logo-wrap" title="NE10O8">
       <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
     </div>
-    <button id="roleBtn" class="role-btn">GUEST</button>
+    <button id="roleBtn" class="role-btn" type="button">GUEST</button>
   </header>
 
   <main>
@@ -526,11 +531,11 @@
 
       <div class="admin-status-panel">
         <div class="preset-row">
-          <button class="preset-chip" data-code="200 OK" data-sub="현재 자리에 있습니다." data-color="#1E7E34">200 OK</button>
-          <button class="preset-chip" data-code="404" data-sub="찾을 수 없음 · 연결 불가" data-color="#D93025">404</button>
-          <button class="preset-chip" data-code="410 GONE" data-sub="현재 자리를 비웠습니다." data-color="#000000">410 GONE</button>
-          <button class="preset-chip" data-code="423 LOCKED" data-sub="집중 작업 중 · 방해 금지" data-color="#E67E22">423 LOCKED</button>
-          <button class="preset-chip" data-code="503 BUSY" data-sub="외부 일정 / 이동 중" data-color="#1A73E8">503 BUSY</button>
+          <button class="preset-chip" type="button" data-code="200 OK" data-sub="현재 자리에 있습니다." data-color="#1E7E34">200 OK</button>
+          <button class="preset-chip" type="button" data-code="404" data-sub="찾을 수 없음 · 연결 불가" data-color="#D93025">404</button>
+          <button class="preset-chip" type="button" data-code="410 GONE" data-sub="현재 자리를 비웠습니다." data-color="#000000">410 GONE</button>
+          <button class="preset-chip" type="button" data-code="423 LOCKED" data-sub="집중 작업 중 · 방해 금지" data-color="#E67E22">423 LOCKED</button>
+          <button class="preset-chip" type="button" data-code="503 BUSY" data-sub="외부 일정 / 이동 중" data-color="#1A73E8">503 BUSY</button>
         </div>
 
         <div class="color-bar">
@@ -548,7 +553,7 @@
         <div class="status-input-row">
           <input type="text" id="customStatusInput" placeholder="상태 코드 (예: 200 OK)" />
           <input type="text" id="customSubInput" placeholder="한 줄 상태 메모" />
-          <button id="saveStatusBtn" class="action-btn">적용</button>
+          <button id="saveStatusBtn" class="action-btn" type="button">적용</button>
         </div>
       </div>
     </section>
@@ -580,22 +585,23 @@
   </main>
 
   <div id="loginModal" class="modal-backdrop">
-    <div class="modal-box">
+    <form id="loginForm" class="modal-box">
       <div class="modal-title">ADMIN ACCESS</div>
-      <p style="font-size: 13px; opacity: 0.75;">관리자 비밀번호를 입력하세요. (기본값: 1234)</p>
-      <input type="password" id="adminPwInput" placeholder="비밀번호 입력" />
+      <p style="font-size: 13px; opacity: 0.75;">관리자 계정 이메일과 비밀번호를 입력하세요.</p>
+      <input type="email" id="adminEmailInput" placeholder="관리자 이메일" autocomplete="username" required />
+      <input type="password" id="adminPwInput" placeholder="비밀번호 입력" autocomplete="current-password" required />
       <div class="modal-actions">
-        <button id="cancelLoginBtn" class="cancel-btn">취소</button>
-        <button id="confirmLoginBtn" class="action-btn">로그인</button>
+        <button id="cancelLoginBtn" class="cancel-btn" type="button">취소</button>
+        <button id="confirmLoginBtn" class="action-btn" type="submit">로그인</button>
       </div>
-    </div>
+    </form>
   </div>
 
   <div id="calendarModal" class="modal-backdrop">
     <div class="modal-box calendar-modal-box">
       <div class="modal-title">
         <span>HISTORY CALENDAR</span>
-        <button id="closeCalBtn" class="cancel-btn" style="padding:4px 9px;">닫기</button>
+        <button id="closeCalBtn" class="cancel-btn" type="button" style="padding:4px 9px;">닫기</button>
       </div>
       <div class="cal-nav">
         <button id="prevMonthBtn" type="button">&lt;</button>
@@ -613,6 +619,9 @@
     import {
       getDatabase, ref, set, push, remove, onValue, query, limitToLast
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    import {
+      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCVBFqB1pb4X2pfsjOkVqBjr51FP9CS4Lg",
@@ -626,8 +635,8 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
+    const auth = getAuth(app);
 
-    const ADMIN_PW = "1234";
     let isAdmin = false;
 
     let currentStatus = {
@@ -650,7 +659,10 @@
     const historyList = document.getElementById("historyList");
     const visitList = document.getElementById("visitList");
     const loginModal = document.getElementById("loginModal");
+    const loginForm = document.getElementById("loginForm");
+    const adminEmailInput = document.getElementById("adminEmailInput");
     const adminPwInput = document.getElementById("adminPwInput");
+    const confirmLoginBtn = document.getElementById("confirmLoginBtn");
     const calendarModal = document.getElementById("calendarModal");
 
     function getTodayStr() {
@@ -707,10 +719,13 @@
             <div class="item-meta">${escapeHtml(item.time || "")}</div>
             <div>${escapeHtml(item.text || "")}</div>
           </div>
-          <button class="del-btn" data-id="${item.id}">삭제</button>
+          <button class="del-btn" type="button" data-id="${item.id}">삭제</button>
         `;
         div.querySelector(".del-btn")?.addEventListener("click", () => {
-          remove(ref(db, `neo/history/${item.id}`));
+          remove(ref(db, `neo/history/${item.id}`)).catch((err) => {
+            alert("삭제 권한이 없거나 오류가 발생했습니다.");
+            console.error(err);
+          });
         });
         historyList.appendChild(div);
       });
@@ -726,10 +741,13 @@
             <div class="item-meta">${escapeHtml(item.time || "")}</div>
             <div>${escapeHtml(item.text || "")}</div>
           </div>
-          <button class="del-btn" data-id="${item.id}">삭제</button>
+          <button class="del-btn" type="button" data-id="${item.id}">삭제</button>
         `;
         div.querySelector(".del-btn")?.addEventListener("click", () => {
-          remove(ref(db, `neo/visits/${item.id}`));
+          remove(ref(db, `neo/visits/${item.id}`)).catch((err) => {
+            alert("삭제 권한이 없거나 오류가 발생했습니다.");
+            console.error(err);
+          });
         });
         visitList.appendChild(div);
       });
@@ -763,14 +781,26 @@
       renderVisits();
     });
 
-    roleBtn.addEventListener("click", () => {
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = Boolean(user);
       if (isAdmin) {
-        isAdmin = false;
-        renderRole();
+        document.getElementById("customStatusInput").value = currentStatus.code;
+        document.getElementById("customSubInput").value = currentStatus.sub;
+      }
+      renderRole();
+    });
+
+    roleBtn.addEventListener("click", async () => {
+      if (isAdmin) {
+        try {
+          await signOut(auth);
+        } catch (err) {
+          console.error(err);
+        }
       } else {
         adminPwInput.value = "";
         loginModal.classList.add("open");
-        adminPwInput.focus();
+        (adminEmailInput.value ? adminPwInput : adminEmailInput).focus();
       }
     });
 
@@ -778,23 +808,24 @@
       loginModal.classList.remove("open");
     });
 
-    function tryLogin() {
-      if (adminPwInput.value === ADMIN_PW) {
-        isAdmin = true;
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = adminEmailInput.value.trim();
+      const pw = adminPwInput.value;
+      if (!email || !pw) return;
+
+      confirmLoginBtn.disabled = true;
+      try {
+        await signInWithEmailAndPassword(auth, email, pw);
         loginModal.classList.remove("open");
-        document.getElementById("customStatusInput").value = currentStatus.code;
-        document.getElementById("customSubInput").value = currentStatus.sub;
-        renderRole();
-      } else {
-        alert("비밀번호가 일치하지 않습니다.");
+        adminPwInput.value = "";
+      } catch (err) {
+        alert("로그인에 실패했습니다. 이메일과 비밀번호를 확인하세요.");
         adminPwInput.value = "";
         adminPwInput.focus();
+      } finally {
+        confirmLoginBtn.disabled = false;
       }
-    }
-
-    document.getElementById("confirmLoginBtn").addEventListener("click", tryLogin);
-    adminPwInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") tryLogin();
     });
 
     function pushHistoryLog(text) {
@@ -803,6 +834,9 @@
         time: formatTime(),
         date: getTodayStr(),
         createdAt: Date.now()
+      }).catch((err) => {
+        alert("기록 저장에 실패했습니다. 관리자 로그인 상태를 확인하세요.");
+        console.error(err);
       });
     }
 
@@ -813,19 +847,26 @@
           sub: btn.dataset.sub,
           color: btn.dataset.color || "#000000"
         };
-        set(ref(db, "neo/status"), nextStatus);
+        set(ref(db, "neo/status"), nextStatus).catch((err) => {
+          alert("상태 변경에 실패했습니다. 관리자 로그인 상태를 확인하세요.");
+          console.error(err);
+        });
         pushHistoryLog(`[상태 변경] ${nextStatus.code} - ${nextStatus.sub}`);
       });
     });
 
     document.querySelectorAll(".swatch-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        set(ref(db, "neo/status/color"), btn.dataset.color);
+        set(ref(db, "neo/status/color"), btn.dataset.color).catch((err) => {
+          console.error(err);
+        });
       });
     });
 
     colorPicker.addEventListener("input", (e) => {
-      set(ref(db, "neo/status/color"), e.target.value);
+      set(ref(db, "neo/status/color"), e.target.value).catch((err) => {
+        console.error(err);
+      });
     });
 
     document.getElementById("saveStatusBtn").addEventListener("click", () => {
@@ -835,6 +876,9 @@
         code,
         sub,
         color: currentStatus.color || "#000000"
+      }).catch((err) => {
+        alert("상태 저장에 실패했습니다. 관리자 로그인 상태를 확인하세요.");
+        console.error(err);
       });
       pushHistoryLog(`[상태 변경] ${code}${sub ? " - " + sub : ""}`);
     });
@@ -857,6 +901,9 @@
         text,
         time: formatTime(),
         createdAt: Date.now()
+      }).catch((err) => {
+        alert("방명록 등록에 실패했습니다.");
+        console.error(err);
       });
       input.value = "";
     });
