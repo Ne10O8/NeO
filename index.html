@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>NE10O8 | STATUS & MEMO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg-header: #DEDEDE;
+      --bg-body: #F9F9EE;
+      --card-main: #F3F3EE;
+      --card-history: #D4C4A1;
+      --card-visit: #D5D067;
+      --badge-guest: #5DA832;
+      --badge-admin: #F5D21F;
+      --ink: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--bg-header);
+      height: clamp(60px, 8vh, 76px);
+      padding: 0 clamp(16px, 3vw, 36px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      overflow: hidden;
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      user-select: none;
+      height: 100%;
+    }
+
+    .logo-img {
+      height: clamp(110px, 14vw, 155px);
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .role-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(12px, 1.5vw, 15px);
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      background-color: var(--badge-guest);
+      border: none;
+      border-radius: 999px;
+      padding: 7px clamp(16px, 2.2vw, 22px);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .role-btn:hover {
+      transform: scale(1.03);
+    }
+
+    .role-btn.is-admin {
+      background-color: var(--badge-admin);
+    }
+
+    main {
+      flex: 1;
+      padding: clamp(14px, 3vw, 36px);
+      display: grid;
+      grid-template-columns: 1.85fr 1fr;
+      gap: clamp(14px, 2.5vw, 32px);
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .card {
+      border-radius: 14px;
+      padding: clamp(18px, 2.5vw, 30px);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .status-card {
+      background-color: var(--card-main);
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      min-height: 520px;
+      gap: 18px;
+    }
+
+    .status-display-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      padding: 16px 0;
+    }
+
+    .status-display {
+      font-family: 'Rajdhani', 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(48px, 8.8vw, 142px);
+      line-height: 1.02;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      word-break: break-word;
+      transition: color 0.2s ease, opacity 0.15s ease;
+    }
+
+    .status-sub {
+      margin-top: 14px;
+      font-size: clamp(14px, 1.5vw, 17px);
+      font-weight: 600;
+      color: rgba(0, 0, 0, 0.72);
+      word-break: keep-all;
+    }
+
+    .admin-status-panel {
+      display: none;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #000;
+      border-radius: 12px;
+      padding: 14px;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+    }
+
+    body.admin-mode .admin-status-panel {
+      display: flex;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .preset-chip {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      background: #fff;
+      border: 1.5px solid #000;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      background: #000;
+      color: #fff;
+    }
+
+    .color-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(0, 0, 0, 0.2);
+    }
+
+    .color-label {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .color-swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1.5px solid #000;
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      width: 28px;
+      height: 24px;
+      border: 1.5px solid #000;
+      border-radius: 4px;
+      padding: 0;
+      background: none;
+      cursor: pointer;
+    }
+
+    .status-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(14px, 2.5vw, 32px);
+    }
+
+    .history-card {
+      background-color: var(--card-history);
+      flex: 1;
+      min-height: 250px;
+    }
+
+    .visit-card {
+      background-color: var(--card-visit);
+      flex: 1;
+      min-height: 250px;
+    }
+
+    .section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(17px, 1.8vw, 20px);
+      letter-spacing: 0.04em;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cal-open-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .list-area {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 230px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .item-box {
+      background: rgba(255, 255, 255, 0.42);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      word-break: break-word;
+    }
+
+    .item-meta {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.65;
+      margin-bottom: 2px;
+    }
+
+    .del-btn {
+      display: none;
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 11px;
+      padding: 3px 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    body.admin-mode .del-btn {
+      display: inline-block;
+    }
+
+    .inline-form {
+      margin-top: 12px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .history-form {
+      display: none;
+    }
+
+    body.admin-mode .history-form {
+      display: flex;
+    }
+
+    input[type="text"], input[type="password"] {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 16px;
+      font-family: inherit;
+      color: #000;
+      outline: none;
+    }
+
+    .action-btn {
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-body);
+      border: 2px solid #000;
+      border-radius: 14px;
+      padding: 22px;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .calendar-modal-box {
+      max-width: 440px;
+    }
+
+    .modal-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .cancel-btn {
+      background: transparent;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .cal-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .cal-nav button {
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .cal-weekday {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 0;
+      opacity: 0.65;
+    }
+
+    .cal-day {
+      aspect-ratio: 1 / 1;
+      border: 1.5px solid transparent;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.6);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-day.has-note::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      background: #000;
+      border-radius: 50%;
+      margin-top: 2px;
+    }
+
+    .cal-day.selected {
+      background: var(--card-history);
+      border-color: #000;
+    }
+
+    .cal-day-logs {
+      max-height: 160px;
+      overflow-y: auto;
+      background: rgba(212, 196, 161, 0.35);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 860px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .status-card {
+        min-height: 290px;
+      }
+      .status-input-row {
+        flex-direction: column;
+      }
+      .list-area {
+        max-height: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-wrap" title="NE10O8">
+      <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
+    </div>
+    <button id="roleBtn" class="role-btn">GUEST</button>
+  </header>
+
+  <main>
+    <section class="card status-card">
+      <div class="status-display-wrap">
+        <div id="statusText" class="status-display">410 GONE</div>
+        <div id="statusSub" class="status-sub">현재 자리를 비웠습니다.</div>
+      </div>
+
+      <div class="admin-status-panel">
+        <div class="preset-row">
+          <button class="preset-chip" data-code="200 OK" data-sub="현재 자리에 있습니다." data-color="#1E7E34">200 OK</button>
+          <button class="preset-chip" data-code="404" data-sub="찾을 수 없음 · 연결 불가" data-color="#D93025">404</button>
+          <button class="preset-chip" data-code="410 GONE" data-sub="현재 자리를 비웠습니다." data-color="#000000">410 GONE</button>
+          <button class="preset-chip" data-code="423 LOCKED" data-sub="집중 작업 중 · 방해 금지" data-color="#E67E22">423 LOCKED</button>
+          <button class="preset-chip" data-code="503 BUSY" data-sub="외부 일정 / 이동 중" data-color="#1A73E8">503 BUSY</button>
+        </div>
+
+        <div class="color-bar">
+          <span class="color-label">상태 글자색</span>
+          <div class="color-swatches">
+            <button type="button" class="swatch-btn" style="background:#000000" data-color="#000000" title="블랙"></button>
+            <button type="button" class="swatch-btn" style="background:#D93025" data-color="#D93025" title="빨강"></button>
+            <button type="button" class="swatch-btn" style="background:#E67E22" data-color="#E67E22" title="주황"></button>
+            <button type="button" class="swatch-btn" style="background:#1E7E34" data-color="#1E7E34" title="초록"></button>
+            <button type="button" class="swatch-btn" style="background:#1A73E8" data-color="#1A73E8" title="파랑"></button>
+            <input type="color" id="statusColorPicker" value="#000000" title="직접 색상 선택" />
+          </div>
+        </div>
+
+        <div class="status-input-row">
+          <input type="text" id="customStatusInput" placeholder="상태 코드 (예: 200 OK)" />
+          <input type="text" id="customSubInput" placeholder="한 줄 상태 메모" />
+          <button id="saveStatusBtn" class="action-btn">적용</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="right-column">
+      <section class="card history-card">
+        <div class="section-title">
+          <span>HISTORY</span>
+          <button id="openCalBtn" class="cal-open-btn" type="button">CALENDAR</button>
+        </div>
+        <div id="historyList" class="list-area"></div>
+        <form id="historyForm" class="inline-form history-form">
+          <input type="text" id="historyInput" placeholder="관리자 메모 남기기..." required />
+          <button type="submit" class="action-btn">등록</button>
+        </form>
+      </section>
+
+      <section class="card visit-card">
+        <div class="section-title">
+          <span>VISIT</span>
+        </div>
+        <div id="visitList" class="list-area"></div>
+        <form id="visitForm" class="inline-form">
+          <input type="text" id="visitInput" placeholder="방문 흔적 남기기..." required />
+          <button type="submit" class="action-btn">남기기</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-title">ADMIN ACCESS</div>
+      <p style="font-size: 13px; opacity: 0.75;">관리자 비밀번호를 입력하세요. (기본값: 1234)</p>
+      <input type="password" id="adminPwInput" placeholder="비밀번호 입력" />
+      <div class="modal-actions">
+        <button id="cancelLoginBtn" class="cancel-btn">취소</button>
+        <button id="confirmLoginBtn" class="action-btn">로그인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="calendarModal" class="modal-backdrop">
+    <div class="modal-box calendar-modal-box">
+      <div class="modal-title">
+        <span>HISTORY CALENDAR</span>
+        <button id="closeCalBtn" class="cancel-btn" style="padding:4px 9px;">닫기</button>
+      </div>
+      <div class="cal-nav">
+        <button id="prevMonthBtn" type="button">&lt;</button>
+        <span id="calMonthLabel">2026. 12</span>
+        <button id="nextMonthBtn" type="button">&gt;</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div id="calSelectedLabel" style="font-size:12px; font-weight:700;">날짜를 선택하면 기록이 표시됩니다.</div>
+      <div id="calDayLogs" class="cal-day-logs"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getDatabase, ref, set, push, remove, onValue, query, limitToLast
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCVBFqB1pb4X2pfsjOkVqBjr51FP9CS4Lg",
+      authDomain: "ne10o8-5c600.firebaseapp.com",
+      databaseURL: "https://ne10o8-5c600-default-rtdb.firebaseio.com",
+      projectId: "ne10o8-5c600",
+      storageBucket: "ne10o8-5c600.firebasestorage.app",
+      messagingSenderId: "161933137446",
+      appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const ADMIN_PW = "1234";
+    let isAdmin = false;
+
+    let currentStatus = {
+      code: "410 GONE",
+      sub: "현재 자리를 비웠습니다.",
+      color: "#000000"
+    };
+    let historyItems = [];
+    let visitItems = [];
+
+    const nowInit = new Date();
+    let calYear = nowInit.getFullYear();
+    let calMonth = nowInit.getMonth();
+    let selectedDateStr = getTodayStr();
+
+    const roleBtn = document.getElementById("roleBtn");
+    const statusText = document.getElementById("statusText");
+    const statusSub = document.getElementById("statusSub");
+    const colorPicker = document.getElementById("statusColorPicker");
+    const historyList = document.getElementById("historyList");
+    const visitList = document.getElementById("visitList");
+    const loginModal = document.getElementById("loginModal");
+    const adminPwInput = document.getElementById("adminPwInput");
+    const calendarModal = document.getElementById("calendarModal");
+
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatTime() {
+      const now = new Date();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const h = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      return `${m}.${d} ${h}:${min}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function renderRole() {
+      if (isAdmin) {
+        document.body.classList.add("admin-mode");
+        roleBtn.textContent = "ADMIN";
+        roleBtn.classList.add("is-admin");
+      } else {
+        document.body.classList.remove("admin-mode");
+        roleBtn.textContent = "GUEST";
+        roleBtn.classList.remove("is-admin");
+      }
+      renderHistory();
+      renderVisits();
+    }
+
+    function renderStatus() {
+      statusText.textContent = currentStatus.code || "410 GONE";
+      statusText.style.color = currentStatus.color || "#000000";
+      statusSub.textContent = currentStatus.sub || "";
+      colorPicker.value = currentStatus.color || "#000000";
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = "";
+      historyItems.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "item-box";
+        div.innerHTML = `
+          <div>
+            <div class="item-meta">${escapeHtml(item.time || "")}</div>
+            <div>${escapeHtml(item.text || "")}</div>
+          </div>
+          <button class="del-btn" data-id="${item.id}">삭제</button>
+        `;
+        div.querySelector(".del-btn")?.addEventListener("click", () => {
+          remove(ref(db, `neo/history/${item.id}`));
+        });
+        historyList.appendChild(div);
+      });
+    }
+
+    function renderVisits() {
+      visitList.innerHTML = "";
+      visitItems.forEach((item) => {
+        const div = document.createElement("div");
+        div.className = "item-box";
+        div.innerHTML = `
+          <div>
+            <div class="item-meta">${escapeHtml(item.time || "")}</div>
+            <div>${escapeHtml(item.text || "")}</div>
+          </div>
+          <button class="del-btn" data-id="${item.id}">삭제</button>
+        `;
+        div.querySelector(".del-btn")?.addEventListener("click", () => {
+          remove(ref(db, `neo/visits/${item.id}`));
+        });
+        visitList.appendChild(div);
+      });
+    }
+
+    onValue(ref(db, "neo/status"), (snap) => {
+      if (snap.exists()) {
+        currentStatus = { ...currentStatus, ...snap.val() };
+      }
+      renderStatus();
+    });
+
+    onValue(query(ref(db, "neo/history"), limitToLast(100)), (snap) => {
+      const arr = [];
+      snap.forEach(child => {
+        arr.push({ id: child.key, ...child.val() });
+      });
+      historyItems = arr.reverse();
+      renderHistory();
+      if (calendarModal.classList.contains("open")) {
+        renderCalendar();
+      }
+    });
+
+    onValue(query(ref(db, "neo/visits"), limitToLast(100)), (snap) => {
+      const arr = [];
+      snap.forEach(child => {
+        arr.push({ id: child.key, ...child.val() });
+      });
+      visitItems = arr.reverse();
+      renderVisits();
+    });
+
+    roleBtn.addEventListener("click", () => {
+      if (isAdmin) {
+        isAdmin = false;
+        renderRole();
+      } else {
+        adminPwInput.value = "";
+        loginModal.classList.add("open");
+        adminPwInput.focus();
+      }
+    });
+
+    document.getElementById("cancelLoginBtn").addEventListener("click", () => {
+      loginModal.classList.remove("open");
+    });
+
+    function tryLogin() {
+      if (adminPwInput.value === ADMIN_PW) {
+        isAdmin = true;
+        loginModal.classList.remove("open");
+        document.getElementById("customStatusInput").value = currentStatus.code;
+        document.getElementById("customSubInput").value = currentStatus.sub;
+        renderRole();
+      } else {
+        alert("비밀번호가 일치하지 않습니다.");
+        adminPwInput.value = "";
+        adminPwInput.focus();
+      }
+    }
+
+    document.getElementById("confirmLoginBtn").addEventListener("click", tryLogin);
+    adminPwInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") tryLogin();
+    });
+
+    function pushHistoryLog(text) {
+      push(ref(db, "neo/history"), {
+        text,
+        time: formatTime(),
+        date: getTodayStr(),
+        createdAt: Date.now()
+      });
+    }
+
+    document.querySelectorAll(".preset-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextStatus = {
+          code: btn.dataset.code,
+          sub: btn.dataset.sub,
+          color: btn.dataset.color || "#000000"
+        };
+        set(ref(db, "neo/status"), nextStatus);
+        pushHistoryLog(`[상태 변경] ${nextStatus.code} - ${nextStatus.sub}`);
+      });
+    });
+
+    document.querySelectorAll(".swatch-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        set(ref(db, "neo/status/color"), btn.dataset.color);
+      });
+    });
+
+    colorPicker.addEventListener("input", (e) => {
+      set(ref(db, "neo/status/color"), e.target.value);
+    });
+
+    document.getElementById("saveStatusBtn").addEventListener("click", () => {
+      const code = document.getElementById("customStatusInput").value.trim() || currentStatus.code;
+      const sub = document.getElementById("customSubInput").value.trim();
+      set(ref(db, "neo/status"), {
+        code,
+        sub,
+        color: currentStatus.color || "#000000"
+      });
+      pushHistoryLog(`[상태 변경] ${code}${sub ? " - " + sub : ""}`);
+    });
+
+    document.getElementById("historyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("historyInput");
+      const text = input.value.trim();
+      if (!text) return;
+      pushHistoryLog(text);
+      input.value = "";
+    });
+
+    document.getElementById("visitForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("visitInput");
+      const text = input.value.trim();
+      if (!text) return;
+      push(ref(db, "neo/visits"), {
+        text,
+        time: formatTime(),
+        createdAt: Date.now()
+      });
+      input.value = "";
+    });
+
+    function renderCalendar() {
+      const calGrid = document.getElementById("calGrid");
+      const monthLabel = document.getElementById("calMonthLabel");
+      monthLabel.textContent = `${calYear}. ${String(calMonth + 1).padStart(2, "0")}`;
+
+      calGrid.innerHTML = "";
+      ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach(w => {
+        const el = document.createElement("div");
+        el.className = "cal-weekday";
+        el.textContent = w;
+        calGrid.appendChild(el);
+      });
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+      const notedDates = new Set(historyItems.map(h => h.date).filter(Boolean));
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement("div");
+        empty.className = "cal-day empty";
+        calGrid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= lastDate; d++) {
+        const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "cal-day";
+        if (notedDates.has(dateStr)) cell.classList.add("has-note");
+        if (dateStr === selectedDateStr) cell.classList.add("selected");
+        cell.textContent = d;
+        cell.addEventListener("click", () => {
+          selectedDateStr = dateStr;
+          renderCalendar();
+        });
+        calGrid.appendChild(cell);
+      }
+
+      renderDayLogs(selectedDateStr);
+    }
+
+    function renderDayLogs(dateStr) {
+      const label = document.getElementById("calSelectedLabel");
+      const box = document.getElementById("calDayLogs");
+      label.textContent = `${dateStr} 기록`;
+      const logs = historyItems.filter(h => h.date === dateStr);
+      box.innerHTML = "";
+
+      if (logs.length === 0) {
+        box.innerHTML = '<div style="opacity:0.6;">해당 날짜에 남겨진 기록이 없습니다.</div>';
+        return;
+      }
+
+      logs.forEach(item => {
+        const row = document.createElement("div");
+        row.style.background = "rgba(255,255,255,0.65)";
+        row.style.padding = "7px 9px";
+        row.style.borderRadius = "6px";
+        row.innerHTML = `<div style="font-size:11px; font-weight:700; opacity:0.65;">${escapeHtml(item.time || "")}</div><div>${escapeHtml(item.text || "")}</div>`;
+        box.appendChild(row);
+      });
+    }
+
+    document.getElementById("openCalBtn").addEventListener("click", () => {
+      selectedDateStr = getTodayStr();
+      const today = new Date();
+      calYear = today.getFullYear();
+      calMonth = today.getMonth();
+      renderCalendar();
+      calendarModal.classList.add("open");
+    });
+
+    document.getElementById("closeCalBtn").addEventListener("click", () => {
+      calendarModal.classList.remove("open");
+    });
+
+    document.getElementById("prevMonthBtn").addEventListener("click", () => {
+      calMonth--;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      renderCalendar();
+    });
+
+    document.getElementById("nextMonthBtn").addEventListener("click", () => {
+      calMonth++;
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    });
+
+    renderRole();
+    renderStatus();
+  </script>
+</body>
+</html>
