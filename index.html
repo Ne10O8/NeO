@@ -15,6 +15,7 @@
       --card-main: #F3F3EE;
       --card-history: #D4C4A1;
       --card-visit: #D5D067;
+      --card-qa: #E8E4D5;
       --badge-guest: #5DA832;
       --badge-admin: #F5D21F;
       --ink: #000000;
@@ -71,6 +72,26 @@
       flex-shrink: 0;
     }
 
+    .qa-nav-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 1.35vw, 13.5px);
+      letter-spacing: 0.06em;
+      color: var(--ink);
+      background-color: #FFFFFF;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 7px clamp(14px, 1.8vw, 18px);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .qa-nav-btn:hover {
+      transform: scale(1.03);
+      background-color: var(--card-qa);
+    }
+
     .logs-tab-btn {
       display: none;
       font-family: 'Orbitron', sans-serif;
@@ -123,7 +144,7 @@
       flex: 1;
       padding: clamp(14px, 3vw, 36px);
       display: grid;
-      grid-template-columns: 1.85fr 1fr;
+      grid-template-columns: 1.75fr 1fr;
       gap: clamp(14px, 2.5vw, 32px);
       max-width: 1600px;
       width: 100%;
@@ -266,19 +287,87 @@
     .right-column {
       display: flex;
       flex-direction: column;
-      gap: clamp(14px, 2.5vw, 32px);
+      gap: clamp(14px, 2.5vw, 28px);
     }
 
     .history-card {
       background-color: var(--card-history);
-      flex: 1;
-      min-height: 250px;
+      min-height: 220px;
+    }
+
+    .best-qa-strip {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1.5px dashed rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .best-qa-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .best-qa-heading {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    .best-qa-more-btn {
+      background: transparent;
+      border: none;
+      font-size: 11px;
+      font-weight: 800;
+      text-decoration: underline;
+      cursor: pointer;
+      color: #000;
+    }
+
+    .best-qa-item {
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid rgba(0, 0, 0, 0.45);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .best-qa-item:hover {
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .best-qa-q {
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .best-qa-cnt {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      background: #000;
+      color: #fff;
+      border-radius: 999px;
+      padding: 2px 7px;
+      flex-shrink: 0;
     }
 
     .visit-card {
       background-color: var(--card-visit);
       flex: 1;
-      min-height: 250px;
+      min-height: 220px;
     }
 
     .section-title {
@@ -310,7 +399,7 @@
     .list-area {
       flex: 1;
       overflow-y: auto;
-      max-height: 230px;
+      max-height: 170px;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -367,17 +456,24 @@
       display: flex;
     }
 
-    input[type="text"], input[type="email"], input[type="password"] {
+    input[type="text"], input[type="email"], input[type="password"], textarea {
       flex: 1;
       min-width: 0;
       background: rgba(255, 255, 255, 0.9);
       border: 1.5px solid #000;
       border-radius: 8px;
       padding: 9px 11px;
-      font-size: 16px;
+      font-size: 15px;
       font-family: inherit;
       color: #000;
       outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+      font-size: 13.5px;
+      line-height: 1.45;
     }
 
     .action-btn {
@@ -429,6 +525,102 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+
+    .qa-modal-box {
+      max-width: 660px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: var(--card-qa);
+    }
+
+    .qa-modal-list {
+      max-height: 46dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 2px;
+    }
+
+    .qa-post {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .qa-post-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .qa-q-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      background: #000;
+      color: #fff;
+      border-radius: 4px;
+      padding: 2px 6px;
+      margin-right: 6px;
+    }
+
+    .qa-post-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .qa-replies {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 10px;
+      border-left: 2.5px solid #000;
+    }
+
+    .qa-reply-item {
+      background: rgba(243, 243, 238, 0.95);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 13px;
+      line-height: 1.4;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      word-break: break-word;
+    }
+
+    .qa-reply-form {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .qa-reply-form input[type="text"] {
+      padding: 7px 10px;
+      font-size: 13.5px;
+    }
+
+    .qa-reply-btn {
+      background: var(--badge-guest);
+      color: #000;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .terms-modal-box {
@@ -524,6 +716,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
+      overflow-y: auto;
     }
 
     .blocked-screen.open {
@@ -534,14 +727,15 @@
       background: var(--card-main);
       border: 2px solid #000;
       border-radius: 16px;
-      padding: clamp(22px, 4vw, 34px);
-      max-width: 470px;
+      padding: clamp(20px, 3.5vw, 30px);
+      max-width: 480px;
       width: 100%;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 13px;
+      gap: 12px;
+      margin: auto;
     }
 
     .blocked-code {
@@ -570,10 +764,10 @@
       background: var(--bg-body);
       border: 1.5px solid #000;
       border-radius: 12px;
-      padding: 13px 15px;
+      padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .guide-top-row {
@@ -598,10 +792,10 @@
       background: #FFFFFF;
       border: 1.5px solid #000;
       border-radius: 10px;
-      padding: 10px;
+      padding: 9px;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
     }
 
     .guide-diagram-caption {
@@ -612,10 +806,50 @@
 
     .guide-steps {
       list-style: decimal inside;
-      font-size: 13px;
-      line-height: 1.6;
+      font-size: 12.5px;
+      line-height: 1.55;
       color: #000;
       word-break: keep-all;
+    }
+
+    .error-report-box {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-body);
+      border: 1.5px solid #000;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .error-report-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .error-report-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .error-report-status {
+      font-size: 12px;
+      font-weight: 700;
+      min-height: 18px;
+    }
+
+    .error-report-status.ok {
+      color: #1E7E34;
+    }
+
+    .error-report-status.err {
+      color: #D93025;
     }
 
     .calendar-modal-box {
@@ -934,11 +1168,12 @@
       .status-card {
         min-height: 290px;
       }
-      .status-input-row {
+      .status-input-row,
+      .qa-reply-form {
         flex-direction: column;
       }
       .list-area {
-        max-height: 200px;
+        max-height: 180px;
       }
       .logs-grid {
         grid-template-columns: 1fr;
@@ -956,6 +1191,7 @@
       <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
     </div>
     <div class="header-actions">
+      <button id="openQaModalBtn" class="qa-nav-btn" type="button">Q&amp;A</button>
       <button id="openLogsBtn" class="logs-tab-btn" type="button">ACCESS LOGS</button>
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>
@@ -1008,6 +1244,14 @@
           <input type="text" id="historyInput" placeholder="관리자 메모 남기기..." required />
           <button type="submit" class="action-btn">등록</button>
         </form>
+
+        <div class="best-qa-strip">
+          <div class="best-qa-head">
+            <span class="best-qa-heading">BEST Q&amp;A · TOP 2</span>
+            <button id="bestQaMoreBtn" class="best-qa-more-btn" type="button">전체 보기</button>
+          </div>
+          <div id="bestQaList"></div>
+        </div>
       </section>
 
       <section class="card visit-card">
@@ -1022,6 +1266,21 @@
       </section>
     </div>
   </main>
+
+  <!-- Q&A 커뮤니티 모달 -->
+  <div id="qaModal" class="modal-backdrop">
+    <div class="modal-box qa-modal-box">
+      <div class="modal-title">
+        <span>Q&amp;A COMMUNITY</span>
+        <button id="closeQaModalBtn" class="cancel-btn" type="button" style="padding:4px 9px;">닫기</button>
+      </div>
+      <form id="qaForm" class="inline-form" style="margin-top:0;">
+        <input type="text" id="qaInput" placeholder="질문을 남기고 서로 답변해 보세요..." required />
+        <button type="submit" class="action-btn">질문 등록</button>
+      </form>
+      <div id="qaModalList" class="qa-modal-list"></div>
+    </div>
+  </div>
 
   <!-- 이용약관 동의 모달 -->
   <div id="termsModal" class="modal-backdrop terms-backdrop">
@@ -1038,7 +1297,7 @@
     </div>
   </div>
 
-  <!-- 이용약관 거부 또는 GPS 위치 권한 미허용 시 이용 불가 안내 화면 -->
+  <!-- 이용약관 거부 또는 GPS 위치 권한 미허용 시 이용 불가 안내 화면 + 에러 제보 -->
   <div id="blockedScreen" class="blocked-screen">
     <div class="blocked-card">
       <div class="blocked-code">403</div>
@@ -1047,6 +1306,7 @@
         이용약관에 동의해야 이용할 수 있습니다.<br />
         다시 시도해 주세요.
       </p>
+
       <div id="gpsGuideBox" class="guide-box" style="display:none;">
         <div class="guide-top-row">
           <span id="gpsGuideBadge" class="guide-badge">DETECTED DEVICE</span>
@@ -1057,7 +1317,20 @@
         </div>
         <ol id="gpsGuideSteps" class="guide-steps"></ol>
       </div>
-      <button id="retryTermsBtn" class="action-btn" type="button" style="margin-top:4px; padding:11px 22px;">다시 돌아가기</button>
+
+      <form id="errorReportForm" class="error-report-box">
+        <div class="error-report-head">
+          <span class="error-report-title">ERROR REPORT · 에러 제보</span>
+          <span id="errorDiagBadge" style="font-size:11px; font-weight:700; opacity:0.72;">DIAG</span>
+        </div>
+        <textarea id="errorReportInput" placeholder="권한을 허용했는데도 계속 막히거나 이상한 오류가 뜨나요? 기기·브라우저·상황을 적어 보내 주세요." required></textarea>
+        <div class="modal-actions" style="justify-content:space-between; align-items:center;">
+          <span id="errorReportStatus" class="error-report-status"></span>
+          <button id="submitErrorReportBtn" class="action-btn" type="submit">에러 제보</button>
+        </div>
+      </form>
+
+      <button id="retryTermsBtn" class="action-btn" type="button" style="margin-top:2px; padding:11px 22px;">다시 돌아가기</button>
     </div>
   </div>
 
@@ -1094,13 +1367,14 @@
   <div id="accessLogsModal" class="modal-backdrop">
     <div class="modal-box logs-modal-box">
       <div class="modal-title">
-        <span>ACCESS LOGS & STATS</span>
+        <span>ACCESS LOGS &amp; STATS</span>
         <button id="closeLogsBtn" class="cancel-btn" type="button" style="padding:4px 9px;">닫기</button>
       </div>
 
       <div class="logs-subtabs">
-        <button class="subtab-btn active" data-tab="overview" type="button">MAP & DEVICES</button>
+        <button class="subtab-btn active" data-tab="overview" type="button">MAP &amp; DEVICES</button>
         <button class="subtab-btn" data-tab="list" type="button">IP LOG LIST</button>
+        <button class="subtab-btn" data-tab="errors" type="button">ERROR REPORTS</button>
       </div>
 
       <div id="logsOverviewTab" class="logs-grid">
@@ -1202,6 +1476,14 @@
         </div>
         <div class="access-log-list" id="accessLogList"></div>
       </div>
+
+      <div id="logsErrorsTab" class="logs-panel" style="display:none;">
+        <div class="panel-heading">
+          <span>403 ERROR REPORTS</span>
+          <span id="errorReportCount" style="font-size:11px; opacity:0.7;">0 REPORTS</span>
+        </div>
+        <div class="access-log-list" id="errorReportList"></div>
+      </div>
     </div>
   </div>
 
@@ -1233,30 +1515,30 @@
 서비스는 원활한 운영, 보안 유지, 접속 통계 분석 및 부정 이용 방지를 위해 이용자가 본 약관에 동의한 시점부터 다음 정보를 수집할 수 있습니다.
 1. 접속 및 기기 정보: 공인 IP 주소, 접속 일시, 브라우저 종류, 운영체제(OS), 기기 유형(Desktop/Mobile/Tablet)
 2. 위치 정보: 브라우저 위치 권한 허용 시 기기 GPS/네트워크 기반 위도·경도 좌표 및 접속 지역 정보
-3. 이용자 작성 정보: 방문 흔적(VISIT) 게시판에 이용자가 직접 입력하여 등록한 텍스트 내용
+3. 이용자 작성 정보: 방문 흔적(VISIT) 게시판 및 Q&A에 이용자가 직접 입력하여 등록한 텍스트 내용
 
 제3조 (정보의 이용 목적)
 수집된 정보는 다음 목적에 한하여 이용되며, 목적 외 용도로 사용되지 않습니다.
 1. 서비스 접속 현황 및 지역·기기별 통계 확인
 2. 비정상적 접근, 악성 게시물 작성 및 서비스 악용 행위 방지·추적
-3. 방문 흔적(방명록) 게시 및 유지
+3. 방문 흔적(방명록) 및 Q&A 게시·유지, 오류 제보 확인
 
 제4조 (보유 및 이용 기간)
-수집된 접속 로그 및 방명록 데이터는 서비스 운영 기간 동안 보관되며, 운영자의 판단 또는 이용자의 삭제 요청 시 지체 없이 파기합니다.
+수집된 접속 로그 및 게시물 데이터는 서비스 운영 기간 동안 보관되며, 운영자의 판단 또는 이용자의 삭제 요청 시 지체 없이 파기합니다.
 
 제5조 (동의 거부 권리 및 불이익)
 이용자는 본 약관 및 GPS 위치 정보 수집에 대한 동의를 거부할 권리가 있습니다. 다만, 동의를 거부하거나 위치 권한이 허용되지 않을 경우 서비스 이용이 제한됩니다.
 
-제6조 (방명록 이용 수칙 및 면책 조항)
-1. 이용자는 방문 흔적(방명록)에 타인의 권리·명예를 침해하는 내용, 욕설·비방·허위사실 유포, 불법 정보, 음란물, 광고성 스팸 등 부적절한 게시물을 작성해서는 안 됩니다.
-2. 방명록에 작성된 모든 게시물에 대한 민·형사상 법적 책임 및 그로 인해 발생하는 모든 피해와 처벌의 책임은 전적으로 작성자 본인에게 있으며, 운영자는 이에 대해 어떠한 책임도 지지 않습니다.
+제6조 (커뮤니티 이용 수칙 및 면책 조항)
+1. 이용자는 방문 흔적(방명록) 및 Q&A에 타인의 권리·명예를 침해하는 내용, 욕설·비방·허위사실 유포, 불법 정보, 음란물, 광고성 스팸 등 부적절한 게시물을 작성해서는 안 됩니다.
+2. 작성된 모든 게시물에 대한 민·형사상 법적 책임 및 그로 인해 발생하는 모든 피해와 처벌의 책임은 전적으로 작성자 본인에게 있으며, 운영자는 이에 대해 어떠한 책임도 지지 않습니다.
 3. 운영자는 위 제1항을 위반하거나 부적절하다고 판단되는 게시물을 사전 통보 없이 즉시 삭제할 수 있으며, 관계 기관의 적법한 요청이 있을 경우 수집된 접속 로그(IP, 접속 일시 등)를 제공할 수 있습니다.
 
 부칙
 본 약관은 2026년 12월 15일부터 시행합니다.`;
 
     const TERMS_STORAGE_KEY = "ne10o8_terms_agreed_v1";
-    const MAX_ACCURACY_METERS = 100; // 오차 반경(m) 초과 시 대략적 위치로 간주하고 차단 (예: 50~300 사이로 조절 가능)
+    const MAX_ACCURACY_METERS = 1500;
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -1265,6 +1547,8 @@
     let isAdmin = false;
     let accessTrackedInSession = false;
     let mapScope = "world";
+    let currentBlockedReason = "terms";
+    let lastGpsDiag = null;
 
     let currentStatus = {
       code: "-",
@@ -1273,7 +1557,9 @@
     };
     let historyItems = [];
     let visitItems = [];
+    let qaPosts = [];
     let accessLogs = [];
+    let errorReports = [];
     let selectedAccessId = null;
 
     const nowInit = new Date();
@@ -1282,6 +1568,15 @@
     let selectedDateStr = getTodayStr();
 
     const roleBtn = document.getElementById("roleBtn");
+    const openQaModalBtn = document.getElementById("openQaModalBtn");
+    const qaModal = document.getElementById("qaModal");
+    const closeQaModalBtn = document.getElementById("closeQaModalBtn");
+    const qaForm = document.getElementById("qaForm");
+    const qaInput = document.getElementById("qaInput");
+    const qaModalList = document.getElementById("qaModalList");
+    const bestQaList = document.getElementById("bestQaList");
+    const bestQaMoreBtn = document.getElementById("bestQaMoreBtn");
+
     const openLogsBtn = document.getElementById("openLogsBtn");
     const statusText = document.getElementById("statusText");
     const statusSub = document.getElementById("statusSub");
@@ -1312,6 +1607,11 @@
     const gpsGuideDiagram = document.getElementById("gpsGuideDiagram");
     const gpsGuideCaption = document.getElementById("gpsGuideCaption");
     const gpsGuideSteps = document.getElementById("gpsGuideSteps");
+    const errorReportForm = document.getElementById("errorReportForm");
+    const errorReportInput = document.getElementById("errorReportInput");
+    const errorReportStatus = document.getElementById("errorReportStatus");
+    const submitErrorReportBtn = document.getElementById("submitErrorReportBtn");
+    const errorDiagBadge = document.getElementById("errorDiagBadge");
     const retryTermsBtn = document.getElementById("retryTermsBtn");
 
     termsPreviewBox.textContent = TERMS_TEXT;
@@ -1387,10 +1687,10 @@
         return {
           badge: `iOS · ${browser}`,
           diagramSvg: buildIosSettingsDiagramSvg(),
-          caption: "아이폰/아이패드는 설정 앱에서 위치 서비스와 정확한 위치 스위치를 함께 켜야 합니다.",
+          caption: "아이폰/아이패드는 설정 앱에서 위치 서비스와 브라우저 권한을 함께 켜야 합니다.",
           steps: [
             "기기 [설정] → [개인정보 보호 및 보안] → [위치 서비스]를 켜세요.",
-            `[설정] → [${browser === "Safari" ? "Safari" : browser}] → [위치]에서 [앱을 사용하는 동안]을 선택하고 [정확한 위치]를 켜세요.`,
+            `[설정] → [${browser === "Safari" ? "Safari" : browser}] → [위치]에서 [앱을 사용하는 동안]을 선택하세요.`,
             "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
           ]
         };
@@ -1400,10 +1700,10 @@
         return {
           badge: `Android · ${browser}`,
           diagramSvg: buildAddressBarDiagramSvg("정확한 위치"),
-          caption: "주소창 왼쪽 아이콘을 누르면 위치 권한과 정확한 위치 옵션을 바꿀 수 있습니다.",
+          caption: "주소창 왼쪽 아이콘을 누르면 위치 권한을 바로 바꿀 수 있습니다.",
           steps: [
             "브라우저 주소창 왼쪽 아이콘(또는 우측 메뉴 ⋮) → [권한 / 사이트 설정] → [위치]를 [허용]으로 바꾸세요.",
-            "가능하다면 [정확한 위치 사용] 옵션을 켜고, 안 보이면 기기 [설정] → [위치]에서 정확도를 확인하세요.",
+            "가능하다면 [정확한 위치 사용] 옵션을 켜고, 안 보이면 기기 [설정] → [위치]를 확인하세요.",
             "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
           ]
         };
@@ -1433,14 +1733,27 @@
       };
     }
 
+    function updateErrorDiagBadge() {
+      const dev = detectDeviceInfo();
+      const accText = lastGpsDiag && typeof lastGpsDiag.accuracy === "number"
+        ? ` · ±${lastGpsDiag.accuracy}m`
+        : "";
+      errorDiagBadge.textContent = `${dev.os}/${dev.browser}${accText}`;
+    }
+
     function showBlockedScreen(reason) {
+      currentBlockedReason = reason;
       termsModal.classList.remove("open");
+      errorReportStatus.textContent = "";
+      errorReportStatus.className = "error-report-status";
+      updateErrorDiagBadge();
+
       if (reason === "gps") {
         const guide = getDeviceAndBrowserGuide();
-        blockedTitle.textContent = "정확한 GPS 위치가 확인되지 않았습니다";
+        blockedTitle.textContent = "GPS 위치 권한이 허용되지 않았습니다";
         blockedDesc.innerHTML =
-          `위치 권한을 <strong>정확한 위치</strong>(오차 반경 ${MAX_ACCURACY_METERS}m 이내)로 허용해야 이용할 수 있습니다.<br />` +
-          "대략적 위치만 켜져 있거나 신호가 약할 경우 차단될 수 있습니다.";
+          "위치 권한을 <strong>허용</strong>해야 이용할 수 있습니다.<br />" +
+          "아래 안내에 따라 위치를 허용한 뒤 다시 시도해 주세요.";
         gpsGuideBadge.textContent = guide.badge;
         gpsGuideDiagram.innerHTML = guide.diagramSvg;
         gpsGuideCaption.textContent = guide.caption;
@@ -1552,6 +1865,26 @@
       });
     }
 
+    async function requestAccurateGps(retries = 2) {
+      let lastGps = null;
+
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        const gps = await requireGpsPosition(10000);
+        lastGps = gps;
+        lastGpsDiag = gps;
+
+        if (typeof gps.accuracy === "number" && gps.accuracy <= MAX_ACCURACY_METERS) {
+          return gps;
+        }
+
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+      }
+
+      return lastGps;
+    }
+
     async function verifyGpsAndRecordAccess() {
       if (localStorage.getItem(TERMS_STORAGE_KEY) !== "agreed") {
         termsModal.classList.add("open");
@@ -1559,9 +1892,9 @@
       }
 
       try {
-        const gps = await requireGpsPosition();
+        const gps = await requestAccurateGps(2);
 
-        if (typeof gps.accuracy !== "number" || gps.accuracy > MAX_ACCURACY_METERS) {
+        if (!gps || typeof gps.accuracy !== "number" || gps.accuracy > MAX_ACCURACY_METERS) {
           showBlockedScreen("gps");
           return;
         }
@@ -1597,6 +1930,39 @@
         showBlockedScreen("gps");
       }
     }
+
+    errorReportForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = errorReportInput.value.trim();
+      if (!message) return;
+
+      submitErrorReportBtn.disabled = true;
+      errorReportStatus.textContent = "제보 전송 중...";
+      errorReportStatus.className = "error-report-status";
+
+      const dev = detectDeviceInfo();
+      try {
+        await push(ref(db, "neo/errorReports"), {
+          reason: currentBlockedReason,
+          message,
+          deviceLabel: dev.label,
+          accuracy: lastGpsDiag && typeof lastGpsDiag.accuracy === "number" ? lastGpsDiag.accuracy : null,
+          userAgent: navigator.userAgent || "",
+          time: formatTime(),
+          date: getTodayStr(),
+          createdAt: Date.now()
+        });
+        errorReportInput.value = "";
+        errorReportStatus.textContent = "에러 제보가 접수되었습니다. 고마워!";
+        errorReportStatus.className = "error-report-status ok";
+      } catch (err) {
+        console.error(err);
+        errorReportStatus.textContent = "전송에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+        errorReportStatus.className = "error-report-status err";
+      } finally {
+        submitErrorReportBtn.disabled = false;
+      }
+    });
 
     function downloadTermsFile() {
       const blob = new Blob([TERMS_TEXT], { type: "text/plain;charset=utf-8" });
@@ -1645,6 +2011,7 @@
       });
       document.getElementById("logsOverviewTab").style.display = tab === "overview" ? "grid" : "none";
       document.getElementById("logsListTab").style.display = tab === "list" ? "flex" : "none";
+      document.getElementById("logsErrorsTab").style.display = tab === "errors" ? "flex" : "none";
 
       if (tab === "overview") {
         requestAnimationFrame(() => renderAccessLogsAndStats());
@@ -1655,6 +2022,8 @@
             targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
           }
         });
+      } else if (tab === "errors") {
+        renderErrorReports();
       }
     }
 
@@ -1681,6 +2050,7 @@
       }
       renderHistory();
       renderVisits();
+      renderQa();
     }
 
     function renderStatus() {
@@ -1733,6 +2103,120 @@
           });
         });
         visitList.appendChild(div);
+      });
+    }
+
+    function getReplyCount(post) {
+      return post && post.replies ? Object.keys(post.replies).length : 0;
+    }
+
+    function openQaModal() {
+      qaModal.classList.add("open");
+      renderQa();
+      qaInput.focus();
+    }
+
+    function renderQa() {
+      const bestSorted = [...qaPosts].sort((a, b) => {
+        const diff = getReplyCount(b) - getReplyCount(a);
+        if (diff !== 0) return diff;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      bestQaList.innerHTML = "";
+      const topTwo = bestSorted.slice(0, 2);
+      if (topTwo.length === 0) {
+        bestQaList.innerHTML = '<div style="font-size:12px; opacity:0.65;">아직 등록된 Q&amp;A가 없습니다.</div>';
+      } else {
+        topTwo.forEach((post) => {
+          const cnt = getReplyCount(post);
+          const row = document.createElement("div");
+          row.className = "best-qa-item";
+          row.innerHTML = `
+            <span class="best-qa-q">${escapeHtml(post.question || "")}</span>
+            <span class="best-qa-cnt">답변 ${cnt}</span>
+          `;
+          row.addEventListener("click", openQaModal);
+          bestQaList.appendChild(row);
+        });
+      }
+
+      qaModalList.innerHTML = "";
+      if (qaPosts.length === 0) {
+        qaModalList.innerHTML = '<div style="font-size:13.5px; opacity:0.68;">첫 질문을 남겨 보세요!</div>';
+        return;
+      }
+
+      qaPosts.forEach((post) => {
+        const card = document.createElement("div");
+        card.className = "qa-post";
+
+        const repliesArr = post.replies
+          ? Object.entries(post.replies)
+              .map(([rid, rval]) => ({ id: rid, ...rval }))
+              .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+          : [];
+
+        const repliesHtml = repliesArr.map((r) => `
+          <div class="qa-reply-item">
+            <div>
+              <div class="item-meta">답변 · ${escapeHtml(r.time || "")}</div>
+              <div>${escapeHtml(r.text || "")}</div>
+            </div>
+            <button class="del-btn" type="button" data-reply-id="${r.id}">삭제</button>
+          </div>
+        `).join("");
+
+        card.innerHTML = `
+          <div class="qa-post-head">
+            <div>
+              <div class="item-meta"><span class="qa-q-badge">Q</span>${escapeHtml(post.time || "")} · 답변 ${repliesArr.length}개</div>
+              <div class="qa-post-title">${escapeHtml(post.question || "")}</div>
+            </div>
+            <button class="del-btn" type="button" data-del-post="1">삭제</button>
+          </div>
+          ${repliesArr.length ? `<div class="qa-replies">${repliesHtml}</div>` : ""}
+          <form class="qa-reply-form">
+            <input type="text" placeholder="이 질문에 답변 달기..." required />
+            <button type="submit" class="qa-reply-btn">답변 등록</button>
+          </form>
+        `;
+
+        card.querySelector('[data-del-post="1"]')?.addEventListener("click", () => {
+          remove(ref(db, `neo/qaPosts/${post.id}`)).catch((err) => {
+            alert("질문 삭제에 실패했습니다.");
+            console.error(err);
+          });
+        });
+
+        card.querySelectorAll("[data-reply-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rid = btn.dataset.replyId;
+            remove(ref(db, `neo/qaPosts/${post.id}/replies/${rid}`)).catch((err) => {
+              alert("답변 삭제에 실패했습니다.");
+              console.error(err);
+            });
+          });
+        });
+
+        const replyForm = card.querySelector(".qa-reply-form");
+        const replyInput = replyForm.querySelector('input[type="text"]');
+        replyForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const ans = replyInput.value.trim();
+          if (!ans) return;
+          push(ref(db, `neo/qaPosts/${post.id}/replies`), {
+            text: ans,
+            time: formatTime(),
+            createdAt: Date.now()
+          }).catch((err) => {
+            alert("답변 등록에 실패했습니다.");
+            console.error(err);
+          });
+          replyInput.value = "";
+        });
+
+        qaModalList.appendChild(card);
       });
     }
 
@@ -1915,6 +2399,39 @@
       });
     }
 
+    function renderErrorReports() {
+      const listEl = document.getElementById("errorReportList");
+      const countEl = document.getElementById("errorReportCount");
+      countEl.textContent = `${errorReports.length} REPORTS`;
+      listEl.innerHTML = "";
+
+      if (errorReports.length === 0) {
+        listEl.innerHTML = '<div style="font-size:13px; opacity:0.65;">접수된 403 에러 제보가 없습니다.</div>';
+        return;
+      }
+
+      errorReports.forEach((rep) => {
+        const div = document.createElement("div");
+        div.className = "access-log-item";
+        div.style.cursor = "default";
+        const accStr = typeof rep.accuracy === "number" ? ` · ±${rep.accuracy}m` : "";
+        div.innerHTML = `
+          <div>
+            <div class="access-ip">[${escapeHtml((rep.reason || "403").toUpperCase())}] ${escapeHtml(rep.message || "")}</div>
+            <div class="access-meta">${escapeHtml(rep.deviceLabel || "Unknown Device")}${escapeHtml(accStr)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="access-meta" style="margin-top:0;">${escapeHtml(rep.time || "")}</div>
+            <button class="del-btn" type="button" style="display:inline-block; margin-top:4px;">삭제</button>
+          </div>
+        `;
+        div.querySelector(".del-btn")?.addEventListener("click", () => {
+          remove(ref(db, `neo/errorReports/${rep.id}`)).catch(err => console.error(err));
+        });
+        listEl.appendChild(div);
+      });
+    }
+
     onValue(ref(db, "neo/status"), (snap) => {
       if (snap.exists()) {
         currentStatus = { ...currentStatus, ...snap.val() };
@@ -1943,6 +2460,15 @@
       renderVisits();
     });
 
+    onValue(query(ref(db, "neo/qaPosts"), limitToLast(100)), (snap) => {
+      const arr = [];
+      snap.forEach(child => {
+        arr.push({ id: child.key, ...child.val() });
+      });
+      qaPosts = arr.reverse();
+      renderQa();
+    });
+
     onValue(query(ref(db, "neo/accessLogs"), limitToLast(200)), (snap) => {
       const arr = [];
       snap.forEach(child => {
@@ -1954,6 +2480,17 @@
       }
     });
 
+    onValue(query(ref(db, "neo/errorReports"), limitToLast(100)), (snap) => {
+      const arr = [];
+      snap.forEach(child => {
+        arr.push({ id: child.key, ...child.val() });
+      });
+      errorReports = arr.reverse();
+      if (accessLogsModal.classList.contains("open")) {
+        renderErrorReports();
+      }
+    });
+
     onAuthStateChanged(auth, (user) => {
       isAdmin = Boolean(user);
       if (isAdmin) {
@@ -1961,6 +2498,27 @@
         document.getElementById("customSubInput").value = currentStatus.sub === "-" ? "" : (currentStatus.sub || "");
       }
       renderRole();
+    });
+
+    openQaModalBtn.addEventListener("click", openQaModal);
+    bestQaMoreBtn.addEventListener("click", openQaModal);
+    closeQaModalBtn.addEventListener("click", () => {
+      qaModal.classList.remove("open");
+    });
+
+    qaForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = qaInput.value.trim();
+      if (!q) return;
+      push(ref(db, "neo/qaPosts"), {
+        question: q,
+        time: formatTime(),
+        createdAt: Date.now()
+      }).catch((err) => {
+        alert("질문 등록에 실패했습니다.");
+        console.error(err);
+      });
+      qaInput.value = "";
     });
 
     roleBtn.addEventListener("click", async () => {
