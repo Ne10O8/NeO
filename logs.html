@@ -55,6 +55,16 @@
       align-items: center;
       user-select: none;
       height: 100%;
+      text-decoration: none;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .logo-wrap:hover {
+      opacity: 0.85;
+    }
+
+    .logo-wrap:active {
+      transform: scale(0.97);
     }
 
     .logo-img {
@@ -385,9 +395,9 @@
 <body>
 
   <header>
-    <div class="logo-wrap" title="NE10O8">
+    <a href="./index.html" class="logo-wrap" title="NE10O8 메인으로 이동">
       <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
-    </div>
+    </a>
     <div class="header-actions">
       <a href="./index.html" class="back-btn">&larr; MAIN</a>
       <span id="roleBadge" class="role-badge">GUEST</span>
