@@ -64,6 +64,38 @@
       object-fit: contain;
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .logs-tab-btn {
+      display: none;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 1.3vw, 13px);
+      letter-spacing: 0.06em;
+      color: #fff;
+      background-color: #000;
+      border: 1.5px solid #000;
+      border-radius: 999px;
+      padding: 7px clamp(13px, 1.8vw, 18px);
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    body.admin-mode .logs-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .logs-tab-btn:hover {
+      transform: scale(1.03);
+    }
+
     .role-btn {
       font-family: 'Orbitron', sans-serif;
       font-weight: 700;
@@ -397,6 +429,13 @@
       max-width: 440px;
     }
 
+    .logs-modal-box {
+      max-width: 880px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--card-main);
+    }
+
     .modal-title {
       font-family: 'Orbitron', sans-serif;
       font-weight: 700;
@@ -404,6 +443,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
 
     .modal-actions {
@@ -501,6 +541,174 @@
       font-size: 13px;
     }
 
+    /* 접속 로그 & 통계 모달 스타일 */
+    .logs-subtabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 2px solid #000;
+      padding-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .subtab-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 6px 12px;
+      background: rgba(255, 255, 255, 0.65);
+      color: #000;
+      cursor: pointer;
+    }
+
+    .subtab-btn.active {
+      background: #000;
+      color: #fff;
+    }
+
+    .logs-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+
+    .logs-panel {
+      background: var(--bg-body);
+      border: 1.5px solid #000;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .panel-heading {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .paper-map-wrap {
+      position: relative;
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-body);
+    }
+
+    #accessMapCanvas {
+      width: 100%;
+      height: 250px;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .map-caption {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 10px;
+      background: var(--card-history);
+      border-top: 1.5px solid #000;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stat-row-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .stat-track {
+      height: 12px;
+      background: rgba(0, 0, 0, 0.1);
+      border: 1.5px solid #000;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      height: 100%;
+      background: var(--badge-admin);
+      transition: width 0.25s ease;
+    }
+
+    .stat-fill.mobile {
+      background: var(--badge-guest);
+    }
+
+    .stat-fill.tablet {
+      background: var(--card-visit);
+    }
+
+    .device-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .device-chip {
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--card-main);
+      border: 1.5px solid #000;
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+
+    .access-log-list {
+      max-height: 260px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .access-log-item {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .access-log-item.active {
+      background: var(--card-visit);
+    }
+
+    .access-ip {
+      font-family: 'Rajdhani', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .access-meta {
+      font-size: 11px;
+      opacity: 0.75;
+      margin-top: 2px;
+    }
+
     @media (max-width: 860px) {
       main {
         grid-template-columns: 1fr;
@@ -514,6 +722,12 @@
       .list-area {
         max-height: 200px;
       }
+      .logs-grid {
+        grid-template-columns: 1fr;
+      }
+      #accessMapCanvas {
+        height: 210px;
+      }
     }
   </style>
 </head>
@@ -523,7 +737,10 @@
     <div class="logo-wrap" title="NE10O8">
       <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
     </div>
-    <button id="roleBtn" class="role-btn" type="button">GUEST</button>
+    <div class="header-actions">
+      <button id="openLogsBtn" class="logs-tab-btn" type="button">ACCESS LOGS</button>
+      <button id="roleBtn" class="role-btn" type="button">GUEST</button>
+    </div>
   </header>
 
   <main>
@@ -618,6 +835,57 @@
     </div>
   </div>
 
+  <!-- 관리자 전용 접속 IP / 위치 지도 / 기기 통계 모달 -->
+  <div id="accessLogsModal" class="modal-backdrop">
+    <div class="modal-box logs-modal-box">
+      <div class="modal-title">
+        <span>ACCESS LOGS & STATS</span>
+        <button id="closeLogsBtn" class="cancel-btn" type="button" style="padding:4px 9px;">닫기</button>
+      </div>
+
+      <div class="logs-subtabs">
+        <button class="subtab-btn active" data-tab="overview" type="button">MAP & DEVICES</button>
+        <button class="subtab-btn" data-tab="list" type="button">IP LOG LIST</button>
+      </div>
+
+      <div id="logsOverviewTab" class="logs-grid">
+        <div class="logs-panel">
+          <div class="panel-heading">
+            <span>LOCATION MAP</span>
+            <span id="mapPointCount" style="font-size:11px; opacity:0.7;">0 PINS</span>
+          </div>
+          <div class="paper-map-wrap">
+            <canvas id="accessMapCanvas" width="520" height="250"></canvas>
+            <div class="map-caption">
+              <span id="selectedLocLabel">선택된 접속 위치: -</span>
+              <span id="selectedCoordsLabel">LAT -, LON -</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="logs-panel">
+          <div class="panel-heading">
+            <span>DEVICE STATS</span>
+            <span id="totalAccessCount" style="font-size:11px; opacity:0.7;">TOTAL 0</span>
+          </div>
+          <div class="stat-bars" id="deviceStatBars"></div>
+          <div class="panel-heading" style="margin-top:4px;">
+            <span>BROWSER / PLATFORM</span>
+          </div>
+          <div class="device-chip-list" id="platformChips"></div>
+        </div>
+      </div>
+
+      <div id="logsListTab" class="logs-panel" style="display:none;">
+        <div class="panel-heading">
+          <span>RECENT ACCESS LOGS</span>
+          <span style="font-size:11px; opacity:0.7;">클릭하면 지도에서 위치 확인</span>
+        </div>
+        <div class="access-log-list" id="accessLogList"></div>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -642,6 +910,7 @@
     const auth = getAuth(app);
 
     let isAdmin = false;
+    let accessTrackedInSession = false;
 
     let currentStatus = {
       code: "-",
@@ -650,6 +919,8 @@
     };
     let historyItems = [];
     let visitItems = [];
+    let accessLogs = [];
+    let selectedAccessId = null;
 
     const nowInit = new Date();
     let calYear = nowInit.getFullYear();
@@ -657,6 +928,7 @@
     let selectedDateStr = getTodayStr();
 
     const roleBtn = document.getElementById("roleBtn");
+    const openLogsBtn = document.getElementById("openLogsBtn");
     const statusText = document.getElementById("statusText");
     const statusSub = document.getElementById("statusSub");
     const colorPicker = document.getElementById("statusColorPicker");
@@ -668,6 +940,8 @@
     const adminPwInput = document.getElementById("adminPwInput");
     const confirmLoginBtn = document.getElementById("confirmLoginBtn");
     const calendarModal = document.getElementById("calendarModal");
+    const accessLogsModal = document.getElementById("accessLogsModal");
+    const mapCanvas = document.getElementById("accessMapCanvas");
 
     function getTodayStr() {
       const d = new Date();
@@ -692,6 +966,106 @@
       }[m]));
     }
 
+    function detectDeviceInfo() {
+      const ua = navigator.userAgent || "";
+      const width = window.innerWidth || screen.width || 1280;
+      let category = "Desktop";
+      if (/iPad|tablet|playbook|silk/i.test(ua) || (width >= 600 && width <= 1024 && /Mobile|Safari/i.test(ua) && !/iPhone|Android.+Mobile/i.test(ua))) {
+        category = "Tablet";
+      } else if (/Mobile|iPhone|iPod|Android|BlackBerry|IEMobile|Opera Mini/i.test(ua) || width < 600) {
+        category = "Mobile";
+      }
+
+      let browser = "Other";
+      if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
+      else if (/Chrome|CriOS/i.test(ua)) browser = "Chrome";
+      else if (/Firefox|FxiOS/i.test(ua)) browser = "Firefox";
+      else if (/Safari/i.test(ua)) browser = "Safari";
+
+      let os = "Other";
+      if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+      else if (/Android/i.test(ua)) os = "Android";
+      else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS";
+      else if (/Windows/i.test(ua)) os = "Windows";
+      else if (/Linux/i.test(ua)) os = "Linux";
+
+      return {
+        category,
+        browser,
+        os,
+        label: `${category} · ${os} / ${browser}`
+      };
+    }
+
+    async function fetchGeoLocation() {
+      try {
+        const res = await fetch("https://ipwho.is/", { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success !== false && data.ip) {
+            return {
+              ip: data.ip,
+              city: data.city || "",
+              region: data.region || "",
+              country: data.country || "",
+              lat: typeof data.latitude === "number" ? data.latitude : null,
+              lon: typeof data.longitude === "number" ? data.longitude : null
+            };
+          }
+        }
+      } catch (_) {}
+
+      try {
+        const res2 = await fetch("https://ipapi.co/json/", { cache: "no-store" });
+        if (res2.ok) {
+          const d2 = await res2.json();
+          if (d2 && d2.ip) {
+            return {
+              ip: d2.ip,
+              city: d2.city || "",
+              region: d2.region || "",
+              country: d2.country_name || "",
+              lat: typeof d2.latitude === "number" ? d2.latitude : null,
+              lon: typeof d2.longitude === "number" ? d2.longitude : null
+            };
+          }
+        }
+      } catch (_) {}
+
+      return {
+        ip: "Unknown IP",
+        city: "",
+        region: "",
+        country: "Unknown",
+        lat: null,
+        lon: null
+      };
+    }
+
+    async function recordAccessLogOnce() {
+      if (accessTrackedInSession) return;
+      accessTrackedInSession = true;
+
+      const dev = detectDeviceInfo();
+      const geo = await fetchGeoLocation();
+      const locParts = [geo.city, geo.region, geo.country].filter(Boolean);
+
+      push(ref(db, "neo/accessLogs"), {
+        ip: geo.ip,
+        location: locParts.length ? locParts.join(", ") : "Unknown",
+        lat: geo.lat,
+        lon: geo.lon,
+        deviceCategory: dev.category,
+        os: dev.os,
+        browser: dev.browser,
+        deviceLabel: dev.label,
+        time: formatTime(),
+        date: getTodayStr(),
+        createdAt: Date.now()
+      }).catch(() => {});
+    }
+
     function renderRole() {
       if (isAdmin) {
         document.body.classList.add("admin-mode");
@@ -701,6 +1075,7 @@
         document.body.classList.remove("admin-mode");
         roleBtn.textContent = "GUEST";
         roleBtn.classList.remove("is-admin");
+        accessLogsModal.classList.remove("open");
       }
       renderHistory();
       renderVisits();
@@ -759,6 +1134,214 @@
       });
     }
 
+    // 웹페이지 톤(#F9F9EE / #D4C4A1 / #000000)에 맞춘 간이 세계지도 렌더러
+    function latLonToXY(lat, lon, w, h) {
+      const x = ((lon + 180) / 360) * w;
+      const y = ((90 - lat) / 180) * h;
+      return { x, y };
+    }
+
+    function drawPaperWorldMap(logs, activeId) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = mapCanvas.getBoundingClientRect();
+      const cssW = Math.max(280, Math.floor(rect.width || 520));
+      const cssH = Math.max(180, Math.floor(rect.height || 250));
+      if (mapCanvas.width !== cssW * dpr || mapCanvas.height !== cssH * dpr) {
+        mapCanvas.width = cssW * dpr;
+        mapCanvas.height = cssH * dpr;
+      }
+
+      const ctx = mapCanvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // 배경 크림지(#F9F9EE) & 격자선
+      ctx.fillStyle = "#F9F9EE";
+      ctx.fillRect(0, 0, cssW, cssH);
+
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.12)";
+      ctx.lineWidth = 1;
+      for (let lon = -150; lon <= 180; lon += 30) {
+        const x = ((lon + 180) / 360) * cssW;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, cssH);
+        ctx.stroke();
+      }
+      for (let lat = -60; lat <= 75; lat += 30) {
+        const y = ((90 - lat) / 180) * cssH;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(cssW, y);
+        ctx.stroke();
+      }
+
+      // 간략 대륙 폴리곤(#D4C4A1 + #000000 외곽선)
+      const continents = [
+        // 북아메리카
+        [[-165, 65], [-135, 70], [-85, 72], [-58, 52], [-78, 25], [-102, 16], [-125, 36], [-155, 56]],
+        // 남아메리카
+        [[-80, 10], [-50, 4], [-35, -8], [-42, -24], [-68, -54], [-75, -42], [-78, -6]],
+        // 유럽
+        [[-10, 38], [5, 45], [28, 55], [35, 70], [10, 62], [-6, 50]],
+        // 아프리카
+        [[-17, 15], [10, 36], [34, 31], [50, 11], [38, -22], [18, -34], [12, -6], [-8, 5]],
+        // 아시아 & 한반도/일본 근방
+        [[36, 38], [65, 68], [140, 68], [170, 62], [142, 42], [126, 35], [129, 37], [136, 35], [120, 22], [103, 2], [78, 8], [62, 24], [45, 28]],
+        // 오세아니아
+        [[114, -22], [136, -12], [153, -27], [147, -39], [130, -32], [115, -34]]
+      ];
+
+      ctx.fillStyle = "#D4C4A1";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 1.4;
+      continents.forEach(poly => {
+        ctx.beginPath();
+        poly.forEach(([lon, lat], idx) => {
+          const pt = latLonToXY(lat, lon, cssW, cssH);
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // 접속 위치 핀 렌더링
+      const validPoints = logs.filter(l => typeof l.lat === "number" && typeof l.lon === "number");
+      validPoints.forEach((p) => {
+        const pt = latLonToXY(p.lat, p.lon, cssW, cssH);
+        const isSelected = p.id === activeId;
+
+        if (isSelected) {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(245, 210, 31, 0.45)";
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, isSelected ? 6.5 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = isSelected ? "#F5D21F" : "#D93025";
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "#000000";
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
+    function renderAccessLogsAndStats() {
+      const total = accessLogs.length;
+      document.getElementById("totalAccessCount").textContent = `TOTAL ${total}`;
+
+      const validGeoLogs = accessLogs.filter(l => typeof l.lat === "number" && typeof l.lon === "number");
+      document.getElementById("mapPointCount").textContent = `${validGeoLogs.length} PINS`;
+
+      if (!selectedAccessId && accessLogs.length > 0) {
+        selectedAccessId = accessLogs[0].id;
+      }
+
+      const selectedItem = accessLogs.find(l => l.id === selectedAccessId) || accessLogs[0] || null;
+      const selLocEl = document.getElementById("selectedLocLabel");
+      const selCoordsEl = document.getElementById("selectedCoordsLabel");
+
+      if (selectedItem) {
+        selLocEl.textContent = `선택된 접속 위치: ${selectedItem.location || "Unknown"} (${selectedItem.ip || "-"})`;
+        if (typeof selectedItem.lat === "number" && typeof selectedItem.lon === "number") {
+          selCoordsEl.textContent = `LAT ${selectedItem.lat.toFixed(2)}, LON ${selectedItem.lon.toFixed(2)}`;
+        } else {
+          selCoordsEl.textContent = "좌표 정보 없음";
+        }
+      } else {
+        selLocEl.textContent = "선택된 접속 위치: 기록 없음";
+        selCoordsEl.textContent = "LAT -, LON -";
+      }
+
+      drawPaperWorldMap(accessLogs, selectedItem ? selectedItem.id : null);
+
+      // 기기(Mobile / Tablet / Desktop) 통계
+      const catCounts = { Desktop: 0, Mobile: 0, Tablet: 0 };
+      const platformMap = {};
+
+      accessLogs.forEach(item => {
+        const cat = catCounts[item.deviceCategory] !== undefined ? item.deviceCategory : "Desktop";
+        catCounts[cat]++;
+        const key = `${item.os || "OS?"} · ${item.browser || "Browser?"}`;
+        platformMap[key] = (platformMap[key] || 0) + 1;
+      });
+
+      const barsWrap = document.getElementById("deviceStatBars");
+      barsWrap.innerHTML = "";
+      [
+        { key: "Desktop", cls: "" },
+        { key: "Mobile", cls: "mobile" },
+        { key: "Tablet", cls: "tablet" }
+      ].forEach(({ key, cls }) => {
+        const cnt = catCounts[key];
+        const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
+        const row = document.createElement("div");
+        row.innerHTML = `
+          <div class="stat-row-head">
+            <span>${key.toUpperCase()}</span>
+            <span>${cnt} (${pct}%)</span>
+          </div>
+          <div class="stat-track">
+            <div class="stat-fill ${cls}" style="width:${pct}%;"></div>
+          </div>
+        `;
+        barsWrap.appendChild(row);
+      });
+
+      const chipsWrap = document.getElementById("platformChips");
+      chipsWrap.innerHTML = "";
+      const platformEntries = Object.entries(platformMap).sort((a, b) => b[1] - a[1]);
+      if (platformEntries.length === 0) {
+        chipsWrap.innerHTML = '<span style="font-size:12px; opacity:0.65;">아직 수집된 기기 정보가 없습니다.</span>';
+      } else {
+        platformEntries.forEach(([label, count]) => {
+          const chip = document.createElement("span");
+          chip.className = "device-chip";
+          chip.textContent = `${label} · ${count}`;
+          chipsWrap.appendChild(chip);
+        });
+      }
+
+      // 접속 로그 리스트
+      const listWrap = document.getElementById("accessLogList");
+      listWrap.innerHTML = "";
+      if (accessLogs.length === 0) {
+        listWrap.innerHTML = '<div style="font-size:13px; opacity:0.65;">접속 기록이 아직 없습니다.</div>';
+        return;
+      }
+
+      accessLogs.forEach(item => {
+        const div = document.createElement("div");
+        div.className = `access-log-item${item.id === (selectedItem && selectedItem.id) ? " active" : ""}`;
+        div.innerHTML = `
+          <div>
+            <div class="access-ip">${escapeHtml(item.ip || "Unknown IP")}</div>
+            <div class="access-meta">${escapeHtml(item.location || "Unknown")} · ${escapeHtml(item.deviceLabel || item.deviceCategory || "")}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="access-meta" style="margin-top:0;">${escapeHtml(item.time || "")}</div>
+            <button class="del-btn" type="button" style="display:inline-block; margin-top:4px;">삭제</button>
+          </div>
+        `;
+        div.addEventListener("click", (e) => {
+          if (e.target.classList.contains("del-btn")) return;
+          selectedAccessId = item.id;
+          renderAccessLogsAndStats();
+        });
+        div.querySelector(".del-btn")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          remove(ref(db, `neo/accessLogs/${item.id}`)).catch(err => console.error(err));
+        });
+        listWrap.appendChild(div);
+      });
+    }
+
     onValue(ref(db, "neo/status"), (snap) => {
       if (snap.exists()) {
         currentStatus = { ...currentStatus, ...snap.val() };
@@ -787,6 +1370,17 @@
       renderVisits();
     });
 
+    onValue(query(ref(db, "neo/accessLogs"), limitToLast(200)), (snap) => {
+      const arr = [];
+      snap.forEach(child => {
+        arr.push({ id: child.key, ...child.val() });
+      });
+      accessLogs = arr.reverse();
+      if (accessLogsModal.classList.contains("open")) {
+        renderAccessLogsAndStats();
+      }
+    });
+
     onAuthStateChanged(auth, (user) => {
       isAdmin = Boolean(user);
       if (isAdmin) {
@@ -807,6 +1401,58 @@
         adminPwInput.value = "";
         loginModal.classList.add("open");
         (adminEmailInput.value ? adminPwInput : adminEmailInput).focus();
+      }
+    });
+
+    openLogsBtn.addEventListener("click", () => {
+      if (!isAdmin) return;
+      accessLogsModal.classList.add("open");
+      requestAnimationFrame(() => renderAccessLogsAndStats());
+    });
+
+    document.getElementById("closeLogsBtn").addEventListener("click", () => {
+      accessLogsModal.classList.remove("open");
+    });
+
+    document.querySelectorAll(".subtab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("logsOverviewTab").style.display = tab === "overview" ? "grid" : "none";
+        document.getElementById("logsListTab").style.display = tab === "list" ? "flex" : "none";
+        if (tab === "overview") {
+          requestAnimationFrame(() => renderAccessLogsAndStats());
+        }
+      });
+    });
+
+    mapCanvas.addEventListener("click", (e) => {
+      const rect = mapCanvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      const validPoints = accessLogs.filter(l => typeof l.lat === "number" && typeof l.lon === "number");
+
+      let nearest = null;
+      let minDist = 18;
+      validPoints.forEach(p => {
+        const pt = latLonToXY(p.lat, p.lon, rect.width, rect.height);
+        const dist = Math.hypot(pt.x - clickX, pt.y - clickY);
+        if (dist < minDist) {
+          minDist = dist;
+          nearest = p;
+        }
+      });
+
+      if (nearest) {
+        selectedAccessId = nearest.id;
+        renderAccessLogsAndStats();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (accessLogsModal.classList.contains("open")) {
+        renderAccessLogsAndStats();
       }
     });
 
@@ -1005,6 +1651,7 @@
 
     renderRole();
     renderStatus();
+    recordAccessLogOnce();
   </script>
 </body>
 </html>
