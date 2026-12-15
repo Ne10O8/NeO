@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>NE10O8 | Q&amp;A</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    :root {
+      --bg-header: #DEDEDE;
+      --bg-body: #F9F9EE;
+      --card-main: #F3F3EE;
+      --card-qa: #E8E4D5;
+      --badge-guest: #5DA832;
+      --badge-admin: #F5D21F;
+      --ink: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--bg-header);
+      height: clamp(60px, 8vh, 76px);
+      padding: 0 clamp(16px, 3vw, 36px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      overflow: hidden;
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      user-select: none;
+      height: 100%;
+    }
+
+    .logo-img {
+      height: clamp(110px, 14vw, 155px);
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 1.3vw, 13px);
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      background-color: #FFFFFF;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 7px clamp(13px, 1.7vw, 17px);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .back-btn:hover {
+      transform: scale(1.03);
+      background-color: var(--card-main);
+    }
+
+    .role-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(11px, 1.4vw, 14px);
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      background-color: var(--badge-guest);
+      border-radius: 999px;
+      padding: 7px clamp(14px, 2vw, 20px);
+    }
+
+    .role-badge.is-admin {
+      background-color: var(--badge-admin);
+    }
+
+    main {
+      flex: 1;
+      padding: clamp(14px, 3vw, 36px);
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .qa-board {
+      background-color: var(--card-qa);
+      border-radius: 14px;
+      padding: clamp(18px, 2.5vw, 30px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .page-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(18px, 2vw, 22px);
+      letter-spacing: 0.04em;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .qa-count {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      background: #000;
+      color: #fff;
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+
+    .qa-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      color: #000;
+      outline: none;
+    }
+
+    .action-btn {
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .qa-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .qa-post {
+      background: rgba(255, 255, 255, 0.84);
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .qa-post-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .item-meta {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.7;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .qa-q-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      background: #000;
+      color: #fff;
+      border-radius: 4px;
+      padding: 2px 6px;
+    }
+
+    .admin-tag {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      background-color: var(--badge-admin);
+      border: 1px solid #000;
+      border-radius: 999px;
+      padding: 1px 7px;
+      line-height: 1.3;
+      opacity: 1;
+      flex-shrink: 0;
+    }
+
+    .qa-post-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .qa-replies {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-left: 10px;
+      border-left: 2.5px solid #000;
+    }
+
+    .qa-reply-item {
+      background: rgba(243, 243, 238, 0.96);
+      border-radius: 6px;
+      padding: 8px 11px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      word-break: break-word;
+    }
+
+    .qa-reply-form {
+      display: flex;
+      gap: 6px;
+    }
+
+    .qa-reply-form input[type="text"] {
+      padding: 8px 11px;
+      font-size: 13.5px;
+    }
+
+    .qa-reply-btn {
+      background: var(--badge-guest);
+      color: #000;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .del-btn {
+      display: none;
+      background: #000;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 11px;
+      padding: 3px 7px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    body.admin-mode .del-btn {
+      display: inline-block;
+    }
+
+    @media (max-width: 640px) {
+      .qa-form,
+      .qa-reply-form {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-wrap" title="NE10O8">
+      <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
+    </div>
+    <div class="header-actions">
+      <a href="./index.html" class="back-btn">&larr; MAIN</a>
+      <span id="roleBadge" class="role-badge">GUEST</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="qa-board">
+      <div class="page-title">
+        <span>Q&amp;A COMMUNITY</span>
+        <span id="qaCountBadge" class="qa-count">0 POSTS</span>
+      </div>
+
+      <form id="qaForm" class="qa-form">
+        <input type="text" id="qaInput" placeholder="질문을 남기고 서로 답변해 보세요..." required />
+        <button type="submit" class="action-btn">질문 등록</button>
+      </form>
+
+      <div id="qaList" class="qa-list"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import {
+      getDatabase, ref, push, remove, onValue, query, limitToLast
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    import {
+      getAuth, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCVBFqB1pb4X2pfsjOkVqBjr51FP9CS4Lg",
+      authDomain: "ne10o8-5c600.firebaseapp.com",
+      databaseURL: "https://ne10o8-5c600-default-rtdb.firebaseio.com",
+      projectId: "ne10o8-5c600",
+      storageBucket: "ne10o8-5c600.firebasestorage.app",
+      messagingSenderId: "161933137446",
+      appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+
+    let isAdmin = false;
+    let qaPosts = [];
+
+    const roleBadge = document.getElementById("roleBadge");
+    const qaCountBadge = document.getElementById("qaCountBadge");
+    const qaForm = document.getElementById("qaForm");
+    const qaInput = document.getElementById("qaInput");
+    const qaList = document.getElementById("qaList");
+
+    function formatTime() {
+      const now = new Date();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const h = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      return `${m}.${d} ${h}:${min}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function renderAdminBadgeHtml(isAuthorAdmin) {
+      return isAuthorAdmin ? '<span class="admin-tag">ADMIN</span>' : "";
+    }
+
+    function renderRole() {
+      if (isAdmin) {
+        document.body.classList.add("admin-mode");
+        roleBadge.textContent = "ADMIN";
+        roleBadge.classList.add("is-admin");
+      } else {
+        document.body.classList.remove("admin-mode");
+        roleBadge.textContent = "GUEST";
+        roleBadge.classList.remove("is-admin");
+      }
+      renderQa();
+    }
+
+    function renderQa() {
+      qaCountBadge.textContent = `${qaPosts.length} POSTS`;
+      qaList.innerHTML = "";
+
+      if (qaPosts.length === 0) {
+        qaList.innerHTML = '<div style="font-size:14px; opacity:0.68;">첫 질문을 남겨 보세요!</div>';
+        return;
+      }
+
+      qaPosts.forEach((post) => {
+        const card = document.createElement("div");
+        card.className = "qa-post";
+
+        const repliesArr = post.replies
+          ? Object.entries(post.replies)
+              .map(([rid, rval]) => ({ id: rid, ...rval }))
+              .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+          : [];
+
+        const repliesHtml = repliesArr.map((r) => `
+          <div class="qa-reply-item">
+            <div>
+              <div class="item-meta">답변 · ${escapeHtml(r.time || "")}${renderAdminBadgeHtml(Boolean(r.isAdmin))}</div>
+              <div>${escapeHtml(r.text || "")}</div>
+            </div>
+            <button class="del-btn" type="button" data-reply-id="${r.id}">삭제</button>
+          </div>
+        `).join("");
+
+        card.innerHTML = `
+          <div class="qa-post-head">
+            <div>
+              <div class="item-meta"><span class="qa-q-badge">Q</span>${escapeHtml(post.time || "")}${renderAdminBadgeHtml(Boolean(post.isAdmin))} · 답변 ${repliesArr.length}개</div>
+              <div class="qa-post-title">${escapeHtml(post.question || "")}</div>
+            </div>
+            <button class="del-btn" type="button" data-del-post="1">삭제</button>
+          </div>
+          ${repliesArr.length ? `<div class="qa-replies">${repliesHtml}</div>` : ""}
+          <form class="qa-reply-form">
+            <input type="text" placeholder="이 질문에 답변 달기..." required />
+            <button type="submit" class="qa-reply-btn">답변 등록</button>
+          </form>
+        `;
+
+        card.querySelector('[data-del-post="1"]')?.addEventListener("click", () => {
+          remove(ref(db, `neo/qaPosts/${post.id}`)).catch((err) => {
+            alert("질문 삭제에 실패했습니다.");
+            console.error(err);
+          });
+        });
+
+        card.querySelectorAll("[data-reply-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rid = btn.dataset.replyId;
+            remove(ref(db, `neo/qaPosts/${post.id}/replies/${rid}`)).catch((err) => {
+              alert("답변 삭제에 실패했습니다.");
+              console.error(err);
+            });
+          });
+        });
+
+        const replyForm = card.querySelector(".qa-reply-form");
+        const replyInput = replyForm.querySelector('input[type="text"]');
+        replyForm.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const ans = replyInput.value.trim();
+          if (!ans) return;
+          push(ref(db, `neo/qaPosts/${post.id}/replies`), {
+            text: ans,
+            isAdmin: Boolean(isAdmin),
+            time: formatTime(),
+            createdAt: Date.now()
+          }).catch((err) => {
+            alert("답변 등록에 실패했습니다.");
+            console.error(err);
+          });
+          replyInput.value = "";
+        });
+
+        qaList.appendChild(card);
+      });
+    }
+
+    onValue(query(ref(db, "neo/qaPosts"), limitToLast(100)), (snap) => {
+      const arr = [];
+      snap.forEach(child => {
+        arr.push({ id: child.key, ...child.val() });
+      });
+      qaPosts = arr.reverse();
+      renderQa();
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      isAdmin = Boolean(user);
+      renderRole();
+    });
+
+    qaForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = qaInput.value.trim();
+      if (!q) return;
+      push(ref(db, "neo/qaPosts"), {
+        question: q,
+        isAdmin: Boolean(isAdmin),
+        time: formatTime(),
+        createdAt: Date.now()
+      }).catch((err) => {
+        alert("질문 등록에 실패했습니다.");
+        console.error(err);
+      });
+      qaInput.value = "";
+    });
+
+    renderRole();
+  </script>
+</body>
+</html>
