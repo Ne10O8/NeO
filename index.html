@@ -990,8 +990,8 @@
       <div class="blocked-code">403</div>
       <div id="blockedTitle" class="blocked-title">서비스 이용이 제한되었습니다</div>
       <p id="blockedDesc" class="blocked-desc">
-        NE10O8 | MEMO 이용약관 및 위치·접속정보 수집에 동의하지 않아 페이지를 이용할 수 없습니다.<br />
-        이용을 원하시면 아래 버튼을 눌러 다시 약관에 동의해 주세요.
+        이용약관에 동의해야 이용할 수 있습니다.<br />
+        다시 시도해 주세요.
       </p>
       <button id="retryTermsBtn" class="action-btn" type="button" style="margin-top:6px; padding:11px 20px;">다시 돌아가기</button>
     </div>
@@ -1168,7 +1168,7 @@
 제2조 (수집하는 정보 항목 및 수집 방법)
 서비스는 원활한 운영, 보안 유지, 접속 통계 분석 및 부정 이용 방지를 위해 이용자가 본 약관에 동의한 시점부터 다음 정보를 수집할 수 있습니다.
 1. 접속 및 기기 정보: 공인 IP 주소, 접속 일시, 브라우저 종류, 운영체제(OS), 기기 유형(Desktop/Mobile/Tablet)
-2. 위치 정보: IP 주소 기반 대략적 지역 정보(국가, 시·도, 도시) 및 브라우저 위치 권한 허용 시 기기 GPS/네트워크 기반 위도·경도 좌표
+2. 위치 정보: 브라우저 위치 권한 허용 시 기기 GPS/네트워크 기반 위도·경도 좌표 및 접속 지역 정보
 3. 이용자 작성 정보: 방문 흔적(VISIT) 게시판에 이용자가 직접 입력하여 등록한 텍스트 내용
 
 제3조 (정보의 이용 목적)
@@ -1181,7 +1181,7 @@
 수집된 접속 로그 및 방명록 데이터는 서비스 운영 기간 동안 보관되며, 운영자의 판단 또는 이용자의 삭제 요청 시 지체 없이 파기합니다.
 
 제5조 (동의 거부 권리 및 불이익)
-이용자는 본 약관 및 정보 수집에 대한 동의를 거부할 권리가 있습니다. 다만, 동의를 거부할 경우 서비스 이용이 제한됩니다.
+이용자는 본 약관 및 GPS 위치 정보 수집에 대한 동의를 거부할 권리가 있습니다. 다만, 동의를 거부하거나 위치 권한이 허용되지 않을 경우 서비스 이용이 제한됩니다.
 
 제6조 (방명록 이용 수칙 및 면책 조항)
 1. 이용자는 방문 흔적(방명록)에 타인의 권리·명예를 침해하는 내용, 욕설·비방·허위사실 유포, 불법 정보, 음란물, 광고성 스팸 등 부적절한 게시물을 작성해서는 안 됩니다.
@@ -1274,13 +1274,13 @@
       if (reason === "gps") {
         blockedTitle.textContent = "GPS 위치 권한이 허용되지 않았습니다";
         blockedDesc.innerHTML =
-          "서비스 이용을 위해 기기/브라우저 GPS 위치 권한 허용이 필요합니다.<br />" +
-          "위치 권한을 허용한 뒤 아래 버튼을 눌러 다시 시도해 주세요.";
+          "위치 권한을 허용해야 이용할 수 있습니다.<br />" +
+          "권한 허용 후 다시 시도해 주세요.";
       } else {
         blockedTitle.textContent = "서비스 이용이 제한되었습니다";
         blockedDesc.innerHTML =
-          "NE10O8 | MEMO 이용약관 및 위치·접속정보 수집에 동의하지 않아 페이지를 이용할 수 없습니다.<br />" +
-          "이용을 원하시면 아래 버튼을 눌러 다시 약관에 동의해 주세요.";
+          "이용약관에 동의해야 이용할 수 있습니다.<br />" +
+          "다시 시도해 주세요.";
       }
       blockedScreen.classList.add("open");
     }
@@ -1317,7 +1317,7 @@
       };
     }
 
-    async function fetchIpGeoLocation() {
+    async function fetchIpMeta() {
       try {
         const res = await fetch("https://ipwho.is/", { cache: "no-store" });
         if (res.ok) {
@@ -1397,13 +1397,13 @@
         accessTrackedInSession = true;
 
         const dev = detectDeviceInfo();
-        const ipGeo = await fetchIpGeoLocation();
-        const locParts = [ipGeo.city, ipGeo.region, ipGeo.country].filter(Boolean);
+        const ipMeta = await fetchIpMeta();
+        const locParts = [ipMeta.city, ipMeta.region, ipMeta.country].filter(Boolean);
         const baseLoc = locParts.length ? locParts.join(", ") : "GPS Location";
         const locLabel = `${baseLoc} (GPS ±${gps.accuracy ?? "?"}m)`;
 
         push(ref(db, "neo/accessLogs"), {
-          ip: ipGeo.ip,
+          ip: ipMeta.ip,
           location: locLabel,
           lat: gps.lat,
           lon: gps.lon,
