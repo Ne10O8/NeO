@@ -534,14 +534,14 @@
       background: var(--card-main);
       border: 2px solid #000;
       border-radius: 16px;
-      padding: clamp(24px, 4vw, 36px);
-      max-width: 460px;
+      padding: clamp(22px, 4vw, 34px);
+      max-width: 470px;
       width: 100%;
       text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 13px;
     }
 
     .blocked-code {
@@ -573,11 +573,18 @@
       padding: 13px 15px;
       display: flex;
       flex-direction: column;
+      gap: 10px;
+    }
+
+    .guide-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .guide-badge {
-      align-self: flex-start;
       font-family: 'Orbitron', sans-serif;
       font-size: 11px;
       font-weight: 700;
@@ -585,6 +592,22 @@
       border: 1.2px solid #000;
       border-radius: 999px;
       padding: 3px 9px;
+    }
+
+    .guide-diagram-card {
+      background: #FFFFFF;
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .guide-diagram-caption {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: rgba(0, 0, 0, 0.82);
     }
 
     .guide-steps {
@@ -1025,7 +1048,13 @@
         다시 시도해 주세요.
       </p>
       <div id="gpsGuideBox" class="guide-box" style="display:none;">
-        <span id="gpsGuideBadge" class="guide-badge">DETECTED DEVICE</span>
+        <div class="guide-top-row">
+          <span id="gpsGuideBadge" class="guide-badge">DETECTED DEVICE</span>
+        </div>
+        <div class="guide-diagram-card">
+          <div id="gpsGuideDiagram"></div>
+          <div id="gpsGuideCaption" class="guide-diagram-caption"></div>
+        </div>
         <ol id="gpsGuideSteps" class="guide-steps"></ol>
       </div>
       <button id="retryTermsBtn" class="action-btn" type="button" style="margin-top:4px; padding:11px 22px;">다시 돌아가기</button>
@@ -1279,6 +1308,8 @@
     const blockedDesc = document.getElementById("blockedDesc");
     const gpsGuideBox = document.getElementById("gpsGuideBox");
     const gpsGuideBadge = document.getElementById("gpsGuideBadge");
+    const gpsGuideDiagram = document.getElementById("gpsGuideDiagram");
+    const gpsGuideCaption = document.getElementById("gpsGuideCaption");
     const gpsGuideSteps = document.getElementById("gpsGuideSteps");
     const retryTermsBtn = document.getElementById("retryTermsBtn");
 
@@ -1307,6 +1338,36 @@
       }[m]));
     }
 
+    function buildAddressBarDiagramSvg(modeLabel) {
+      return `
+        <svg viewBox="0 0 380 68" width="100%" height="68" style="display:block;" aria-hidden="true">
+          <rect x="2" y="8" width="376" height="44" rx="22" fill="#F3F3EE" stroke="#000000" stroke-width="1.8" />
+          <circle cx="28" cy="30" r="14" fill="#F5D21F" stroke="#000000" stroke-width="1.6" />
+          <line x1="22" y1="26" x2="34" y2="26" stroke="#000000" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="26" cy="26" r="2.3" fill="#FFFFFF" stroke="#000000" stroke-width="1.4" />
+          <line x1="22" y1="34" x2="34" y2="34" stroke="#000000" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="30" cy="34" r="2.3" fill="#FFFFFF" stroke="#000000" stroke-width="1.4" />
+          <text x="52" y="34" font-family="Pretendard, sans-serif" font-size="12" font-weight="800" fill="#000000">1. 이 아이콘 탭/클릭 → 위치 [허용]</text>
+          <rect x="276" y="18" width="90" height="24" rx="12" fill="#5DA832" stroke="#000000" stroke-width="1.5" />
+          <text x="321" y="34" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="11" font-weight="800" fill="#FFFFFF">${escapeHtml(modeLabel)}</text>
+        </svg>
+      `;
+    }
+
+    function buildIosSettingsDiagramSvg() {
+      return `
+        <svg viewBox="0 0 380 68" width="100%" height="68" style="display:block;" aria-hidden="true">
+          <rect x="2" y="8" width="376" height="44" rx="12" fill="#F3F3EE" stroke="#000000" stroke-width="1.8" />
+          <circle cx="26" cy="30" r="13" fill="#F5D21F" stroke="#000000" stroke-width="1.6" />
+          <circle cx="26" cy="30" r="4.5" fill="#000000" />
+          <text x="48" y="34" font-family="Pretendard, sans-serif" font-size="12" font-weight="800" fill="#000000">설정 → 개인정보 보호 → 위치 서비스</text>
+          <rect x="292" y="18" width="74" height="24" rx="12" fill="#5DA832" stroke="#000000" stroke-width="1.5" />
+          <circle cx="354" cy="30" r="8.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.4" />
+          <text x="320" y="34" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="10.5" font-weight="800" fill="#FFFFFF">ON</text>
+        </svg>
+      `;
+    }
+
     function getDeviceAndBrowserGuide() {
       const ua = navigator.userAgent || "";
       const isIOS = /iPhone|iPad|iPod/i.test(ua);
@@ -1324,8 +1385,10 @@
       if (isIOS) {
         return {
           badge: `iOS · ${browser}`,
+          diagramSvg: buildIosSettingsDiagramSvg(),
+          caption: "아이폰/아이패드는 설정 앱에서 위치 서비스와 브라우저 권한을 함께 켜야 합니다.",
           steps: [
-            "기기 [설정] → [개인정보 보호 및 보안] → [위치 서비스]가 켜져 있는지 확인하세요.",
+            "기기 [설정] → [개인정보 보호 및 보안] → [위치 서비스]를 켜세요.",
             `[설정] → [${browser === "Safari" ? "Safari" : browser}] → [위치]에서 [묻기] 또는 [앱을 사용하는 동안]을 선택하세요.`,
             "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
           ]
@@ -1335,6 +1398,8 @@
       if (isAndroid) {
         return {
           badge: `Android · ${browser}`,
+          diagramSvg: buildAddressBarDiagramSvg("위치 허용"),
+          caption: "주소창 왼쪽 아이콘을 누르면 바로 위치 권한을 바꿀 수 있습니다.",
           steps: [
             "브라우저 주소창 왼쪽 아이콘(또는 우측 메뉴 ⋮) → [권한 / 사이트 설정] → [위치]를 [허용]으로 바꾸세요.",
             `안 보이면 기기 [설정] → [애플리케이션] → [${browser}] → [권한] → [위치]에서 [허용]을 선택하세요.`,
@@ -1346,6 +1411,8 @@
       if (isMac) {
         return {
           badge: `macOS · ${browser}`,
+          diagramSvg: buildAddressBarDiagramSvg("위치 허용"),
+          caption: "주소창 왼쪽 아이콘과 Mac 위치 서비스 둘 다 켜져 있어야 합니다.",
           steps: [
             `브라우저 주소창 왼쪽 아이콘을 눌러 [위치] 권한을 [허용]으로 변경하세요.`,
             `Mac [시스템 설정] → [개인정보 보호 및 보안] → [위치 서비스]에서 [${browser}]가 켜져 있는지 확인하세요.`,
@@ -1356,6 +1423,8 @@
 
       return {
         badge: `PC · ${browser}`,
+        diagramSvg: buildAddressBarDiagramSvg("위치 허용"),
+        caption: "주소창 왼쪽 아이콘을 눌러 사이트 위치 권한을 허용으로 바꿔주세요.",
         steps: [
           "브라우저 주소창 왼쪽 아이콘을 눌러 [위치] 권한을 [허용]으로 변경하세요.",
           "권한 변경 후 아래 [다시 돌아가기]를 눌러 다시 시도하세요."
@@ -1370,6 +1439,8 @@
         blockedTitle.textContent = "GPS 위치 권한이 허용되지 않았습니다";
         blockedDesc.innerHTML = "정확한 위치(GPS) 허용이 필요합니다. 아래 안내에 따라 위치를 허용해 주세요.";
         gpsGuideBadge.textContent = guide.badge;
+        gpsGuideDiagram.innerHTML = guide.diagramSvg;
+        gpsGuideCaption.textContent = guide.caption;
         gpsGuideSteps.innerHTML = guide.steps.map(step => `<li>${escapeHtml(step)}</li>`).join("");
         gpsGuideBox.style.display = "flex";
       } else {
