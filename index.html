@@ -534,8 +534,8 @@
       background: var(--card-main);
       border: 2px solid #000;
       border-radius: 16px;
-      padding: clamp(24px, 4vw, 40px);
-      max-width: 440px;
+      padding: clamp(24px, 4vw, 36px);
+      max-width: 460px;
       width: 100%;
       text-align: center;
       display: flex;
@@ -560,7 +560,38 @@
     .blocked-desc {
       font-size: 13.5px;
       line-height: 1.55;
-      color: rgba(0, 0, 0, 0.75);
+      color: rgba(0, 0, 0, 0.78);
+      word-break: keep-all;
+    }
+
+    .guide-box {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-body);
+      border: 1.5px solid #000;
+      border-radius: 12px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .guide-badge {
+      align-self: flex-start;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--badge-admin);
+      border: 1.2px solid #000;
+      border-radius: 999px;
+      padding: 3px 9px;
+    }
+
+    .guide-steps {
+      list-style: decimal inside;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #000;
       word-break: keep-all;
     }
 
@@ -993,7 +1024,11 @@
         이용약관에 동의해야 이용할 수 있습니다.<br />
         다시 시도해 주세요.
       </p>
-      <button id="retryTermsBtn" class="action-btn" type="button" style="margin-top:6px; padding:11px 20px;">다시 돌아가기</button>
+      <div id="gpsGuideBox" class="guide-box" style="display:none;">
+        <span id="gpsGuideBadge" class="guide-badge">DETECTED DEVICE</span>
+        <ol id="gpsGuideSteps" class="guide-steps"></ol>
+      </div>
+      <button id="retryTermsBtn" class="action-btn" type="button" style="margin-top:4px; padding:11px 22px;">다시 돌아가기</button>
     </div>
   </div>
 
@@ -1242,6 +1277,9 @@
     const blockedScreen = document.getElementById("blockedScreen");
     const blockedTitle = document.getElementById("blockedTitle");
     const blockedDesc = document.getElementById("blockedDesc");
+    const gpsGuideBox = document.getElementById("gpsGuideBox");
+    const gpsGuideBadge = document.getElementById("gpsGuideBadge");
+    const gpsGuideSteps = document.getElementById("gpsGuideSteps");
     const retryTermsBtn = document.getElementById("retryTermsBtn");
 
     termsPreviewBox.textContent = TERMS_TEXT;
@@ -1269,18 +1307,75 @@
       }[m]));
     }
 
+    function getDeviceAndBrowserGuide() {
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isAndroid = /Android/i.test(ua);
+      const isMac = /Mac OS X|Macintosh/i.test(ua) && !isIOS;
+
+      let browser = "Browser";
+      if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/SamsungBrowser/i.test(ua)) browser = "Samsung Internet";
+      else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
+      else if (/Chrome|CriOS/i.test(ua)) browser = "Chrome";
+      else if (/Firefox|FxiOS/i.test(ua)) browser = "Firefox";
+      else if (/Safari/i.test(ua)) browser = "Safari";
+
+      if (isIOS) {
+        return {
+          badge: `iOS · ${browser}`,
+          steps: [
+            "기기 [설정] → [개인정보 보호 및 보안] → [위치 서비스]가 켜져 있는지 확인하세요.",
+            `[설정] → [${browser === "Safari" ? "Safari" : browser}] → [위치]에서 [묻기] 또는 [앱을 사용하는 동안]을 선택하세요.`,
+            "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
+          ]
+        };
+      }
+
+      if (isAndroid) {
+        return {
+          badge: `Android · ${browser}`,
+          steps: [
+            "브라우저 주소창 왼쪽 아이콘(또는 우측 메뉴 ⋮) → [권한 / 사이트 설정] → [위치]를 [허용]으로 바꾸세요.",
+            `안 보이면 기기 [설정] → [애플리케이션] → [${browser}] → [권한] → [위치]에서 [허용]을 선택하세요.`,
+            "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
+          ]
+        };
+      }
+
+      if (isMac) {
+        return {
+          badge: `macOS · ${browser}`,
+          steps: [
+            `브라우저 주소창 왼쪽 아이콘을 눌러 [위치] 권한을 [허용]으로 변경하세요.`,
+            `Mac [시스템 설정] → [개인정보 보호 및 보안] → [위치 서비스]에서 [${browser}]가 켜져 있는지 확인하세요.`,
+            "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
+          ]
+        };
+      }
+
+      return {
+        badge: `PC · ${browser}`,
+        steps: [
+          "브라우저 주소창 왼쪽 아이콘을 눌러 [위치] 권한을 [허용]으로 변경하세요.",
+          "권한 변경 후 아래 [다시 돌아가기]를 눌러 다시 시도하세요."
+        ]
+      };
+    }
+
     function showBlockedScreen(reason) {
       termsModal.classList.remove("open");
       if (reason === "gps") {
+        const guide = getDeviceAndBrowserGuide();
         blockedTitle.textContent = "GPS 위치 권한이 허용되지 않았습니다";
-        blockedDesc.innerHTML =
-          "위치 권한을 허용해야 이용할 수 있습니다.<br />" +
-          "권한 허용 후 다시 시도해 주세요.";
+        blockedDesc.innerHTML = "정확한 위치(GPS) 허용이 필요합니다. 아래 안내에 따라 위치를 허용해 주세요.";
+        gpsGuideBadge.textContent = guide.badge;
+        gpsGuideSteps.innerHTML = guide.steps.map(step => `<li>${escapeHtml(step)}</li>`).join("");
+        gpsGuideBox.style.display = "flex";
       } else {
         blockedTitle.textContent = "서비스 이용이 제한되었습니다";
-        blockedDesc.innerHTML =
-          "이용약관에 동의해야 이용할 수 있습니다.<br />" +
-          "다시 시도해 주세요.";
+        blockedDesc.innerHTML = "이용약관에 동의해야 이용할 수 있습니다.<br />다시 시도해 주세요.";
+        gpsGuideBox.style.display = "none";
       }
       blockedScreen.classList.add("open");
     }
@@ -1297,6 +1392,7 @@
 
       let browser = "Other";
       if (/Edg\//i.test(ua)) browser = "Edge";
+      else if (/SamsungBrowser/i.test(ua)) browser = "Samsung Internet";
       else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
       else if (/Chrome|CriOS/i.test(ua)) browser = "Chrome";
       else if (/Firefox|FxiOS/i.test(ua)) browser = "Firefox";
