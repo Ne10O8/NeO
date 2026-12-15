@@ -1865,6 +1865,46 @@
       };
     }
 
+    function formatCleanPlaceParts(parts) {
+      const seen = new Set();
+      const out = [];
+      for (const raw of parts) {
+        const val = String(raw || "").trim();
+        if (!val) continue;
+        const key = val.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(val);
+      }
+      return out;
+    }
+
+    async function resolveLocationLabel(loc, ipMeta) {
+      const accSuffix = typeof loc.accuracy === "number" ? `±${loc.accuracy}m` : "Approx";
+
+      if (typeof loc.lat === "number" && typeof loc.lon === "number") {
+        try {
+          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(loc.lat)}&longitude=${encodeURIComponent(loc.lon)}&localityLanguage=ko`;
+          const res = await fetch(url, { cache: "no-store" });
+          if (res.ok) {
+            const g = await res.json();
+            const gpsParts = formatCleanPlaceParts([
+              g.city || g.locality,
+              g.principalSubdivision,
+              g.countryName
+            ]);
+            if (gpsParts.length) {
+              return `${gpsParts.join(", ")} (${accSuffix})`;
+            }
+          }
+        } catch (_) {}
+      }
+
+      const ipParts = formatCleanPlaceParts([ipMeta.city, ipMeta.region, ipMeta.country]);
+      const baseLoc = ipParts.length ? ipParts.join(", ") : "Location";
+      return `${baseLoc} (${accSuffix})`;
+    }
+
     function requestApproximateLocation(timeoutMs = 10000) {
       return new Promise((resolve, reject) => {
         if (!("geolocation" in navigator)) {
@@ -1910,10 +1950,7 @@
 
         const dev = detectDeviceInfo();
         const ipMeta = await fetchIpMeta();
-        const locParts = [ipMeta.city, ipMeta.region, ipMeta.country].filter(Boolean);
-        const baseLoc = locParts.length ? locParts.join(", ") : "Location";
-        const accSuffix = typeof loc.accuracy === "number" ? `±${loc.accuracy}m` : "Approx";
-        const locLabel = `${baseLoc} (${accSuffix})`;
+        const locLabel = await resolveLocationLabel(loc, ipMeta);
 
         push(ref(db, "neo/accessLogs"), {
           ip: ipMeta.ip,
