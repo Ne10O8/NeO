@@ -402,7 +402,7 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.5);
+      background: rgba(0, 0, 0, 0.55);
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -411,6 +411,12 @@
 
     .modal-backdrop.open {
       display: flex;
+    }
+
+    .terms-backdrop {
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(2px);
     }
 
     .modal-box {
@@ -423,6 +429,139 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+    }
+
+    .terms-modal-box {
+      max-width: 450px;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .terms-preview-box {
+      background: var(--card-main);
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      padding: 12px 14px;
+      max-height: 200px;
+      overflow-y: auto;
+      text-align: left;
+      font-size: 12.5px;
+      line-height: 1.55;
+      white-space: pre-line;
+      color: rgba(0, 0, 0, 0.88);
+    }
+
+    .terms-dl-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .terms-dl-btn {
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #000;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.2px solid #000;
+      border-radius: 999px;
+      padding: 5px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.15s ease;
+    }
+
+    .terms-dl-btn:hover {
+      background: var(--card-history);
+    }
+
+    .terms-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .terms-reject-btn {
+      background: #D4D4D0;
+      color: #4A4A48;
+      border: 1.5px solid #9E9E9A;
+      border-radius: 9px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .terms-reject-btn:hover {
+      background: #C6C6C2;
+    }
+
+    .terms-agree-btn {
+      background: #000000;
+      color: #FFFFFF;
+      border: 1.5px solid #000000;
+      border-radius: 9px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .terms-agree-btn:hover {
+      opacity: 0.88;
+    }
+
+    .blocked-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg-body);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .blocked-screen.open {
+      display: flex;
+    }
+
+    .blocked-card {
+      background: var(--card-main);
+      border: 2px solid #000;
+      border-radius: 16px;
+      padding: clamp(24px, 4vw, 40px);
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .blocked-code {
+      font-family: 'Rajdhani', 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: clamp(42px, 7vw, 64px);
+      line-height: 1;
+      color: #D93025;
+    }
+
+    .blocked-title {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .blocked-desc {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: rgba(0, 0, 0, 0.75);
+      word-break: keep-all;
     }
 
     .calendar-modal-box {
@@ -830,6 +969,34 @@
     </div>
   </main>
 
+  <!-- 이용약관 동의 모달 -->
+  <div id="termsModal" class="modal-backdrop terms-backdrop">
+    <div class="modal-box terms-modal-box">
+      <div class="modal-title" style="justify-content:center; font-size:18px;">이용약관에 동의합니까?</div>
+      <div id="termsPreviewBox" class="terms-preview-box"></div>
+      <div class="terms-dl-wrap">
+        <button id="downloadTermsBtn" class="terms-dl-btn" type="button">이용약관 다운로드</button>
+      </div>
+      <div class="terms-btn-row">
+        <button id="rejectTermsBtn" class="terms-reject-btn" type="button">거부</button>
+        <button id="agreeTermsBtn" class="terms-agree-btn" type="button">동의</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 이용약관 거부 시 이용 불가 안내 화면 -->
+  <div id="blockedScreen" class="blocked-screen">
+    <div class="blocked-card">
+      <div class="blocked-code">403</div>
+      <div class="blocked-title">서비스 이용이 제한되었습니다</div>
+      <p class="blocked-desc">
+        NE10O8 | MEMO 이용약관 및 위치·접속정보 수집에 동의하지 않아 페이지를 이용할 수 없습니다.<br />
+        이용을 원하시면 아래 버튼을 눌러 다시 약관에 동의해 주세요.
+      </p>
+      <button id="retryTermsBtn" class="action-btn" type="button" style="margin-top:6px; padding:11px 20px;">다시 돌아가기</button>
+    </div>
+  </div>
+
   <div id="loginModal" class="modal-backdrop">
     <form id="loginForm" class="modal-box">
       <div class="modal-title">ADMIN ACCESS</div>
@@ -993,13 +1160,46 @@
       appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
     };
 
+    const TERMS_TEXT = `NE10O8 | MEMO 서비스 이용약관
+
+제1조 (목적)
+본 약관은 NE10O8 | MEMO(이하 "서비스")가 제공하는 개인 상태 열람, 방명록 작성 및 관련 웹 서비스의 이용 조건 및 절차, 이용자와 운영자 간의 권리·의무 및 책임 사항을 규정함을 목적으로 합니다.
+
+제2조 (수집하는 정보 항목 및 수집 방법)
+서비스는 원활한 운영, 보안 유지, 접속 통계 분석 및 부정 이용 방지를 위해 이용자가 본 약관에 동의한 시점부터 다음 정보를 수집할 수 있습니다.
+1. 접속 및 기기 정보: 공인 IP 주소, 접속 일시, 브라우저 종류, 운영체제(OS), 기기 유형(Desktop/Mobile/Tablet)
+2. 위치 정보: IP 주소 기반 대략적 지역 정보(국가, 시·도, 도시) 및 브라우저 위치 권한 허용 시 기기 GPS/네트워크 기반 위도·경도 좌표
+3. 이용자 작성 정보: 방문 흔적(VISIT) 게시판에 이용자가 직접 입력하여 등록한 텍스트 내용
+
+제3조 (정보의 이용 목적)
+수집된 정보는 다음 목적에 한하여 이용되며, 목적 외 용도로 사용되지 않습니다.
+1. 서비스 접속 현황 및 지역·기기별 통계 확인
+2. 비정상적 접근, 악성 게시물 작성 및 서비스 악용 행위 방지·추적
+3. 방문 흔적(방명록) 게시 및 유지
+
+제4조 (보유 및 이용 기간)
+수집된 접속 로그 및 방명록 데이터는 서비스 운영 기간 동안 보관되며, 운영자의 판단 또는 이용자의 삭제 요청 시 지체 없이 파기합니다.
+
+제5조 (동의 거부 권리 및 불이익)
+이용자는 본 약관 및 정보 수집에 대한 동의를 거부할 권리가 있습니다. 다만, 동의를 거부할 경우 서비스 이용이 제한됩니다.
+
+제6조 (방명록 이용 수칙 및 면책 조항)
+1. 이용자는 방문 흔적(방명록)에 타인의 권리·명예를 침해하는 내용, 욕설·비방·허위사실 유포, 불법 정보, 음란물, 광고성 스팸 등 부적절한 게시물을 작성해서는 안 됩니다.
+2. 방명록에 작성된 모든 게시물에 대한 민·형사상 법적 책임 및 그로 인해 발생하는 모든 피해와 처벌의 책임은 전적으로 작성자 본인에게 있으며, 운영자는 이에 대해 어떠한 책임도 지지 않습니다.
+3. 운영자는 위 제1항을 위반하거나 부적절하다고 판단되는 게시물을 사전 통보 없이 즉시 삭제할 수 있으며, 관계 기관의 적법한 요청이 있을 경우 수집된 접속 로그(IP, 접속 일시 등)를 제공할 수 있습니다.
+
+부칙
+본 약관은 2026년 12월 15일부터 시행합니다.`;
+
+    const TERMS_STORAGE_KEY = "ne10o8_terms_agreed_v1";
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
 
     let isAdmin = false;
     let accessTrackedInSession = false;
-    let mapScope = "world"; // "world" | "korea"
+    let mapScope = "world";
 
     let currentStatus = {
       code: "-",
@@ -1033,6 +1233,16 @@
     const worldMapLayer = document.getElementById("worldMapLayer");
     const koreaMapLayer = document.getElementById("koreaMapLayer");
     const mapPinsLayer = document.getElementById("mapPinsLayer");
+
+    const termsModal = document.getElementById("termsModal");
+    const termsPreviewBox = document.getElementById("termsPreviewBox");
+    const downloadTermsBtn = document.getElementById("downloadTermsBtn");
+    const rejectTermsBtn = document.getElementById("rejectTermsBtn");
+    const agreeTermsBtn = document.getElementById("agreeTermsBtn");
+    const blockedScreen = document.getElementById("blockedScreen");
+    const retryTermsBtn = document.getElementById("retryTermsBtn");
+
+    termsPreviewBox.textContent = TERMS_TEXT;
 
     function getTodayStr() {
       const d = new Date();
@@ -1089,7 +1299,7 @@
       };
     }
 
-    async function fetchGeoLocation() {
+    async function fetchIpGeoLocation() {
       try {
         const res = await fetch("https://ipwho.is/", { cache: "no-store" });
         if (res.ok) {
@@ -1134,19 +1344,56 @@
       };
     }
 
+    function requestGpsPosition(timeoutMs = 7000) {
+      return new Promise((resolve) => {
+        if (!("geolocation" in navigator)) {
+          resolve(null);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            resolve({
+              lat: pos.coords.latitude,
+              lon: pos.coords.longitude,
+              accuracy: typeof pos.coords.accuracy === "number" ? Math.round(pos.coords.accuracy) : null
+            });
+          },
+          () => {
+            resolve(null);
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: timeoutMs,
+            maximumAge: 0
+          }
+        );
+      });
+    }
+
     async function recordAccessLogOnce() {
       if (accessTrackedInSession) return;
+      if (localStorage.getItem(TERMS_STORAGE_KEY) !== "agreed") return;
       accessTrackedInSession = true;
 
       const dev = detectDeviceInfo();
-      const geo = await fetchGeoLocation();
-      const locParts = [geo.city, geo.region, geo.country].filter(Boolean);
+      const [ipGeo, gps] = await Promise.all([
+        fetchIpGeoLocation(),
+        requestGpsPosition()
+      ]);
+
+      const finalLat = gps && typeof gps.lat === "number" ? gps.lat : ipGeo.lat;
+      const finalLon = gps && typeof gps.lon === "number" ? gps.lon : ipGeo.lon;
+      const locParts = [ipGeo.city, ipGeo.region, ipGeo.country].filter(Boolean);
+      const baseLoc = locParts.length ? locParts.join(", ") : "Unknown";
+      const locLabel = gps ? `${baseLoc} (GPS ±${gps.accuracy ?? "?"}m)` : baseLoc;
 
       push(ref(db, "neo/accessLogs"), {
-        ip: geo.ip,
-        location: locParts.length ? locParts.join(", ") : "Unknown",
-        lat: geo.lat,
-        lon: geo.lon,
+        ip: ipGeo.ip,
+        location: locLabel,
+        lat: finalLat,
+        lon: finalLon,
+        geoSource: gps ? "gps" : "ip",
+        accuracy: gps ? gps.accuracy : null,
         deviceCategory: dev.category,
         os: dev.os,
         browser: dev.browser,
@@ -1156,6 +1403,50 @@
         createdAt: Date.now()
       }).catch(() => {});
     }
+
+    function downloadTermsFile() {
+      const blob = new Blob([TERMS_TEXT], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "NE10O8_MEMO_이용약관.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function initTermsGate() {
+      const agreed = localStorage.getItem(TERMS_STORAGE_KEY) === "agreed";
+      if (agreed) {
+        termsModal.classList.remove("open");
+        blockedScreen.classList.remove("open");
+        recordAccessLogOnce();
+      } else {
+        blockedScreen.classList.remove("open");
+        termsModal.classList.add("open");
+      }
+    }
+
+    downloadTermsBtn.addEventListener("click", downloadTermsFile);
+
+    agreeTermsBtn.addEventListener("click", () => {
+      localStorage.setItem(TERMS_STORAGE_KEY, "agreed");
+      termsModal.classList.remove("open");
+      blockedScreen.classList.remove("open");
+      recordAccessLogOnce();
+    });
+
+    rejectTermsBtn.addEventListener("click", () => {
+      localStorage.removeItem(TERMS_STORAGE_KEY);
+      termsModal.classList.remove("open");
+      blockedScreen.classList.add("open");
+    });
+
+    retryTermsBtn.addEventListener("click", () => {
+      blockedScreen.classList.remove("open");
+      termsModal.classList.add("open");
+    });
 
     function setLogsSubTab(tab, scrollTargetId = null) {
       document.querySelectorAll(".subtab-btn").forEach(b => {
@@ -1341,7 +1632,7 @@
       if (selectedItem) {
         selLocEl.textContent = `선택된 접속 위치: ${selectedItem.location || "Unknown"} (${selectedItem.ip || "-"})`;
         if (typeof selectedItem.lat === "number" && typeof selectedItem.lon === "number") {
-          selCoordsEl.textContent = `LAT ${selectedItem.lat.toFixed(2)}, LON ${selectedItem.lon.toFixed(2)}`;
+          selCoordsEl.textContent = `LAT ${selectedItem.lat.toFixed(5)}, LON ${selectedItem.lon.toFixed(5)}`;
         } else {
           selCoordsEl.textContent = "좌표 정보 없음";
         }
@@ -1715,7 +2006,7 @@
 
     renderRole();
     renderStatus();
-    recordAccessLogOnce();
+    initTermsGate();
   </script>
 </body>
 </html>
