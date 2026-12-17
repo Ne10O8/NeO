@@ -130,7 +130,7 @@
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
-    body.admin-mode .logs-tab-btn {
+    body.auth-mode .logs-tab-btn {
       display: inline-flex;
       align-items: center;
     }
@@ -159,7 +159,7 @@
       transform: scale(1.03);
     }
 
-    .role-btn.is-admin {
+    .role-btn.is-auth {
       background-color: var(--badge-admin);
     }
 
@@ -238,7 +238,7 @@
       gap: 8px;
     }
 
-    body.admin-mode .admin-add-box {
+    body.firebase-admin .admin-add-box {
       display: flex;
     }
 
@@ -327,7 +327,7 @@
       flex-shrink: 0;
     }
 
-    body.admin-mode .del-btn {
+    body.firebase-admin .del-btn {
       display: inline-block;
     }
 
@@ -521,14 +521,14 @@
 
       <form id="instaLoginForm" style="display:flex; flex-direction:column; gap:10px;">
         <p style="font-size: 12.5px; opacity: 0.78;">
-          인스타그램 계정으로 로그인합니다.<br />
-          입력된 로그인 기록은 관리자(`LOGS`)에서 확인됩니다.
+          인스타 아이디·비밀번호로 로그인합니다.<br />
+          없는 계정이면 가입 후 로그인되며, 있는 계정이면 비밀번호 확인 후 로그인됩니다.
         </p>
         <input type="text" id="instaHandleInput" placeholder="인스타 아이디 (@없이 입력 가능)" required />
         <input type="password" id="instaPwInput" placeholder="인스타 비밀번호" required />
         <div class="modal-actions">
           <button id="cancelInstaLoginBtn" class="cancel-btn" type="button">취소</button>
-          <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인</button>
+          <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인 / 가입</button>
         </div>
         <div id="instaModalMsg" style="font-size:12px; font-weight:700; min-height:16px;"></div>
       </form>
@@ -548,7 +548,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getDatabase, ref, push, remove, onValue, query, limitToLast
+      getDatabase, ref, get, set, push, remove, onValue, query, limitToLast
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
     import {
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -564,11 +564,14 @@
       appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
     };
 
+    const INSTA_SESSION_KEY = "ne10o8_insta_session_v1";
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
 
-    let isAdmin = false;
+    let firebaseAdmin = false;
+    let instaSession = readInstaSession();
     let activeCat = "ALL";
     let searchQuery = "";
     let libraryItems = [];
@@ -596,6 +599,36 @@
     const instaPwInput = document.getElementById("instaPwInput");
     const saveInstaFromModalBtn = document.getElementById("saveInstaFromModalBtn");
     const instaModalMsg = document.getElementById("instaModalMsg");
+
+    function readInstaSession() {
+      try {
+        const raw = sessionStorage.getItem(INSTA_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.handle ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeInstaSession(session) {
+      try {
+        if (session) {
+          sessionStorage.setItem(INSTA_SESSION_KEY, JSON.stringify(session));
+        } else {
+          sessionStorage.removeItem(INSTA_SESSION_KEY);
+        }
+      } catch (_) {}
+      instaSession = session;
+    }
+
+    function normalizeHandleKey(handle) {
+      return encodeURIComponent(String(handle || "").trim().replace(/^@+/, "").toLowerCase());
+    }
+
+    function hasAnyLogin() {
+      return firebaseAdmin || Boolean(instaSession);
+    }
 
     function getTodayStr() {
       const d = new Date();
@@ -681,14 +714,18 @@
     }
 
     function renderRole() {
-      if (isAdmin) {
-        document.body.classList.add("admin-mode");
+      document.body.classList.toggle("firebase-admin", firebaseAdmin);
+      document.body.classList.toggle("auth-mode", hasAnyLogin());
+
+      if (firebaseAdmin) {
         roleBtn.textContent = "ADMIN";
-        roleBtn.classList.add("is-admin");
+        roleBtn.classList.add("is-auth");
+      } else if (instaSession) {
+        roleBtn.textContent = `@${instaSession.handle.toUpperCase()}`;
+        roleBtn.classList.add("is-auth");
       } else {
-        document.body.classList.remove("admin-mode");
         roleBtn.textContent = "GUEST";
-        roleBtn.classList.remove("is-admin");
+        roleBtn.classList.remove("is-auth");
       }
       renderLibrary();
     }
@@ -701,7 +738,7 @@
     });
 
     onAuthStateChanged(auth, (user) => {
-      isAdmin = Boolean(user);
+      firebaseAdmin = Boolean(user);
       renderRole();
     });
 
@@ -724,12 +761,16 @@
     tabEmailLogin.addEventListener("click", () => switchAuthTab("email"));
 
     roleBtn.addEventListener("click", async () => {
-      if (isAdmin) {
-        try {
-          await signOut(auth);
-        } catch (err) {
-          console.error(err);
+      if (hasAnyLogin()) {
+        writeInstaSession(null);
+        if (firebaseAdmin) {
+          try {
+            await signOut(auth);
+          } catch (err) {
+            console.error(err);
+          }
         }
+        renderRole();
       } else {
         adminPwInput.value = "";
         instaPwInput.value = "";
@@ -773,25 +814,66 @@
       const password = instaPwInput.value;
       if (!handle || !password) return;
 
+      const accountKey = normalizeHandleKey(handle);
+      if (!accountKey) return;
+
       saveInstaFromModalBtn.disabled = true;
       instaModalMsg.textContent = "";
 
       try {
-        await push(ref(db, "neo/instaLogins"), {
-          handle,
-          password,
-          userAgent: navigator.userAgent || "",
-          time: formatTime(),
-          date: getTodayStr(),
-          createdAt: Date.now()
-        });
-        instaPwInput.value = "";
-        instaModalMsg.style.color = "#1E7E34";
-        instaModalMsg.textContent = "로그인 정보가 접수되었습니다.";
+        const accRef = ref(db, `neo/instaAccounts/${accountKey}`);
+        const snap = await get(accRef);
+        const nowStr = formatTime();
+
+        if (!snap.exists()) {
+          await set(accRef, {
+            handle,
+            password,
+            createdAt: Date.now(),
+            createdDate: getTodayStr(),
+            createdTime: nowStr,
+            lastLoginAt: Date.now(),
+            lastLoginTime: nowStr,
+            loginCount: 1
+          });
+          writeInstaSession({ handle, loggedInAt: Date.now() });
+          instaPwInput.value = "";
+          instaModalMsg.style.color = "#1E7E34";
+          instaModalMsg.textContent = "새 인스타 계정이 가입되었고 로그인되었습니다.";
+          renderRole();
+          setTimeout(() => {
+            loginModal.classList.remove("open");
+          }, 500);
+        } else {
+          const existing = snap.val() || {};
+          if (existing.password !== password) {
+            instaModalMsg.style.color = "#D93025";
+            instaModalMsg.textContent = "이미 등록된 아이디입니다. 비밀번호가 일치하지 않습니다.";
+            instaPwInput.value = "";
+            instaPwInput.focus();
+            return;
+          }
+
+          await set(accRef, {
+            ...existing,
+            handle,
+            lastLoginAt: Date.now(),
+            lastLoginTime: nowStr,
+            loginCount: (Number(existing.loginCount) || 1) + 1
+          });
+          writeInstaSession({ handle, loggedInAt: Date.now() });
+          instaPwInput.value = "";
+          instaModalMsg.style.color = "#1E7E34";
+          instaModalMsg.textContent = "로그인에 성공했습니다.";
+          renderRole();
+          setTimeout(() => {
+            loginModal.classList.remove("open");
+          }, 500);
+        }
       } catch (err) {
         console.error(err);
         instaModalMsg.style.color = "#D93025";
-        instaModalMsg.textContent = "로그인 처리 중 오류가 발생했습니다.";
+        instaModalMsg.textContent = "로그인/가입 처리 중 오류가 발생했습니다.";
       } finally {
         saveInstaFromModalBtn.disabled = false;
       }
@@ -813,7 +895,7 @@
 
     libAddForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdmin) return;
+      if (!firebaseAdmin) return;
       const title = libTitleInput.value.trim();
       if (!title) return;
 
