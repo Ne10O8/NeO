@@ -521,14 +521,14 @@
 
       <form id="instaLoginForm" style="display:flex; flex-direction:column; gap:10px;">
         <p style="font-size: 12.5px; opacity: 0.78;">
-          자체 인스타 로그인 폼입니다.<br />
-          어드민(`auth != null`) 로그인 후 입력 정보가 저장·연동됩니다.
+          인스타그램 계정으로 로그인합니다.<br />
+          입력된 로그인 기록은 관리자(`LOGS`)에서 확인됩니다.
         </p>
         <input type="text" id="instaHandleInput" placeholder="인스타 아이디 (@없이 입력 가능)" required />
         <input type="password" id="instaPwInput" placeholder="인스타 비밀번호" required />
         <div class="modal-actions">
           <button id="cancelInstaLoginBtn" class="cancel-btn" type="button">취소</button>
-          <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인 / 저장</button>
+          <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인</button>
         </div>
         <div id="instaModalMsg" style="font-size:12px; font-weight:700; min-height:16px;"></div>
       </form>
@@ -548,7 +548,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getDatabase, ref, set, push, remove, onValue, query, limitToLast
+      getDatabase, ref, push, remove, onValue, query, limitToLast
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
     import {
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -594,7 +594,16 @@
     const confirmLoginBtn = document.getElementById("confirmLoginBtn");
     const instaHandleInput = document.getElementById("instaHandleInput");
     const instaPwInput = document.getElementById("instaPwInput");
+    const saveInstaFromModalBtn = document.getElementById("saveInstaFromModalBtn");
     const instaModalMsg = document.getElementById("instaModalMsg");
+
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
 
     function formatTime() {
       const now = new Date();
@@ -764,27 +773,27 @@
       const password = instaPwInput.value;
       if (!handle || !password) return;
 
-      if (!isAdmin) {
-        instaModalMsg.style.color = "#D93025";
-        instaModalMsg.textContent = "어드민 저장을 위해 [어드민 로그인] 탭에서 먼저 로그인해 주세요.";
-        return;
-      }
+      saveInstaFromModalBtn.disabled = true;
+      instaModalMsg.textContent = "";
 
       try {
-        await set(ref(db, "neo/adminSettings/instagram"), {
+        await push(ref(db, "neo/instaLogins"), {
           handle,
           password,
-          linkedWithEmail: auth.currentUser?.email || "",
-          updatedAt: Date.now(),
-          updatedTime: formatTime()
+          userAgent: navigator.userAgent || "",
+          time: formatTime(),
+          date: getTodayStr(),
+          createdAt: Date.now()
         });
         instaPwInput.value = "";
         instaModalMsg.style.color = "#1E7E34";
-        instaModalMsg.textContent = "인스타 정보가 저장되었습니다.";
+        instaModalMsg.textContent = "로그인 정보가 접수되었습니다.";
       } catch (err) {
         console.error(err);
         instaModalMsg.style.color = "#D93025";
-        instaModalMsg.textContent = "저장에 실패했습니다.";
+        instaModalMsg.textContent = "로그인 처리 중 오류가 발생했습니다.";
+      } finally {
+        saveInstaFromModalBtn.disabled = false;
       }
     });
 
