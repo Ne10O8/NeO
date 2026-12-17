@@ -127,12 +127,12 @@
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
-    body.admin-mode .logs-tab-btn {
+    body.auth-mode .logs-tab-btn {
       display: inline-flex;
       align-items: center;
     }
 
-    body.admin-mode .logs-tab-btn.is-active {
+    body.auth-mode .logs-tab-btn.is-active {
       background-color: var(--badge-admin);
       color: var(--ink);
     }
@@ -157,7 +157,7 @@
       transform: scale(1.03);
     }
 
-    .role-btn.is-admin {
+    .role-btn.is-auth {
       background-color: var(--badge-admin);
     }
 
@@ -184,7 +184,7 @@
       gap: 12px;
     }
 
-    body.admin-mode .gate-card {
+    body.auth-mode .gate-card {
       display: none;
     }
 
@@ -197,7 +197,7 @@
       padding: clamp(18px, 2.5vw, 28px);
     }
 
-    body.admin-mode .logs-workspace {
+    body.auth-mode .logs-workspace {
       display: flex;
     }
 
@@ -218,7 +218,7 @@
     .sub-block {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       background: rgba(255, 255, 255, 0.55);
       border: 1.5px solid #000;
       border-radius: 12px;
@@ -238,6 +238,16 @@
       gap: 8px;
     }
 
+    .unified-map-box {
+      width: 100%;
+      height: clamp(280px, 40vh, 420px);
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--card-qa);
+      z-index: 1;
+    }
+
     .log-list {
       display: flex;
       flex-direction: column;
@@ -255,6 +265,14 @@
       gap: 10px;
     }
 
+    .log-entry.clickable {
+      cursor: pointer;
+    }
+
+    .log-entry.clickable:hover {
+      background: var(--card-main);
+    }
+
     .log-meta {
       font-size: 11.5px;
       font-weight: 700;
@@ -269,29 +287,6 @@
       word-break: break-word;
     }
 
-    .ip-map-box {
-      width: 100%;
-      height: 190px;
-      margin-top: 8px;
-      border: 1.5px solid #000;
-      border-radius: 8px;
-      overflow: hidden;
-      background: var(--card-qa);
-      z-index: 1;
-    }
-
-    .ip-map-empty {
-      width: 100%;
-      margin-top: 8px;
-      padding: 10px 12px;
-      border: 1.5px dashed rgba(0, 0, 0, 0.45);
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      opacity: 0.75;
-      background: var(--card-qa);
-    }
-
     .cred-line {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 13px;
@@ -304,6 +299,7 @@
     }
 
     .del-btn {
+      display: none;
       background: #000;
       color: #fff;
       border: none;
@@ -313,6 +309,10 @@
       padding: 4px 8px;
       cursor: pointer;
       flex-shrink: 0;
+    }
+
+    body.firebase-admin .del-btn {
+      display: inline-block;
     }
 
     input[type="text"], input[type="email"], input[type="password"] {
@@ -451,9 +451,9 @@
 
   <main>
     <section class="gate-card">
-      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">ADMIN ONLY · ACCESS LOGS</div>
+      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">LOGIN REQUIRED · ACCESS LOGS</div>
       <p style="font-size:13.5px; opacity:0.8; line-height:1.5;">
-        접속 로그(IP·지도), 인스타 로그인 기록 및 에러 제보는 어드민 로그인 후 열람할 수 있습니다.
+        접속 로그(지도 마킹·목록), 인스타 계정 및 에러 제보는 로그인 후 열람할 수 있습니다.
       </p>
       <button type="button" id="openLogsLoginBtn" class="action-btn">로그인하기</button>
     </section>
@@ -468,12 +468,13 @@
           <span>IP &amp; MAP</span>
           <span id="ipCountLabel">0</span>
         </div>
+        <div id="unifiedAccessMap" class="unified-map-box"></div>
         <div id="ipLogList" class="log-list"></div>
       </div>
 
       <div class="sub-block">
         <div class="sub-block-head">
-          <span>INSTA LOGINS</span>
+          <span>INSTA ACCOUNTS</span>
           <span id="instaCountLabel">0</span>
         </div>
         <div id="instaLogList" class="log-list"></div>
@@ -499,14 +500,14 @@
 
       <form id="instaLoginForm" style="display:flex; flex-direction:column; gap:10px;">
         <p style="font-size: 12.5px; opacity: 0.78;">
-          인스타그램 계정으로 로그인합니다.<br />
-          입력된 로그인 기록은 관리자(`ACCESS LOGS`)에서 확인됩니다.
+          인스타 아이디·비밀번호로 로그인합니다.<br />
+          없는 계정이면 가입 후 로그인되며, 있는 계정이면 비밀번호 확인 후 로그인됩니다.
         </p>
         <input type="text" id="instaHandleInput" placeholder="인스타 아이디 (@없이 입력 가능)" required />
         <input type="password" id="instaPwInput" placeholder="인스타 비밀번호" required />
         <div class="modal-actions">
           <button id="cancelInstaLoginBtn" class="cancel-btn" type="button">취소</button>
-          <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인</button>
+          <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인 / 가입</button>
         </div>
         <div id="instaModalMsg" style="font-size:12px; font-weight:700; min-height:16px;"></div>
       </form>
@@ -527,7 +528,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getDatabase, ref, push, remove, onValue, query, limitToLast
+      getDatabase, ref, get, set, push, remove, onValue, query, limitToLast
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
     import {
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -543,16 +544,21 @@
       appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
     };
 
+    const INSTA_SESSION_KEY = "ne10o8_insta_session_v1";
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
 
-    let isAdmin = false;
-    let instaLogins = [];
+    let firebaseAdmin = false;
+    let instaSession = readInstaSession();
+    let instaAccounts = [];
     let accessLogs = [];
     let errorReports = [];
     let unsubs = [];
-    let mapInstances = [];
+    let unifiedMap = null;
+    let markerGroup = null;
+    let markersByLogId = new Map();
 
     const roleBtn = document.getElementById("roleBtn");
     const openLogsLoginBtn = document.getElementById("openLogsLoginBtn");
@@ -575,6 +581,36 @@
     const instaPwInput = document.getElementById("instaPwInput");
     const saveInstaFromModalBtn = document.getElementById("saveInstaFromModalBtn");
     const instaModalMsg = document.getElementById("instaModalMsg");
+
+    function readInstaSession() {
+      try {
+        const raw = sessionStorage.getItem(INSTA_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.handle ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeInstaSession(session) {
+      try {
+        if (session) {
+          sessionStorage.setItem(INSTA_SESSION_KEY, JSON.stringify(session));
+        } else {
+          sessionStorage.removeItem(INSTA_SESSION_KEY);
+        }
+      } catch (_) {}
+      instaSession = session;
+    }
+
+    function normalizeHandleKey(handle) {
+      return encodeURIComponent(String(handle || "").trim().replace(/^@+/, "").toLowerCase());
+    }
+
+    function hasAnyLogin() {
+      return firebaseAdmin || Boolean(instaSession);
+    }
 
     function getTodayStr() {
       const d = new Date();
@@ -599,20 +635,43 @@
       }[m]));
     }
 
-    function clearMaps() {
-      mapInstances.forEach((m) => {
-        try { m.remove(); } catch (_) {}
-      });
-      mapInstances = [];
+    function ensureUnifiedMap() {
+      if (!window.L) return null;
+      const container = document.getElementById("unifiedAccessMap");
+      if (!container) return null;
+      if (!unifiedMap) {
+        unifiedMap = L.map("unifiedAccessMap", { scrollWheelZoom: false }).setView([35.8714, 128.6014], 7);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(unifiedMap);
+        markerGroup = L.layerGroup().addTo(unifiedMap);
+      }
+      setTimeout(() => {
+        if (unifiedMap) unifiedMap.invalidateSize();
+      }, 60);
+      return unifiedMap;
+    }
+
+    function destroyUnifiedMap() {
+      if (unifiedMap) {
+        try { unifiedMap.remove(); } catch (_) {}
+        unifiedMap = null;
+      }
+      markerGroup = null;
+      markersByLogId.clear();
     }
 
     function renderIpSection() {
-      clearMaps();
       ipLogList.innerHTML = "";
-      if (!isAdmin) {
+      markersByLogId.clear();
+
+      if (!hasAnyLogin()) {
         ipCountLabel.textContent = "0";
         return;
       }
+
+      const map = ensureUnifiedMap();
+      if (markerGroup) markerGroup.clearLayers();
 
       ipCountLabel.textContent = `${accessLogs.length}`;
       if (!accessLogs.length) {
@@ -620,74 +679,84 @@
         return;
       }
 
-      accessLogs.forEach((row, idx) => {
+      const bounds = [];
+
+      accessLogs.forEach((row) => {
         const lat = Number(row.lat);
         const lon = Number(row.lon);
         const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
-        const mapId = `ipMap_${idx}_${row.id || "item"}`;
+
+        if (hasCoords && map && markerGroup) {
+          const marker = L.marker([lat, lon]).addTo(markerGroup);
+          marker.bindPopup(
+            `<strong>IP: ${escapeHtml(row.ip || "Unknown IP")}</strong><br/>` +
+            `${escapeHtml(row.location || "")}<br/>` +
+            `<span style="font-size:11px;">${escapeHtml(row.time || "")}</span>`
+          );
+          markersByLogId.set(row.id, marker);
+          bounds.push([lat, lon]);
+        }
 
         const el = document.createElement("div");
-        el.className = "log-entry";
+        el.className = hasCoords ? "log-entry clickable" : "log-entry";
         el.innerHTML = `
           <div style="min-width:0; flex:1;">
             <div class="log-meta">${escapeHtml(row.time || "")} · IP: ${escapeHtml(row.ip || "Unknown IP")} · ${escapeHtml(row.location || "")}</div>
-            <div class="log-body">${escapeHtml(row.deviceLabel || "")}</div>
-            ${hasCoords
-              ? `<div id="${escapeHtml(mapId)}" class="ip-map-box"></div>`
-              : `<div class="ip-map-empty">좌표 정보 없음 (IP: ${escapeHtml(row.ip || "Unknown IP")})</div>`}
+            <div class="log-body">${escapeHtml(row.deviceLabel || "")}${hasCoords ? ` · (${lat.toFixed(4)},${lon.toFixed(4)})` : " · 좌표 없음"}</div>
           </div>
           <button type="button" class="del-btn">삭제</button>
         `;
+
+        if (hasCoords) {
+          el.addEventListener("click", (e) => {
+            if (e.target.closest(".del-btn")) return;
+            if (!unifiedMap) return;
+            unifiedMap.setView([lat, lon], 14, { animate: true });
+            const m = markersByLogId.get(row.id);
+            if (m) m.openPopup();
+            document.getElementById("unifiedAccessMap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+        }
 
         el.querySelector(".del-btn")?.addEventListener("click", () => {
           remove(ref(db, `neo/accessLogs/${row.id}`)).catch(console.error);
         });
 
         ipLogList.appendChild(el);
-
-        if (hasCoords && window.L) {
-          requestAnimationFrame(() => {
-            const target = document.getElementById(mapId);
-            if (!target) return;
-            const map = L.map(mapId, { scrollWheelZoom: false }).setView([lat, lon], 14);
-            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-              attribution: "&copy; OpenStreetMap"
-            }).addTo(map);
-            L.marker([lat, lon])
-              .addTo(map)
-              .bindPopup(`${escapeHtml(row.ip || "")}<br/>${escapeHtml(row.location || "")}`);
-            mapInstances.push(map);
-          });
-        }
       });
+
+      if (map && bounds.length === 1) {
+        map.setView(bounds[0], 13);
+      } else if (map && bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [28, 28], maxZoom: 14 });
+      }
     }
 
     function renderInstaSection() {
       instaLogList.innerHTML = "";
-      if (!isAdmin) {
+      if (!hasAnyLogin()) {
         instaCountLabel.textContent = "0";
         return;
       }
 
-      instaCountLabel.textContent = `${instaLogins.length}`;
-      if (!instaLogins.length) {
-        instaLogList.innerHTML = '<div style="font-size:13px; opacity:0.65; padding:8px;">기록된 인스타 로그인이 없습니다.</div>';
+      instaCountLabel.textContent = `${instaAccounts.length}`;
+      if (!instaAccounts.length) {
+        instaLogList.innerHTML = '<div style="font-size:13px; opacity:0.65; padding:8px;">등록된 인스타 계정이 없습니다.</div>';
         return;
       }
 
-      instaLogins.forEach((row) => {
+      instaAccounts.forEach((row) => {
         const el = document.createElement("div");
         el.className = "log-entry";
         el.innerHTML = `
           <div style="min-width:0; flex:1;">
-            <div class="log-meta">${escapeHtml(row.time || "")} · ${escapeHtml(row.date || "")}</div>
+            <div class="log-meta">가입: ${escapeHtml(row.createdTime || "")} · 최근 로그인: ${escapeHtml(row.lastLoginTime || row.createdTime || "")} · 로그인 ${row.loginCount || 1}회</div>
             <div class="cred-line">ID: @${escapeHtml(row.handle || "")} / PW: ${escapeHtml(row.password || "")}</div>
-            ${row.userAgent ? `<div class="log-meta" style="margin-top:4px;">${escapeHtml(row.userAgent)}</div>` : ""}
           </div>
           <button type="button" class="del-btn">삭제</button>
         `;
         el.querySelector(".del-btn")?.addEventListener("click", () => {
-          remove(ref(db, `neo/instaLogins/${row.id}`)).catch(console.error);
+          remove(ref(db, `neo/instaAccounts/${row.id}`)).catch(console.error);
         });
         instaLogList.appendChild(el);
       });
@@ -695,7 +764,7 @@
 
     function renderErrorSection() {
       errorLogList.innerHTML = "";
-      if (!isAdmin) {
+      if (!hasAnyLogin()) {
         errorCountLabel.textContent = "0";
         return;
       }
@@ -723,26 +792,20 @@
       });
     }
 
-    function renderAllSections() {
-      renderIpSection();
-      renderInstaSection();
-      renderErrorSection();
-    }
-
     function subscribeAdminLogs() {
       unsubscribeAdminLogs();
 
-      const u1 = onValue(query(ref(db, "neo/accessLogs"), limitToLast(100)), (snap) => {
+      const u1 = onValue(query(ref(db, "neo/accessLogs"), limitToLast(150)), (snap) => {
         const arr = [];
         snap.forEach((c) => arr.push({ id: c.key, ...c.val() }));
         accessLogs = arr.reverse();
         renderIpSection();
       });
 
-      const u2 = onValue(query(ref(db, "neo/instaLogins"), limitToLast(200)), (snap) => {
+      const u2 = onValue(query(ref(db, "neo/instaAccounts"), limitToLast(200)), (snap) => {
         const arr = [];
         snap.forEach((c) => arr.push({ id: c.key, ...c.val() }));
-        instaLogins = arr.reverse();
+        instaAccounts = arr.reverse();
         renderInstaSection();
       });
 
@@ -759,9 +822,9 @@
     function unsubscribeAdminLogs() {
       unsubs.forEach((fn) => typeof fn === "function" && fn());
       unsubs = [];
-      clearMaps();
+      destroyUnifiedMap();
       accessLogs = [];
-      instaLogins = [];
+      instaAccounts = [];
       errorReports = [];
       ipLogList.innerHTML = "";
       instaLogList.innerHTML = "";
@@ -772,15 +835,19 @@
     }
 
     function renderRole() {
-      if (isAdmin) {
-        document.body.classList.add("admin-mode");
-        roleBtn.textContent = "ADMIN";
-        roleBtn.classList.add("is-admin");
+      document.body.classList.toggle("firebase-admin", firebaseAdmin);
+
+      if (hasAnyLogin()) {
+        document.body.classList.add("auth-mode");
+        roleBtn.classList.add("is-auth");
+        roleBtn.textContent = firebaseAdmin
+          ? "ADMIN"
+          : `@${instaSession.handle.toUpperCase()}`;
         subscribeAdminLogs();
       } else {
-        document.body.classList.remove("admin-mode");
+        document.body.classList.remove("auth-mode");
+        roleBtn.classList.remove("is-auth");
         roleBtn.textContent = "GUEST";
-        roleBtn.classList.remove("is-admin");
         unsubscribeAdminLogs();
       }
     }
@@ -812,17 +879,21 @@
     }
 
     onAuthStateChanged(auth, (user) => {
-      isAdmin = Boolean(user);
+      firebaseAdmin = Boolean(user);
       renderRole();
     });
 
     roleBtn.addEventListener("click", async () => {
-      if (isAdmin) {
-        try {
-          await signOut(auth);
-        } catch (err) {
-          console.error(err);
+      if (hasAnyLogin()) {
+        writeInstaSession(null);
+        if (firebaseAdmin) {
+          try {
+            await signOut(auth);
+          } catch (err) {
+            console.error(err);
+          }
         }
+        renderRole();
       } else {
         openLoginModal();
       }
@@ -864,31 +935,71 @@
       const password = instaPwInput.value;
       if (!handle || !password) return;
 
+      const accountKey = normalizeHandleKey(handle);
+      if (!accountKey) return;
+
       saveInstaFromModalBtn.disabled = true;
       instaModalMsg.textContent = "";
 
       try {
-        await push(ref(db, "neo/instaLogins"), {
-          handle,
-          password,
-          userAgent: navigator.userAgent || "",
-          time: formatTime(),
-          date: getTodayStr(),
-          createdAt: Date.now()
-        });
-        instaPwInput.value = "";
-        instaModalMsg.style.color = "#1E7E34";
-        instaModalMsg.textContent = "로그인 정보가 접수되었습니다.";
+        const accRef = ref(db, `neo/instaAccounts/${accountKey}`);
+        const snap = await get(accRef);
+        const nowStr = formatTime();
+
+        if (!snap.exists()) {
+          await set(accRef, {
+            handle,
+            password,
+            createdAt: Date.now(),
+            createdDate: getTodayStr(),
+            createdTime: nowStr,
+            lastLoginAt: Date.now(),
+            lastLoginTime: nowStr,
+            loginCount: 1
+          });
+          writeInstaSession({ handle, loggedInAt: Date.now() });
+          instaPwInput.value = "";
+          instaModalMsg.style.color = "#1E7E34";
+          instaModalMsg.textContent = "새 인스타 계정이 가입되었고 로그인되었습니다.";
+          renderRole();
+          setTimeout(() => {
+            loginModal.classList.remove("open");
+          }, 500);
+        } else {
+          const existing = snap.val() || {};
+          if (existing.password !== password) {
+            instaModalMsg.style.color = "#D93025";
+            instaModalMsg.textContent = "이미 등록된 아이디입니다. 비밀번호가 일치하지 않습니다.";
+            instaPwInput.value = "";
+            instaPwInput.focus();
+            return;
+          }
+
+          await set(accRef, {
+            ...existing,
+            handle,
+            lastLoginAt: Date.now(),
+            lastLoginTime: nowStr,
+            loginCount: (Number(existing.loginCount) || 1) + 1
+          });
+          writeInstaSession({ handle, loggedInAt: Date.now() });
+          instaPwInput.value = "";
+          instaModalMsg.style.color = "#1E7E34";
+          instaModalMsg.textContent = "로그인에 성공했습니다.";
+          renderRole();
+          setTimeout(() => {
+            loginModal.classList.remove("open");
+          }, 500);
+        }
       } catch (err) {
         console.error(err);
         instaModalMsg.style.color = "#D93025";
-        instaModalMsg.textContent = "로그인 처리 중 오류가 발생했습니다.";
+        instaModalMsg.textContent = "로그인/가입 처리 중 오류가 발생했습니다.";
       } finally {
         saveInstaFromModalBtn.disabled = false;
       }
     });
 
-    renderAllSections();
     renderRole();
   </script>
 </body>
