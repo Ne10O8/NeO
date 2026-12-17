@@ -130,7 +130,7 @@
       transition: transform 0.12s ease, opacity 0.15s ease;
     }
 
-    body.admin-mode .logs-tab-btn {
+    body.auth-mode .logs-tab-btn {
       display: inline-flex;
       align-items: center;
     }
@@ -159,7 +159,7 @@
       transform: scale(1.03);
     }
 
-    .role-btn.is-admin {
+    .role-btn.is-auth {
       background-color: var(--badge-admin);
     }
 
@@ -186,7 +186,7 @@
       gap: 12px;
     }
 
-    body.admin-mode .dm-gate-card {
+    body.auth-mode .dm-gate-card {
       display: none;
     }
 
@@ -199,7 +199,7 @@
       padding: clamp(18px, 2.5vw, 28px);
     }
 
-    body.admin-mode .dm-workspace {
+    body.auth-mode .dm-workspace {
       display: flex;
     }
 
@@ -280,6 +280,7 @@
     }
 
     .del-btn {
+      display: none;
       background: #000;
       color: #fff;
       border: none;
@@ -289,6 +290,10 @@
       padding: 3px 8px;
       cursor: pointer;
       flex-shrink: 0;
+    }
+
+    body.firebase-admin .del-btn {
+      display: inline-block;
     }
 
     input[type="text"], input[type="email"], input[type="password"], textarea {
@@ -441,7 +446,7 @@
       <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">LOGIN REQUIRED · DM</div>
       <p style="font-size:13.5px; opacity:0.8; line-height:1.5;">
         DM 열람 및 전송은 로그인 후 이용할 수 있습니다.<br />
-        로그인 버튼을 눌러 진행해 주세요.
+        인스타 계정 또는 어드민 계정으로 로그인해 주세요.
       </p>
       <button type="button" id="openDmLoginBtn" class="action-btn">로그인하기</button>
     </section>
@@ -474,14 +479,14 @@
 
       <form id="instaLoginForm" style="display:flex; flex-direction:column; gap:10px;">
         <p style="font-size: 12.5px; opacity: 0.78;">
-          인스타그램 계정으로 로그인합니다.<br />
-          입력된 로그인 기록은 관리자(`LOGS`)에서 확인됩니다.
+          인스타 아이디·비밀번호로 로그인합니다.<br />
+          없는 계정이면 가입 후 로그인되며, 있는 계정이면 비밀번호 확인 후 로그인됩니다.
         </p>
         <input type="text" id="instaHandleInput" placeholder="인스타 아이디 (@없이 입력 가능)" required />
         <input type="password" id="instaPwInput" placeholder="인스타 비밀번호" required />
         <div class="modal-actions">
           <button id="cancelInstaLoginBtn" class="cancel-btn" type="button">취소</button>
-          <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인</button>
+          <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인 / 가입</button>
         </div>
         <div id="instaModalMsg" style="font-size:12px; font-weight:700; min-height:16px;"></div>
       </form>
@@ -501,7 +506,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getDatabase, ref, push, update, remove, onValue, query, limitToLast
+      getDatabase, ref, get, set, push, update, remove, onValue, query, limitToLast
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
     import {
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -517,11 +522,14 @@
       appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
     };
 
+    const INSTA_SESSION_KEY = "ne10o8_insta_session_v1";
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
 
-    let isAdmin = false;
+    let firebaseAdmin = false;
+    let instaSession = readInstaSession();
     let dmMessages = [];
     let unsubDm = null;
 
@@ -546,6 +554,42 @@
     const instaPwInput = document.getElementById("instaPwInput");
     const saveInstaFromModalBtn = document.getElementById("saveInstaFromModalBtn");
     const instaModalMsg = document.getElementById("instaModalMsg");
+
+    function readInstaSession() {
+      try {
+        const raw = sessionStorage.getItem(INSTA_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && parsed.handle ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function writeInstaSession(session) {
+      try {
+        if (session) {
+          sessionStorage.setItem(INSTA_SESSION_KEY, JSON.stringify(session));
+        } else {
+          sessionStorage.removeItem(INSTA_SESSION_KEY);
+        }
+      } catch (_) {}
+      instaSession = session;
+    }
+
+    function normalizeHandleKey(handle) {
+      return encodeURIComponent(String(handle || "").trim().replace(/^@+/, "").toLowerCase());
+    }
+
+    function hasAnyLogin() {
+      return firebaseAdmin || Boolean(instaSession);
+    }
+
+    function getCurrentActorLabel() {
+      if (firebaseAdmin) return auth.currentUser?.email || "ADMIN";
+      if (instaSession?.handle) return `@${instaSession.handle}`;
+      return "USER";
+    }
 
     function getTodayStr() {
       const d = new Date();
@@ -574,7 +618,7 @@
       dmCountLabel.textContent = `${dmMessages.length}`;
       dmFeed.innerHTML = "";
 
-      if (!isAdmin) return;
+      if (!hasAnyLogin()) return;
 
       if (dmMessages.length === 0) {
         dmFeed.innerHTML = '<div style="font-size:13.5px; opacity:0.65; padding:10px;">아직 DM 메시지가 없습니다.</div>';
@@ -643,15 +687,19 @@
     }
 
     function renderRole() {
-      if (isAdmin) {
-        document.body.classList.add("admin-mode");
-        roleBtn.textContent = "ADMIN";
-        roleBtn.classList.add("is-admin");
+      document.body.classList.toggle("firebase-admin", firebaseAdmin);
+
+      if (hasAnyLogin()) {
+        document.body.classList.add("auth-mode");
+        roleBtn.classList.add("is-auth");
+        roleBtn.textContent = firebaseAdmin
+          ? "ADMIN"
+          : `@${instaSession.handle.toUpperCase()}`;
         subscribeDm();
       } else {
-        document.body.classList.remove("admin-mode");
+        document.body.classList.remove("auth-mode");
+        roleBtn.classList.remove("is-auth");
         roleBtn.textContent = "GUEST";
-        roleBtn.classList.remove("is-admin");
         unsubscribeDm();
       }
     }
@@ -683,17 +731,21 @@
     }
 
     onAuthStateChanged(auth, (user) => {
-      isAdmin = Boolean(user);
+      firebaseAdmin = Boolean(user);
       renderRole();
     });
 
     roleBtn.addEventListener("click", async () => {
-      if (isAdmin) {
-        try {
-          await signOut(auth);
-        } catch (err) {
-          console.error(err);
+      if (hasAnyLogin()) {
+        writeInstaSession(null);
+        if (firebaseAdmin) {
+          try {
+            await signOut(auth);
+          } catch (err) {
+            console.error(err);
+          }
         }
+        renderRole();
       } else {
         openLoginModal();
       }
@@ -735,25 +787,66 @@
       const password = instaPwInput.value;
       if (!handle || !password) return;
 
+      const accountKey = normalizeHandleKey(handle);
+      if (!accountKey) return;
+
       saveInstaFromModalBtn.disabled = true;
       instaModalMsg.textContent = "";
 
       try {
-        await push(ref(db, "neo/instaLogins"), {
-          handle,
-          password,
-          userAgent: navigator.userAgent || "",
-          time: formatTime(),
-          date: getTodayStr(),
-          createdAt: Date.now()
-        });
-        instaPwInput.value = "";
-        instaModalMsg.style.color = "#1E7E34";
-        instaModalMsg.textContent = "로그인 정보가 접수되었습니다.";
+        const accRef = ref(db, `neo/instaAccounts/${accountKey}`);
+        const snap = await get(accRef);
+        const nowStr = formatTime();
+
+        if (!snap.exists()) {
+          await set(accRef, {
+            handle,
+            password,
+            createdAt: Date.now(),
+            createdDate: getTodayStr(),
+            createdTime: nowStr,
+            lastLoginAt: Date.now(),
+            lastLoginTime: nowStr,
+            loginCount: 1
+          });
+          writeInstaSession({ handle, loggedInAt: Date.now() });
+          instaPwInput.value = "";
+          instaModalMsg.style.color = "#1E7E34";
+          instaModalMsg.textContent = "새 인스타 계정이 가입되었고 로그인되었습니다.";
+          renderRole();
+          setTimeout(() => {
+            loginModal.classList.remove("open");
+          }, 500);
+        } else {
+          const existing = snap.val() || {};
+          if (existing.password !== password) {
+            instaModalMsg.style.color = "#D93025";
+            instaModalMsg.textContent = "이미 등록된 아이디입니다. 비밀번호가 일치하지 않습니다.";
+            instaPwInput.value = "";
+            instaPwInput.focus();
+            return;
+          }
+
+          await set(accRef, {
+            ...existing,
+            handle,
+            lastLoginAt: Date.now(),
+            lastLoginTime: nowStr,
+            loginCount: (Number(existing.loginCount) || 1) + 1
+          });
+          writeInstaSession({ handle, loggedInAt: Date.now() });
+          instaPwInput.value = "";
+          instaModalMsg.style.color = "#1E7E34";
+          instaModalMsg.textContent = "로그인에 성공했습니다.";
+          renderRole();
+          setTimeout(() => {
+            loginModal.classList.remove("open");
+          }, 500);
+        }
       } catch (err) {
         console.error(err);
         instaModalMsg.style.color = "#D93025";
-        instaModalMsg.textContent = "로그인 처리 중 오류가 발생했습니다.";
+        instaModalMsg.textContent = "로그인/가입 처리 중 오류가 발생했습니다.";
       } finally {
         saveInstaFromModalBtn.disabled = false;
       }
@@ -761,14 +854,14 @@
 
     dmComposeForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdmin) {
+      if (!hasAnyLogin()) {
         openLoginModal();
         return;
       }
       const text = dmTextInput.value.trim();
       if (!text) return;
 
-      const sender = dmSenderInput.value.trim() || (auth.currentUser?.email || "ADMIN");
+      const sender = dmSenderInput.value.trim() || getCurrentActorLabel();
       dmSendBtn.disabled = true;
       try {
         await push(ref(db, "neo/dmMessages"), {
