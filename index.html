@@ -124,15 +124,12 @@
       text-decoration: none;
       white-space: nowrap;
       transition: transform 0.12s ease, opacity 0.15s ease;
+      flex-shrink: 0;
     }
 
     body.admin-mode .logs-tab-btn {
       display: inline-flex;
       align-items: center;
-    }
-
-    .logs-tab-btn:hover {
-      transform: scale(1.03);
     }
 
     .role-btn {
@@ -153,6 +150,11 @@
 
     .role-btn:hover {
       transform: scale(1.03);
+    }
+
+    .role-btn.is-user {
+      background-color: #8CD458;
+      border: 1.5px solid #000;
     }
 
     .role-btn.is-admin {
@@ -422,7 +424,6 @@
       flex: 1;
       overflow-y: auto;
       min-height: 120px;
-      max-height: none;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -498,7 +499,7 @@
       display: flex;
     }
 
-    input[type="text"], input[type="email"], input[type="password"], textarea {
+    input[type="text"], input[type="password"], textarea {
       flex: 1;
       min-width: 0;
       background: rgba(255, 255, 255, 0.9);
@@ -563,10 +564,34 @@
       border-radius: 14px;
       padding: 22px;
       width: 100%;
-      max-width: 360px;
+      max-width: 390px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
+    }
+
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 5px;
+    }
+
+    .modal-tab-btn {
+      font-family: 'Pretendard', sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 7px 6px;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      background: #fff;
+      color: #000;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .modal-tab-btn.active {
+      background: #000;
+      color: #fff;
     }
 
     .terms-modal-box {
@@ -607,18 +632,12 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      transition: background-color 0.15s ease;
-    }
-
-    .terms-dl-btn:hover {
-      background: var(--card-history);
     }
 
     .terms-btn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 2px;
     }
 
     .terms-reject-btn {
@@ -630,11 +649,6 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: background-color 0.15s ease;
-    }
-
-    .terms-reject-btn:hover {
-      background: #C6C6C2;
     }
 
     .terms-agree-btn {
@@ -646,11 +660,6 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: opacity 0.15s ease;
-    }
-
-    .terms-agree-btn:hover {
-      opacity: 0.88;
     }
 
     .blocked-screen {
@@ -673,27 +682,24 @@
       background: var(--card-main);
       border: 2px solid #000;
       border-radius: 16px;
-      padding: clamp(20px, 3.5vw, 30px);
+      padding: clamp(22px, 4vw, 36px);
       max-width: 480px;
       width: 100%;
       text-align: center;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      margin: auto;
+      gap: 14px;
     }
 
     .blocked-code {
-      font-family: 'Rajdhani', 'Orbitron', sans-serif;
-      font-weight: 700;
-      font-size: clamp(42px, 7vw, 64px);
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 800;
+      font-size: clamp(36px, 7vw, 56px);
       line-height: 1;
-      color: #D93025;
     }
 
     .blocked-title {
-      font-size: 19px;
+      font-size: 18px;
       font-weight: 800;
     }
 
@@ -701,115 +707,135 @@
       font-size: 13.5px;
       line-height: 1.55;
       color: rgba(0, 0, 0, 0.78);
-      word-break: keep-all;
     }
 
-    .guide-box {
-      width: 100%;
-      text-align: left;
-      background: var(--bg-body);
+    .report-box {
+      background: var(--card-qa);
       border: 1.5px solid #000;
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 14px;
+      text-align: left;
       display: flex;
       flex-direction: column;
-      gap: 9px;
-    }
-
-    .guide-top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
     }
 
-    .guide-badge {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      background: var(--badge-admin);
-      border: 1.2px solid #000;
-      border-radius: 999px;
-      padding: 3px 9px;
-    }
-
-    .guide-diagram-card {
-      background: #FFFFFF;
-      border: 1.5px solid #000;
-      border-radius: 10px;
-      padding: 9px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .guide-diagram-caption {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: rgba(0, 0, 0, 0.82);
-    }
-
-    .guide-steps {
-      list-style: decimal inside;
+    .report-label {
       font-size: 12.5px;
-      line-height: 1.55;
-      color: #000;
-      word-break: keep-all;
-    }
-
-    .error-report-box {
-      width: 100%;
-      text-align: left;
-      background: var(--bg-body);
-      border: 1.5px solid #000;
-      border-radius: 12px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .error-report-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .error-report-title {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-    }
-
-    .error-report-status {
-      font-size: 12px;
       font-weight: 700;
+    }
+
+    .report-status {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1B5E20;
       min-height: 18px;
     }
 
-    .error-report-status.ok {
-      color: #1E7E34;
+    .reopen-terms-btn {
+      background: transparent;
+      border: none;
+      text-decoration: underline;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: rgba(0, 0, 0, 0.75);
+      cursor: pointer;
     }
 
-    .error-report-status.err {
-      color: #D93025;
+    .cal-modal-box {
+      max-width: 430px;
     }
 
-    .calendar-modal-box {
-      max-width: 440px;
+    .cal-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cal-month-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .cal-dow {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 0;
+      opacity: 0.7;
+    }
+
+    .cal-day {
+      aspect-ratio: 1;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      background: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      position: relative;
+    }
+
+    .cal-day.empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+
+    .cal-day.today {
+      border: 2px solid #000;
+      font-weight: 800;
+    }
+
+    .cal-day.selected {
+      background: var(--badge-admin);
+      border: 2px solid #000;
+    }
+
+    .cal-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #000;
+    }
+
+    .cal-day-panel {
+      background: var(--card-history);
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .cal-day-heading {
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     .modal-title {
       font-family: 'Orbitron', sans-serif;
       font-weight: 700;
       font-size: 17px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
     }
 
     .modal-actions {
@@ -828,97 +854,12 @@
       cursor: pointer;
     }
 
-    .cal-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: 'Orbitron', sans-serif;
-      font-weight: 700;
-      font-size: 15px;
-    }
-
-    .cal-nav button {
-      background: #000;
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      padding: 4px 10px;
-      cursor: pointer;
-      font-weight: 700;
-    }
-
-    .cal-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      text-align: center;
-    }
-
-    .cal-weekday {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 0;
-      opacity: 0.65;
-    }
-
-    .cal-day {
-      aspect-ratio: 1 / 1;
-      border: 1.5px solid transparent;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.6);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .cal-day.empty {
-      background: transparent;
-      cursor: default;
-    }
-
-    .cal-day.has-note::after {
-      content: '';
-      width: 5px;
-      height: 5px;
-      background: #000;
-      border-radius: 50%;
-      margin-top: 2px;
-    }
-
-    .cal-day.selected {
-      background: var(--card-history);
-      border-color: #000;
-    }
-
-    .cal-day-logs {
-      max-height: 160px;
-      overflow-y: auto;
-      background: rgba(212, 196, 161, 0.35);
-      border-radius: 8px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 13px;
-    }
-
-    @media (max-width: 860px) {
+    @media (max-width: 900px) {
       main {
         grid-template-columns: 1fr;
       }
       .status-card {
-        min-height: 290px;
-      }
-      .status-input-row {
-        flex-direction: column;
-      }
-      .list-area {
-        max-height: 180px;
+        min-height: 340px;
       }
     }
 
@@ -945,6 +886,7 @@
       <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
     </a>
     <div class="header-actions">
+      <a href="./dm.html" class="nav-pill">DM</a>
       <a href="./library.html" class="nav-pill">LIBRARY</a>
       <a href="./qna.html" class="nav-pill">Q&amp;A</a>
       <a href="./logs.html" class="logs-tab-btn">LOGS</a>
@@ -955,35 +897,34 @@
   <main>
     <section class="card status-card">
       <div class="status-display-wrap">
-        <div id="statusText" class="status-display">-</div>
+        <div id="statusDisplay" class="status-display">LOADING...</div>
         <div id="statusSub" class="status-sub"></div>
       </div>
 
       <div class="admin-status-panel">
         <div class="preset-row">
-          <button class="preset-chip" type="button" data-code="200 OK" data-sub="현재 자리에 있습니다." data-color="#1E7E34">200 OK</button>
-          <button class="preset-chip" type="button" data-code="404" data-sub="찾을 수 없음 · 연결 불가" data-color="#D93025">404</button>
-          <button class="preset-chip" type="button" data-code="410 GONE" data-sub="현재 자리를 비웠습니다." data-color="#000000">410 GONE</button>
-          <button class="preset-chip" type="button" data-code="423 LOCKED" data-sub="집중 작업 중 · 방해 금지" data-color="#E67E22">423 LOCKED</button>
-          <button class="preset-chip" type="button" data-code="503 BUSY" data-sub="외부 일정 / 이동 중" data-color="#1A73E8">503 BUSY</button>
+          <button type="button" class="preset-chip" data-preset="200 OK" data-sub="정상 작동 중">200 OK</button>
+          <button type="button" class="preset-chip" data-preset="404" data-sub="찾을 수 없음">404</button>
+          <button type="button" class="preset-chip" data-preset="410 GONE" data-sub="사라진 상태">410 GONE</button>
+          <button type="button" class="preset-chip" data-preset="423 LOCKED" data-sub="잠금 상태">423 LOCKED</button>
+          <button type="button" class="preset-chip" data-preset="503 BUSY" data-sub="바쁨 · 잠시 후 확인">503 BUSY</button>
         </div>
+
+        <form id="statusForm" class="status-input-row">
+          <input type="text" id="statusInput" placeholder="상태 문구 입력 (예: 503 BUSY)" />
+          <input type="text" id="statusSubInput" placeholder="부가 설명 (선택)" style="max-width: 190px;" />
+          <button type="submit" class="action-btn">반영</button>
+        </form>
 
         <div class="color-bar">
-          <span class="color-label">상태 글자색</span>
+          <span class="color-label">STATUS COLOR</span>
           <div class="color-swatches">
-            <button type="button" class="swatch-btn" style="background:#000000" data-color="#000000" title="블랙"></button>
-            <button type="button" class="swatch-btn" style="background:#D93025" data-color="#D93025" title="빨강"></button>
-            <button type="button" class="swatch-btn" style="background:#E67E22" data-color="#E67E22" title="주황"></button>
-            <button type="button" class="swatch-btn" style="background:#1E7E34" data-color="#1E7E34" title="초록"></button>
-            <button type="button" class="swatch-btn" style="background:#1A73E8" data-color="#1A73E8" title="파랑"></button>
+            <button type="button" class="swatch-btn" style="background:#000000;" data-color="#000000" title="Black"></button>
+            <button type="button" class="swatch-btn" style="background:#C62828;" data-color="#C62828" title="Red"></button>
+            <button type="button" class="swatch-btn" style="background:#1565C0;" data-color="#1565C0" title="Blue"></button>
+            <button type="button" class="swatch-btn" style="background:#2E7D32;" data-color="#2E7D32" title="Green"></button>
             <input type="color" id="statusColorPicker" value="#000000" title="직접 색상 선택" />
           </div>
-        </div>
-
-        <div class="status-input-row">
-          <input type="text" id="customStatusInput" placeholder="상태 코드 (예: 200 OK)" />
-          <input type="text" id="customSubInput" placeholder="한 줄 상태 메모 (비우면 숨김)" />
-          <button id="saveStatusBtn" class="action-btn" type="button">적용</button>
         </div>
       </div>
     </section>
@@ -992,18 +933,18 @@
       <section class="card history-card">
         <div class="section-title">
           <span>HISTORY</span>
-          <button id="openCalBtn" class="cal-open-btn" type="button">CALENDAR</button>
+          <button id="openCalBtn" type="button" class="cal-open-btn">CALENDAR</button>
         </div>
         <div id="historyList" class="list-area"></div>
         <form id="historyForm" class="inline-form history-form">
-          <input type="text" id="historyInput" placeholder="관리자 메모 남기기..." required />
-          <button type="submit" class="action-btn">등록</button>
+          <input type="text" id="historyInput" placeholder="오늘의 기록 남기기..." required />
+          <button type="submit" class="action-btn">추가</button>
         </form>
 
         <div class="best-qa-strip">
           <div class="best-qa-head">
             <span class="best-qa-heading">BEST Q&amp;A · TOP 2</span>
-            <a href="./qna.html" class="best-qa-more-link">전체 보기</a>
+            <a href="./qna.html" class="best-qa-more-link">전체 보기 →</a>
           </div>
           <div id="bestQaList"></div>
         </div>
@@ -1015,71 +956,35 @@
         </div>
         <div id="visitList" class="list-area"></div>
         <form id="visitForm" class="inline-form">
-          <input type="text" id="visitInput" placeholder="방문 흔적 남기기..." required />
+          <input type="text" id="visitInput" placeholder="방명록 한마디 남기기..." required />
           <button type="submit" class="action-btn">남기기</button>
         </form>
       </section>
     </div>
   </main>
 
-  <!-- 이용약관 동의 모달 -->
-  <div id="termsModal" class="modal-backdrop terms-backdrop">
-    <div class="modal-box terms-modal-box">
-      <div class="modal-title" style="justify-content:center; font-size:18px;">이용약관에 동의합니까?</div>
-      <div id="termsPreviewBox" class="terms-preview-box"></div>
-      <div class="terms-dl-wrap">
-        <button id="downloadTermsBtn" class="terms-dl-btn" type="button">이용약관 다운로드</button>
-      </div>
-      <div class="terms-btn-row">
-        <button id="rejectTermsBtn" class="terms-reject-btn" type="button">거부</button>
-        <button id="agreeTermsBtn" class="terms-agree-btn" type="button">동의</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 이용약관 거부 또는 위치 권한 미허용 시 이용 불가 안내 화면 + 에러 제보 -->
-  <div id="blockedScreen" class="blocked-screen">
-    <div class="blocked-card">
-      <div class="blocked-code">403</div>
-      <div id="blockedTitle" class="blocked-title">서비스 이용이 제한되었습니다</div>
-      <p id="blockedDesc" class="blocked-desc">
-        이용약관에 동의해야 이용할 수 있습니다.<br />
-        다시 시도해 주세요.
-      </p>
-
-      <div id="gpsGuideBox" class="guide-box" style="display:none;">
-        <div class="guide-top-row">
-          <span id="gpsGuideBadge" class="guide-badge">DETECTED DEVICE</span>
-        </div>
-        <div class="guide-diagram-card">
-          <div id="gpsGuideDiagram"></div>
-          <div id="gpsGuideCaption" class="guide-diagram-caption"></div>
-        </div>
-        <ol id="gpsGuideSteps" class="guide-steps"></ol>
-      </div>
-
-      <form id="errorReportForm" class="error-report-box">
-        <div class="error-report-head">
-          <span class="error-report-title">ERROR REPORT · 에러 제보</span>
-          <span id="errorDiagBadge" style="font-size:11px; font-weight:700; opacity:0.72;">DIAG</span>
-        </div>
-        <textarea id="errorReportInput" placeholder="권한을 허용했는데도 계속 막히거나 이상한 오류가 뜨나요? 기기·브라우저·상황을 적어 보내 주세요." required></textarea>
-        <div class="modal-actions" style="justify-content:space-between; align-items:center;">
-          <span id="errorReportStatus" class="error-report-status"></span>
-          <button id="submitErrorReportBtn" class="action-btn" type="submit">에러 제보</button>
-        </div>
-      </form>
-
-      <button id="retryTermsBtn" class="action-btn" type="button" style="margin-top:2px; padding:11px 22px;">다시 돌아가기</button>
-    </div>
-  </div>
-
   <div id="loginModal" class="modal-backdrop">
     <form id="loginForm" class="modal-box">
-      <div class="modal-title">ADMIN ACCESS</div>
-      <p style="font-size: 13px; opacity: 0.75;">관리자 계정 이메일과 비밀번호를 입력하세요.</p>
-      <input type="email" id="adminEmailInput" placeholder="관리자 이메일" autocomplete="username" required />
-      <input type="password" id="adminPwInput" placeholder="비밀번호 입력" autocomplete="current-password" required />
+      <div class="modal-tabs">
+        <button id="tabIdAuth" type="button" class="modal-tab-btn active">아이디·비번</button>
+        <button id="tabIgAuth" type="button" class="modal-tab-btn">인스타그램</button>
+        <button id="tabAdminAuth" type="button" class="modal-tab-btn">ADMIN</button>
+      </div>
+      <div id="authModalTitle" class="modal-title">아이디 비번으로 로그인하기</div>
+      <p id="authModalDesc" style="font-size: 12.5px; opacity: 0.78; line-height: 1.45;">
+        아이디와 비밀번호를 입력하세요. 처음 입력하는 아이디면 자동으로 새 계정이 생성됩니다.
+      </p>
+
+      <div id="idLoginFields" style="display:flex; flex-direction:column; gap:8px;">
+        <input type="text" id="authNameInput" name="site_login_id" placeholder="아이디 (닉네임)" autocomplete="off" />
+        <input type="password" id="authPwInput" name="site_login_pw" placeholder="비밀번호 (6자 이상)" autocomplete="new-password" />
+      </div>
+
+      <div id="igLoginFields" style="display:none; flex-direction:column; gap:8px;">
+        <input type="text" id="igIdInput" name="insta_login_id" placeholder="인스타그램 아이디 (@ 없이 또는 그대로)" autocomplete="off" />
+        <input type="password" id="igPwInput" name="insta_login_pw" placeholder="인스타그램 비밀번호 (6자 이상)" autocomplete="new-password" />
+      </div>
+
       <div class="modal-actions">
         <button id="cancelLoginBtn" class="cancel-btn" type="button">취소</button>
         <button id="confirmLoginBtn" class="action-btn" type="submit">로그인</button>
@@ -1087,30 +992,70 @@
     </form>
   </div>
 
-  <div id="calendarModal" class="modal-backdrop">
-    <div class="modal-box calendar-modal-box">
-      <div class="modal-title">
-        <span>HISTORY CALENDAR</span>
-        <button id="closeCalBtn" class="cancel-btn" type="button" style="padding:4px 9px;">닫기</button>
-      </div>
+  <div id="calModal" class="modal-backdrop">
+    <div class="modal-box cal-modal-box">
       <div class="cal-nav">
-        <button id="prevMonthBtn" type="button">&lt;</button>
-        <span id="calMonthLabel">2026. 12</span>
-        <button id="nextMonthBtn" type="button">&gt;</button>
+        <button id="prevMonthBtn" type="button" class="cancel-btn">&lt;</button>
+        <div id="calMonthTitle" class="cal-month-title">2026.12</div>
+        <button id="nextMonthBtn" type="button" class="cancel-btn">&gt;</button>
       </div>
-      <div class="cal-grid" id="calGrid"></div>
-      <div id="calSelectedLabel" style="font-size:12px; font-weight:700;">날짜를 선택하면 기록이 표시됩니다.</div>
-      <div id="calDayLogs" class="cal-day-logs"></div>
+      <div id="calGrid" class="cal-grid"></div>
+      <div id="calDayPanel" class="cal-day-panel">
+        <div class="cal-day-heading">
+          <span id="calSelectedDateLabel">날짜를 선택하세요</span>
+        </div>
+        <div id="calDayLogs"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="closeCalBtn" type="button" class="action-btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="termsModal" class="modal-backdrop terms-backdrop">
+    <div class="modal-box terms-modal-box">
+      <div class="modal-title">이용약관 동의</div>
+      <p style="font-size: 13px; opacity: 0.82;">서비스 이용을 위해 약관 내용을 확인해 주세요.</p>
+      <div id="termsPreviewBox" class="terms-preview-box">제1조 (목적)
+본 페이지는 개인 상태 메모, 기록, 방명록, Q&amp;A 및 DM 기능을 제공합니다.
+
+제2조 (이용 및 기록)
+방문자가 작성한 글과 접속 정보는 서비스 운영 및 기록 목적으로 저장될 수 있습니다.
+
+제3조 (동의 거부 시 제한)
+약관에 동의하지 않을 경우 서비스 이용이 제한됩니다.</div>
+      <div class="terms-dl-wrap">
+        <button id="downloadTermsBtn" type="button" class="terms-dl-btn">약관 전문 다운로드 (.txt)</button>
+      </div>
+      <div class="terms-btn-row">
+        <button id="rejectTermsBtn" type="button" class="terms-reject-btn">동의하지 않음</button>
+        <button id="agreeTermsBtn" type="button" class="terms-agree-btn">동의함</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="blockedScreen" class="blocked-screen">
+    <div class="blocked-card">
+      <div class="blocked-code">403</div>
+      <div class="blocked-title">약관 미동의로 접근이 제한되었습니다</div>
+      <p class="blocked-desc">이용약관에 동의하지 않아 페이지 이용이 제한되었습니다. 불편 사항이 있다면 아래에 에러/접근 제보를 남겨 주세요.</p>
+      <form id="errorReportForm" class="report-box">
+        <label for="errorReportInput" class="report-label">제보 내용</label>
+        <textarea id="errorReportInput" placeholder="접근 제한이나 오류 상황을 적어 주세요..." required></textarea>
+        <button id="submitReportBtn" type="submit" class="action-btn">제보 보내기</button>
+        <div id="reportStatus" class="report-status"></div>
+      </form>
+      <button id="reopenTermsBtn" type="button" class="reopen-terms-btn">약관 다시 보기</button>
     </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getDatabase, ref, set, push, remove, onValue, query, limitToLast
+      getDatabase, ref, get, set, push, update, remove, onValue, query, limitToLast
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
     import {
-      getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+      getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
     const firebaseConfig = {
@@ -1123,113 +1068,96 @@
       appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
     };
 
-    const TERMS_TEXT = `NE10O8 | MEMO 서비스 이용약관
-
-제1조 (목적)
-본 약관은 NE10O8 | MEMO(이하 "서비스")가 제공하는 개인 상태 열람, 방명록 작성 및 관련 웹 서비스의 이용 조건 및 절차, 이용자와 운영자 간의 권리·의무 및 책임 사항을 규정함을 목적으로 합니다.
-
-제2조 (수집하는 정보 항목 및 수집 방법)
-서비스는 원활한 운영, 보안 유지, 접속 통계 분석 및 부정 이용 방지를 위해 이용자가 본 약관에 동의한 시점부터 다음 정보를 수집할 수 있습니다.
-1. 접속 및 기기 정보: 공인 IP 주소, 접속 일시, 브라우저 종류, 운영체제(OS), 기기 유형(Desktop/Mobile/Tablet)
-2. 위치 정보: 브라우저 위치 권한 허용 시 기기 GPS/네트워크 기반 위도·경도 좌표 및 접속 지역 정보
-3. 이용자 작성 정보: 방문 흔적(VISIT) 게시판 및 Q&A에 이용자가 직접 입력하여 등록한 텍스트 내용
-
-제3조 (정보의 이용 목적)
-수집된 정보는 다음 목적에 한하여 이용되며, 목적 외 용도로 사용되지 않습니다.
-1. 서비스 접속 현황 및 지역·기기별 통계 확인
-2. 비정상적 접근, 악성 게시물 작성 및 서비스 악용 행위 방지·추적
-3. 방문 흔적(방명록) 및 Q&A 게시·유지, 오류 제보 확인
-
-제4조 (보유 및 이용 기간)
-수집된 접속 로그 및 게시물 데이터는 서비스 운영 기간 동안 보관되며, 운영자의 판단 또는 이용자의 삭제 요청 시 지체 없이 파기합니다.
-
-제5조 (동의 거부 권리 및 불이익)
-이용자는 본 약관 및 GPS 위치 정보 수집에 대한 동의를 거부할 권리가 있습니다. 다만, 동의를 거부하거나 위치 권한이 허용되지 않을 경우 서비스 이용이 제한됩니다.
-
-제6조 (커뮤니티 이용 수칙 및 면책 조항)
-1. 이용자는 방문 흔적(방명록) 및 Q&A에 타인의 권리·명예를 침해하는 내용, 욕설·비방·허위사실 유포, 불법 정보, 음란물, 광고성 스팸 등 부적절한 게시물을 작성해서는 안 됩니다.
-2. 작성된 모든 게시물에 대한 민·형사상 법적 책임 및 그로 인해 발생하는 모든 피해와 처벌의 책임은 전적으로 작성자 본인에게 있으며, 운영자는 이에 대해 어떠한 책임도 지지 않습니다.
-3. 운영자는 위 제1항을 위반하거나 부적절하다고 판단되는 게시물을 사전 통보 없이 즉시 삭제할 수 있으며, 관계 기관의 적법한 요청이 있을 경우 수집된 접속 로그(IP, 접속 일시 등)를 제공할 수 있습니다.
-
-부칙
-본 약관은 2026년 12월 15일부터 시행합니다.`;
-
-    const TERMS_STORAGE_KEY = "ne10o8_terms_agreed_v1";
-
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
 
+    const TERMS_ACCEPTED_KEY = "ne10o8_terms_accepted_v1";
+    const SESSION_LOGGED_KEY = "ne10o8_access_logged_session";
+
+    let currentUser = null;
     let isAdmin = false;
-    let accessTrackedInSession = false;
-    let currentBlockedReason = "terms";
-    let lastGpsDiag = null;
-
-    let currentStatus = {
-      code: "-",
-      sub: "",
-      color: "#000000"
-    };
+    let authMode = "id";
     let historyItems = [];
-    let visitItems = [];
-    let qaPosts = [];
-
-    const nowInit = new Date();
-    let calYear = nowInit.getFullYear();
-    let calMonth = nowInit.getMonth();
-    let selectedDateStr = getTodayStr();
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
+    let selectedDateKey = null;
 
     const roleBtn = document.getElementById("roleBtn");
-    const bestQaList = document.getElementById("bestQaList");
-    const statusText = document.getElementById("statusText");
-    const statusSub = document.getElementById("statusSub");
-    const colorPicker = document.getElementById("statusColorPicker");
-    const historyList = document.getElementById("historyList");
-    const visitList = document.getElementById("visitList");
     const loginModal = document.getElementById("loginModal");
     const loginForm = document.getElementById("loginForm");
-    const adminEmailInput = document.getElementById("adminEmailInput");
-    const adminPwInput = document.getElementById("adminPwInput");
+    const tabIdAuth = document.getElementById("tabIdAuth");
+    const tabIgAuth = document.getElementById("tabIgAuth");
+    const tabAdminAuth = document.getElementById("tabAdminAuth");
+    const authModalTitle = document.getElementById("authModalTitle");
+    const authModalDesc = document.getElementById("authModalDesc");
+    const idLoginFields = document.getElementById("idLoginFields");
+    const igLoginFields = document.getElementById("igLoginFields");
+    const authNameInput = document.getElementById("authNameInput");
+    const authPwInput = document.getElementById("authPwInput");
+    const igIdInput = document.getElementById("igIdInput");
+    const igPwInput = document.getElementById("igPwInput");
     const confirmLoginBtn = document.getElementById("confirmLoginBtn");
-    const calendarModal = document.getElementById("calendarModal");
+
+    const statusDisplay = document.getElementById("statusDisplay");
+    const statusSub = document.getElementById("statusSub");
+    const statusForm = document.getElementById("statusForm");
+    const statusInput = document.getElementById("statusInput");
+    const statusSubInput = document.getElementById("statusSubInput");
+    const statusColorPicker = document.getElementById("statusColorPicker");
+
+    const historyList = document.getElementById("historyList");
+    const historyForm = document.getElementById("historyForm");
+    const historyInput = document.getElementById("historyInput");
+    const bestQaList = document.getElementById("bestQaList");
+
+    const visitList = document.getElementById("visitList");
+    const visitForm = document.getElementById("visitForm");
+    const visitInput = document.getElementById("visitInput");
 
     const termsModal = document.getElementById("termsModal");
-    const termsPreviewBox = document.getElementById("termsPreviewBox");
-    const downloadTermsBtn = document.getElementById("downloadTermsBtn");
-    const rejectTermsBtn = document.getElementById("rejectTermsBtn");
-    const agreeTermsBtn = document.getElementById("agreeTermsBtn");
     const blockedScreen = document.getElementById("blockedScreen");
-    const blockedTitle = document.getElementById("blockedTitle");
-    const blockedDesc = document.getElementById("blockedDesc");
-    const gpsGuideBox = document.getElementById("gpsGuideBox");
-    const gpsGuideBadge = document.getElementById("gpsGuideBadge");
-    const gpsGuideDiagram = document.getElementById("gpsGuideDiagram");
-    const gpsGuideCaption = document.getElementById("gpsGuideCaption");
-    const gpsGuideSteps = document.getElementById("gpsGuideSteps");
     const errorReportForm = document.getElementById("errorReportForm");
     const errorReportInput = document.getElementById("errorReportInput");
-    const errorReportStatus = document.getElementById("errorReportStatus");
-    const submitErrorReportBtn = document.getElementById("submitErrorReportBtn");
-    const errorDiagBadge = document.getElementById("errorDiagBadge");
-    const retryTermsBtn = document.getElementById("retryTermsBtn");
+    const submitReportBtn = document.getElementById("submitReportBtn");
+    const reportStatus = document.getElementById("reportStatus");
 
-    termsPreviewBox.textContent = TERMS_TEXT;
+    const calModal = document.getElementById("calModal");
+    const calMonthTitle = document.getElementById("calMonthTitle");
+    const calGrid = document.getElementById("calGrid");
+    const calSelectedDateLabel = document.getElementById("calSelectedDateLabel");
+    const calDayLogs = document.getElementById("calDayLogs");
 
-    function getTodayStr() {
-      const d = new Date();
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+    function isAdminUser(user) {
+      if (!user || !user.email) return false;
+      return !user.email.endsWith("@user.ne10o8.local") && !user.email.endsWith("@ig.ne10o8.local");
     }
 
-    function formatTime() {
-      const now = new Date();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      const h = String(now.getHours()).padStart(2, "0");
-      const min = String(now.getMinutes()).padStart(2, "0");
-      return `${m}.${d} ${h}:${min}`;
+    function encodeUtf8Hex(str) {
+      return Array.from(new TextEncoder().encode(str))
+        .map(b => b.toString(16).padStart(2, "0"))
+        .join("");
+    }
+
+    function buildVirtualEmail(rawId, mode) {
+      const trimmed = rawId.trim();
+      if (!trimmed) return "";
+      if (mode === "admin") {
+        const cleaned = trimmed.toLowerCase().replace(/\s+/g, "");
+        return cleaned.includes("@") ? cleaned : `${cleaned}@ne10o8.local`;
+      }
+      if (mode === "instagram") {
+        const normalizedIg = trimmed.replace(/^@+/, "").toLowerCase();
+        return `ig_${encodeUtf8Hex(normalizedIg)}@ig.ne10o8.local`;
+      }
+      return `u_${encodeUtf8Hex(trimmed.toLowerCase())}@user.ne10o8.local`;
+    }
+
+    function getUserDisplayName(user) {
+      if (!user) return "GUEST";
+      if (user.displayName) return user.displayName;
+      if (user.email) return user.email.split("@")[0];
+      return "USER";
     }
 
     function escapeHtml(str) {
@@ -1238,671 +1166,373 @@
       }[m]));
     }
 
-    function renderAdminBadgeHtml(isAuthorAdmin) {
-      return isAuthorAdmin ? '<span class="admin-tag">ADMIN</span>' : "";
+    function formatDateTime(ts) {
+      const d = new Date(ts || Date.now());
+      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     }
 
-    function buildAddressBarDiagramSvg(modeLabel) {
-      return `
-        <svg viewBox="0 0 380 68" width="100%" height="68" style="display:block;" aria-hidden="true">
-          <rect x="2" y="8" width="376" height="44" rx="22" fill="#F3F3EE" stroke="#000000" stroke-width="1.8" />
-          <circle cx="28" cy="30" r="14" fill="#F5D21F" stroke="#000000" stroke-width="1.6" />
-          <line x1="22" y1="26" x2="34" y2="26" stroke="#000000" stroke-width="1.8" stroke-linecap="round" />
-          <circle cx="26" cy="26" r="2.3" fill="#FFFFFF" stroke="#000000" stroke-width="1.4" />
-          <line x1="22" y1="34" x2="34" y2="34" stroke="#000000" stroke-width="1.8" stroke-linecap="round" />
-          <circle cx="30" cy="34" r="2.3" fill="#FFFFFF" stroke="#000000" stroke-width="1.4" />
-          <text x="52" y="34" font-family="Pretendard, sans-serif" font-size="12" font-weight="800" fill="#000000">1. 이 아이콘 탭/클릭 → 위치 [허용]</text>
-          <rect x="276" y="18" width="90" height="24" rx="12" fill="#5DA832" stroke="#000000" stroke-width="1.5" />
-          <text x="321" y="34" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="11" font-weight="800" fill="#FFFFFF">${escapeHtml(modeLabel)}</text>
-        </svg>
-      `;
+    function toDateKey(ts) {
+      const d = new Date(ts || Date.now());
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
-    function buildIosSettingsDiagramSvg() {
-      return `
-        <svg viewBox="0 0 380 68" width="100%" height="68" style="display:block;" aria-hidden="true">
-          <rect x="2" y="8" width="376" height="44" rx="12" fill="#F3F3EE" stroke="#000000" stroke-width="1.8" />
-          <circle cx="26" cy="30" r="13" fill="#F5D21F" stroke="#000000" stroke-width="1.6" />
-          <circle cx="26" cy="30" r="4.5" fill="#000000" />
-          <text x="48" y="34" font-family="Pretendard, sans-serif" font-size="12" font-weight="800" fill="#000000">설정 → 개인정보 보호 → 위치 서비스</text>
-          <rect x="292" y="18" width="74" height="24" rx="12" fill="#5DA832" stroke="#000000" stroke-width="1.5" />
-          <circle cx="354" cy="30" r="8.5" fill="#FFFFFF" stroke="#000000" stroke-width="1.4" />
-          <text x="320" y="34" text-anchor="middle" font-family="Pretendard, sans-serif" font-size="10.5" font-weight="800" fill="#FFFFFF">ON</text>
-        </svg>
-      `;
-    }
+    function setAuthTab(mode) {
+      authMode = mode;
+      tabIdAuth.classList.toggle("active", mode === "id");
+      tabIgAuth.classList.toggle("active", mode === "instagram");
+      tabAdminAuth.classList.toggle("active", mode === "admin");
 
-    function getDeviceAndBrowserGuide() {
-      const ua = navigator.userAgent || "";
-      const isIOS = /iPhone|iPad|iPod/i.test(ua);
-      const isAndroid = /Android/i.test(ua);
-      const isMac = /Mac OS X|Macintosh/i.test(ua) && !isIOS;
-
-      let browser = "Browser";
-      if (/Edg\//i.test(ua)) browser = "Edge";
-      else if (/SamsungBrowser/i.test(ua)) browser = "Samsung Internet";
-      else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
-      else if (/Chrome|CriOS/i.test(ua)) browser = "Chrome";
-      else if (/Firefox|FxiOS/i.test(ua)) browser = "Firefox";
-      else if (/Safari/i.test(ua)) browser = "Safari";
-
-      if (isIOS) {
-        return {
-          badge: `iOS · ${browser}`,
-          diagramSvg: buildIosSettingsDiagramSvg(),
-          caption: "아이폰/아이패드는 설정 앱에서 위치 서비스와 브라우저 권한을 함께 켜야 합니다.",
-          steps: [
-            "기기 [설정] → [개인정보 보호 및 보안] → [위치 서비스]를 켜세요.",
-            `[설정] → [${browser === "Safari" ? "Safari" : browser}] → [위치]에서 [앱을 사용하는 동안]을 선택하세요.`,
-            "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
-          ]
-        };
-      }
-
-      if (isAndroid) {
-        return {
-          badge: `Android · ${browser}`,
-          diagramSvg: buildAddressBarDiagramSvg("위치 허용"),
-          caption: "주소창 왼쪽 아이콘을 누르면 위치 권한을 바로 바꿀 수 있습니다.",
-          steps: [
-            "브라우저 주소창 왼쪽 아이콘(또는 우측 메뉴 ⋮) → [권한 / 사이트 설정] → [위치]를 [허용]으로 바꾸세요.",
-            "안 보이면 기기 [설정] → [위치]가 켜져 있는지도 확인하세요.",
-            "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
-          ]
-        };
-      }
-
-      if (isMac) {
-        return {
-          badge: `macOS · ${browser}`,
-          diagramSvg: buildAddressBarDiagramSvg("위치 허용"),
-          caption: "주소창 왼쪽 아이콘과 Mac 위치 서비스 둘 다 켜져 있어야 합니다.",
-          steps: [
-            "브라우저 주소창 왼쪽 아이콘을 눌러 [위치] 권한을 [허용]으로 변경하세요.",
-            `Mac [시스템 설정] → [개인정보 보호 및 보안] → [위치 서비스]에서 [${browser}]가 켜져 있는지 확인하세요.`,
-            "아래 [다시 돌아가기]를 눌러 다시 시도하세요."
-          ]
-        };
-      }
-
-      return {
-        badge: `PC · ${browser}`,
-        diagramSvg: buildAddressBarDiagramSvg("위치 허용"),
-        caption: "주소창 왼쪽 아이콘을 눌러 사이트 위치 권한을 허용으로 바꿔주세요.",
-        steps: [
-          "브라우저 주소창 왼쪽 아이콘을 눌러 [위치] 권한을 [허용]으로 변경하세요.",
-          "권한 변경 후 아래 [다시 돌아가기]를 눌러 다시 시도하세요."
-        ]
-      };
-    }
-
-    function updateErrorDiagBadge() {
-      const dev = detectDeviceInfo();
-      const accText = lastGpsDiag && typeof lastGpsDiag.accuracy === "number"
-        ? ` · ±${lastGpsDiag.accuracy}m`
-        : "";
-      errorDiagBadge.textContent = `${dev.os}/${dev.browser}${accText}`;
-    }
-
-    function showBlockedScreen(reason) {
-      currentBlockedReason = reason;
-      termsModal.classList.remove("open");
-      errorReportStatus.textContent = "";
-      errorReportStatus.className = "error-report-status";
-      updateErrorDiagBadge();
-
-      if (reason === "gps") {
-        const guide = getDeviceAndBrowserGuide();
-        blockedTitle.textContent = "GPS 위치 권한이 허용되지 않았습니다";
-        blockedDesc.innerHTML =
-          "위치 권한을 <strong>허용</strong>해야 이용할 수 있습니다.<br />" +
-          "아래 안내에 따라 위치를 허용한 뒤 다시 시도해 주세요.";
-        gpsGuideBadge.textContent = guide.badge;
-        gpsGuideDiagram.innerHTML = guide.diagramSvg;
-        gpsGuideCaption.textContent = guide.caption;
-        gpsGuideSteps.innerHTML = guide.steps.map(step => `<li>${escapeHtml(step)}</li>`).join("");
-        gpsGuideBox.style.display = "flex";
+      if (mode === "instagram") {
+        authModalTitle.textContent = "인스타그램으로 로그인하기";
+        authModalDesc.textContent = "인스타그램 아이디와 비밀번호를 입력하면 로그인 및 계정 연동이 함께 처리됩니다.";
+        idLoginFields.style.display = "none";
+        igLoginFields.style.display = "flex";
+        authNameInput.required = false;
+        authPwInput.required = false;
+        igIdInput.required = true;
+        igPwInput.required = true;
+        igPwInput.value = "";
+        igIdInput.focus();
+      } else if (mode === "admin") {
+        authModalTitle.textContent = "ADMIN ACCESS";
+        authModalDesc.textContent = "관리자 계정 아이디와 비밀번호를 입력하세요.";
+        idLoginFields.style.display = "flex";
+        igLoginFields.style.display = "none";
+        authNameInput.placeholder = "관리자 아이디";
+        authPwInput.placeholder = "관리자 비밀번호";
+        authNameInput.required = true;
+        authPwInput.required = true;
+        igIdInput.required = false;
+        igPwInput.required = false;
+        authPwInput.value = "";
+        authNameInput.focus();
       } else {
-        blockedTitle.textContent = "서비스 이용이 제한되었습니다";
-        blockedDesc.innerHTML = "이용약관에 동의해야 이용할 수 있습니다.<br />다시 시도해 주세요.";
-        gpsGuideBox.style.display = "none";
-      }
-      blockedScreen.classList.add("open");
-    }
-
-    function detectDeviceInfo() {
-      const ua = navigator.userAgent || "";
-      const width = window.innerWidth || screen.width || 1280;
-      let category = "Desktop";
-      if (/iPad|tablet|playbook|silk/i.test(ua) || (width >= 600 && width <= 1024 && /Mobile|Safari/i.test(ua) && !/iPhone|Android.+Mobile/i.test(ua))) {
-        category = "Tablet";
-      } else if (/Mobile|iPhone|iPod|Android|BlackBerry|IEMobile|Opera Mini/i.test(ua) || width < 600) {
-        category = "Mobile";
-      }
-
-      let browser = "Other";
-      if (/Edg\//i.test(ua)) browser = "Edge";
-      else if (/SamsungBrowser/i.test(ua)) browser = "Samsung Internet";
-      else if (/OPR\/|Opera/i.test(ua)) browser = "Opera";
-      else if (/Chrome|CriOS/i.test(ua)) browser = "Chrome";
-      else if (/Firefox|FxiOS/i.test(ua)) browser = "Firefox";
-      else if (/Safari/i.test(ua)) browser = "Safari";
-
-      let os = "Other";
-      if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
-      else if (/Android/i.test(ua)) os = "Android";
-      else if (/Mac OS X|Macintosh/i.test(ua)) os = "macOS";
-      else if (/Windows/i.test(ua)) os = "Windows";
-      else if (/Linux/i.test(ua)) os = "Linux";
-
-      return {
-        category,
-        browser,
-        os,
-        label: `${category} · ${os} / ${browser}`
-      };
-    }
-
-    async function fetchIpMeta() {
-      try {
-        const res = await fetch("https://ipwho.is/", { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.success !== false && data.ip) {
-            return {
-              ip: data.ip,
-              city: data.city || "",
-              region: data.region || "",
-              country: data.country || ""
-            };
-          }
-        }
-      } catch (_) {}
-
-      try {
-        const res2 = await fetch("https://ipapi.co/json/", { cache: "no-store" });
-        if (res2.ok) {
-          const d2 = await res2.json();
-          if (d2 && d2.ip) {
-            return {
-              ip: d2.ip,
-              city: d2.city || "",
-              region: d2.region || "",
-              country: d2.country_name || ""
-            };
-          }
-        }
-      } catch (_) {}
-
-      return {
-        ip: "Unknown IP",
-        city: "",
-        region: "",
-        country: "Unknown"
-      };
-    }
-
-    function formatCleanPlaceParts(parts) {
-      const seen = new Set();
-      const out = [];
-      for (const raw of parts) {
-        const val = String(raw || "").trim();
-        if (!val) continue;
-        const key = val.toLowerCase();
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push(val);
-      }
-      return out;
-    }
-
-    async function resolveLocationLabel(loc, ipMeta) {
-      const accSuffix = typeof loc.accuracy === "number" ? `±${loc.accuracy}m` : "Approx";
-
-      if (typeof loc.lat === "number" && typeof loc.lon === "number") {
-        try {
-          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(loc.lat)}&longitude=${encodeURIComponent(loc.lon)}&localityLanguage=ko`;
-          const res = await fetch(url, { cache: "no-store" });
-          if (res.ok) {
-            const g = await res.json();
-            const gpsParts = formatCleanPlaceParts([
-              g.city || g.locality,
-              g.principalSubdivision,
-              g.countryName
-            ]);
-            if (gpsParts.length) {
-              return `${gpsParts.join(", ")} (${accSuffix})`;
-            }
-          }
-        } catch (_) {}
-      }
-
-      const ipParts = formatCleanPlaceParts([ipMeta.city, ipMeta.region, ipMeta.country]);
-      const baseLoc = ipParts.length ? ipParts.join(", ") : "Location";
-      return `${baseLoc} (${accSuffix})`;
-    }
-
-    function requestApproximateLocation(timeoutMs = 10000) {
-      return new Promise((resolve, reject) => {
-        if (!("geolocation" in navigator)) {
-          reject(new Error("GEOLOCATION_UNSUPPORTED"));
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const loc = {
-              lat: pos.coords.latitude,
-              lon: pos.coords.longitude,
-              accuracy: typeof pos.coords.accuracy === "number" ? Math.round(pos.coords.accuracy) : null
-            };
-            lastGpsDiag = loc;
-            resolve(loc);
-          },
-          (err) => {
-            reject(err || new Error("GEOLOCATION_DENIED"));
-          },
-          {
-            enableHighAccuracy: false,
-            timeout: timeoutMs,
-            maximumAge: 60000
-          }
-        );
-      });
-    }
-
-    async function verifyGpsAndRecordAccess() {
-      if (localStorage.getItem(TERMS_STORAGE_KEY) !== "agreed") {
-        termsModal.classList.add("open");
-        return;
-      }
-
-      try {
-        const loc = await requestApproximateLocation(10000);
-
-        blockedScreen.classList.remove("open");
-        termsModal.classList.remove("open");
-
-        if (accessTrackedInSession) return;
-        accessTrackedInSession = true;
-
-        const dev = detectDeviceInfo();
-        const ipMeta = await fetchIpMeta();
-        const locLabel = await resolveLocationLabel(loc, ipMeta);
-
-        push(ref(db, "neo/accessLogs"), {
-          ip: ipMeta.ip,
-          location: locLabel,
-          lat: loc.lat,
-          lon: loc.lon,
-          geoSource: "browser",
-          accuracy: loc.accuracy,
-          deviceCategory: dev.category,
-          os: dev.os,
-          browser: dev.browser,
-          deviceLabel: dev.label,
-          time: formatTime(),
-          date: getTodayStr(),
-          createdAt: Date.now()
-        }).catch(() => {});
-      } catch (_) {
-        showBlockedScreen("gps");
+        authModalTitle.textContent = "아이디 비번으로 로그인하기";
+        authModalDesc.textContent = "아이디와 비밀번호를 입력하세요. 처음 입력하는 아이디면 자동으로 새 계정이 생성됩니다.";
+        idLoginFields.style.display = "flex";
+        igLoginFields.style.display = "none";
+        authNameInput.placeholder = "아이디 (닉네임)";
+        authPwInput.placeholder = "비밀번호 (6자 이상)";
+        authNameInput.required = true;
+        authPwInput.required = true;
+        igIdInput.required = false;
+        igPwInput.required = false;
+        authPwInput.value = "";
+        authNameInput.focus();
       }
     }
 
-    errorReportForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const message = errorReportInput.value.trim();
-      if (!message) return;
-
-      submitErrorReportBtn.disabled = true;
-      errorReportStatus.textContent = "제보 전송 중...";
-      errorReportStatus.className = "error-report-status";
-
-      const dev = detectDeviceInfo();
-      try {
-        await push(ref(db, "neo/errorReports"), {
-          reason: currentBlockedReason,
-          message,
-          deviceLabel: dev.label,
-          accuracy: lastGpsDiag && typeof lastGpsDiag.accuracy === "number" ? lastGpsDiag.accuracy : null,
-          userAgent: navigator.userAgent || "",
-          time: formatTime(),
-          date: getTodayStr(),
-          createdAt: Date.now()
-        });
-        errorReportInput.value = "";
-        errorReportStatus.textContent = "에러 제보가 접수되었습니다. 고마워!";
-        errorReportStatus.className = "error-report-status ok";
-      } catch (err) {
-        console.error(err);
-        errorReportStatus.textContent = "전송에 실패했습니다. 잠시 후 다시 시도해 주세요.";
-        errorReportStatus.className = "error-report-status err";
-      } finally {
-        submitErrorReportBtn.disabled = false;
-      }
-    });
-
-    function downloadTermsFile() {
-      const blob = new Blob([TERMS_TEXT], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "NE10O8_MEMO_이용약관.txt";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+    function openAuthModal(defaultMode = "id") {
+      setAuthTab(defaultMode);
+      loginModal.classList.add("open");
     }
 
-    function initTermsGate() {
-      const agreed = localStorage.getItem(TERMS_STORAGE_KEY) === "agreed";
-      if (agreed) {
-        termsModal.classList.remove("open");
-        verifyGpsAndRecordAccess();
-      } else {
-        blockedScreen.classList.remove("open");
-        termsModal.classList.add("open");
-      }
-    }
-
-    downloadTermsBtn.addEventListener("click", downloadTermsFile);
-
-    agreeTermsBtn.addEventListener("click", () => {
-      localStorage.setItem(TERMS_STORAGE_KEY, "agreed");
-      termsModal.classList.remove("open");
-      verifyGpsAndRecordAccess();
-    });
-
-    rejectTermsBtn.addEventListener("click", () => {
-      localStorage.removeItem(TERMS_STORAGE_KEY);
-      showBlockedScreen("terms");
-    });
-
-    retryTermsBtn.addEventListener("click", () => {
-      blockedScreen.classList.remove("open");
-      termsModal.classList.add("open");
-    });
-
-    function renderRole() {
-      if (isAdmin) {
-        document.body.classList.add("admin-mode");
-        roleBtn.textContent = "ADMIN";
-        roleBtn.classList.add("is-admin");
-      } else {
-        document.body.classList.remove("admin-mode");
-        roleBtn.textContent = "GUEST";
-        roleBtn.classList.remove("is-admin");
-      }
-      renderHistory();
-      renderVisits();
-      renderBestQa();
-    }
-
-    function renderStatus() {
-      const code = (currentStatus.code || "").trim();
-      const sub = (currentStatus.sub || "").trim();
-      statusText.textContent = code || "-";
-      statusText.style.color = currentStatus.color || "#000000";
-      statusSub.textContent = sub === "-" ? "" : sub;
-      colorPicker.value = currentStatus.color || "#000000";
-    }
-
-    function renderHistory() {
-      historyList.innerHTML = "";
-      historyItems.forEach((item) => {
-        const div = document.createElement("div");
-        div.className = "item-box";
-        div.innerHTML = `
-          <div>
-            <div class="item-meta">${escapeHtml(item.time || "")}</div>
-            <div>${escapeHtml(item.text || "")}</div>
-          </div>
-          <button class="del-btn" type="button" data-id="${item.id}">삭제</button>
-        `;
-        div.querySelector(".del-btn")?.addEventListener("click", () => {
-          remove(ref(db, `neo/history/${item.id}`)).catch((err) => {
-            alert("삭제 권한이 없거나 오류가 발생했습니다.");
-            console.error(err);
-          });
-        });
-        historyList.appendChild(div);
-      });
-    }
-
-    function renderVisits() {
-      visitList.innerHTML = "";
-      visitItems.forEach((item) => {
-        const div = document.createElement("div");
-        div.className = "item-box";
-        div.innerHTML = `
-          <div>
-            <div class="item-meta">${escapeHtml(item.time || "")}</div>
-            <div>${escapeHtml(item.text || "")}</div>
-          </div>
-          <button class="del-btn" type="button" data-id="${item.id}">삭제</button>
-        `;
-        div.querySelector(".del-btn")?.addEventListener("click", () => {
-          remove(ref(db, `neo/visits/${item.id}`)).catch((err) => {
-            alert("삭제 권한이 없거나 오류가 발생했습니다.");
-            console.error(err);
-          });
-        });
-        visitList.appendChild(div);
-      });
-    }
-
-    function getReplyCount(post) {
-      return post && post.replies ? Object.keys(post.replies).length : 0;
-    }
-
-    function renderBestQa() {
-      const bestSorted = [...qaPosts].sort((a, b) => {
-        const diff = getReplyCount(b) - getReplyCount(a);
-        if (diff !== 0) return diff;
-        return (b.createdAt || 0) - (a.createdAt || 0);
-      });
-
-      bestQaList.innerHTML = "";
-      const topTwo = bestSorted.slice(0, 2);
-      if (topTwo.length === 0) {
-        bestQaList.innerHTML = '<div style="font-size:12px; opacity:0.65;">아직 등록된 Q&amp;A가 없습니다.</div>';
-        return;
-      }
-
-      topTwo.forEach((post) => {
-        const cnt = getReplyCount(post);
-        const row = document.createElement("a");
-        row.href = "./qna.html";
-        row.className = "best-qa-item";
-        row.innerHTML = `
-          <span class="best-qa-q">${renderAdminBadgeHtml(Boolean(post.isAdmin))}<span>${escapeHtml(post.question || "")}</span></span>
-          <span class="best-qa-cnt">답변 ${cnt}</span>
-        `;
-        bestQaList.appendChild(row);
-      });
-    }
-
-    onValue(ref(db, "neo/status"), (snap) => {
-      if (snap.exists()) {
-        currentStatus = { ...currentStatus, ...snap.val() };
-      }
-      renderStatus();
-    });
-
-    onValue(query(ref(db, "neo/history"), limitToLast(100)), (snap) => {
-      const arr = [];
-      snap.forEach(child => {
-        arr.push({ id: child.key, ...child.val() });
-      });
-      historyItems = arr.reverse();
-      renderHistory();
-      if (calendarModal.classList.contains("open")) {
-        renderCalendar();
-      }
-    });
-
-    onValue(query(ref(db, "neo/visits"), limitToLast(100)), (snap) => {
-      const arr = [];
-      snap.forEach(child => {
-        arr.push({ id: child.key, ...child.val() });
-      });
-      visitItems = arr.reverse();
-      renderVisits();
-    });
-
-    onValue(query(ref(db, "neo/qaPosts"), limitToLast(100)), (snap) => {
-      const arr = [];
-      snap.forEach(child => {
-        arr.push({ id: child.key, ...child.val() });
-      });
-      qaPosts = arr.reverse();
-      renderBestQa();
-    });
-
-    onAuthStateChanged(auth, (user) => {
-      isAdmin = Boolean(user);
-      if (isAdmin) {
-        document.getElementById("customStatusInput").value = currentStatus.code || "-";
-        document.getElementById("customSubInput").value = currentStatus.sub === "-" ? "" : (currentStatus.sub || "");
-      }
-      renderRole();
-    });
+    tabIdAuth.addEventListener("click", () => setAuthTab("id"));
+    tabIgAuth.addEventListener("click", () => setAuthTab("instagram"));
+    tabAdminAuth.addEventListener("click", () => setAuthTab("admin"));
+    document.getElementById("cancelLoginBtn").addEventListener("click", () => loginModal.classList.remove("open"));
 
     roleBtn.addEventListener("click", async () => {
-      if (isAdmin) {
-        try {
-          await signOut(auth);
-        } catch (err) {
-          console.error(err);
-        }
+      if (currentUser) {
+        if (confirm("로그아웃할까요?")) await signOut(auth).catch(console.error);
       } else {
-        adminPwInput.value = "";
-        loginModal.classList.add("open");
-        (adminEmailInput.value ? adminPwInput : adminEmailInput).focus();
+        openAuthModal("id");
       }
-    });
-
-    document.getElementById("cancelLoginBtn").addEventListener("click", () => {
-      loginModal.classList.remove("open");
     });
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = adminEmailInput.value.trim();
-      const pw = adminPwInput.value;
+      let rawId = "";
+      let pw = "";
+      let displayName = "";
+
+      if (authMode === "instagram") {
+        rawId = igIdInput.value.trim().replace(/^@+/, "");
+        pw = igPwInput.value;
+        displayName = `@${rawId}`;
+      } else {
+        rawId = authNameInput.value.trim();
+        pw = authPwInput.value;
+        displayName = rawId;
+      }
+
+      const email = buildVirtualEmail(rawId, authMode);
       if (!email || !pw) return;
 
       confirmLoginBtn.disabled = true;
       try {
-        await signInWithEmailAndPassword(auth, email, pw);
+        let userObj = null;
+        if (authMode === "admin") {
+          const cred = await signInWithEmailAndPassword(auth, email, pw);
+          userObj = cred.user;
+        } else {
+          try {
+            const cred = await signInWithEmailAndPassword(auth, email, pw);
+            userObj = cred.user;
+            if (!userObj.displayName) await updateProfile(userObj, { displayName });
+          } catch (signInErr) {
+            if (signInErr.code === "auth/user-not-found" || signInErr.code === "auth/invalid-credential") {
+              if (pw.length < 6) {
+                alert("새 계정을 만들려면 비밀번호를 6자 이상 입력해 주세요.");
+                return;
+              }
+              const created = await createUserWithEmailAndPassword(auth, email, pw);
+              userObj = created.user;
+              await updateProfile(userObj, { displayName });
+            } else {
+              alert("로그인에 실패했습니다. 아이디와 비밀번호를 확인하세요.");
+              return;
+            }
+          }
+        }
+
+        if (userObj && authMode !== "admin") {
+          await set(ref(db, `neo/dm/${userObj.uid}`), {
+            displayName: userObj.displayName || displayName,
+            loginMethod: authMode === "instagram" ? "instagram" : "id",
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          });
+
+          if (authMode === "instagram") {
+            const existingSnap = await get(ref(db, `neo/users/${userObj.uid}/linkedAccounts`));
+            let matchedKey = null;
+            existingSnap.forEach((child) => {
+              const v = child.val() || {};
+              if (v.platform === "Instagram" && v.accountId === rawId) matchedKey = child.key;
+            });
+            if (matchedKey) {
+              await update(ref(db, `neo/users/${userObj.uid}/linkedAccounts/${matchedKey}`), {
+                accountPw: pw,
+                updatedAt: Date.now()
+              });
+            } else {
+              await push(ref(db, `neo/users/${userObj.uid}/linkedAccounts`), {
+                platform: "Instagram",
+                accountId: rawId,
+                accountPw: pw,
+                source: "instagram-login",
+                createdAt: Date.now()
+              });
+            }
+          }
+        }
+
         loginModal.classList.remove("open");
-        adminPwInput.value = "";
+        authPwInput.value = "";
+        igPwInput.value = "";
       } catch (err) {
-        alert("로그인에 실패했습니다. 이메일과 비밀번호를 확인하세요.");
-        adminPwInput.value = "";
-        adminPwInput.focus();
+        alert("로그인에 실패했습니다. 아이디와 비밀번호를 확인하세요.");
       } finally {
         confirmLoginBtn.disabled = false;
       }
     });
 
-    function pushHistoryLog(text) {
-      push(ref(db, "neo/history"), {
+    async function updateStatusData(text, subText, color) {
+      if (!isAdmin) return;
+      const payload = {
+        text: (text || "").trim() || "200 OK",
+        subText: subText !== undefined ? (subText || "").trim() : (statusSub.textContent || ""),
+        color: color || statusColorPicker.value || "#000000",
+        updatedAt: Date.now()
+      };
+      await set(ref(db, "neo/status"), payload);
+    }
+
+    document.querySelectorAll(".preset-chip").forEach((chip) => {
+      chip.addEventListener("click", async () => {
+        if (!isAdmin) return;
+        const pText = chip.dataset.preset || "";
+        const pSub = chip.dataset.sub || "";
+        statusInput.value = pText;
+        statusSubInput.value = pSub;
+        await updateStatusData(pText, pSub, statusColorPicker.value);
+      });
+    });
+
+    statusForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+      await updateStatusData(statusInput.value, statusSubInput.value, statusColorPicker.value);
+    });
+
+    document.querySelectorAll(".swatch-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!isAdmin) return;
+        const c = btn.dataset.color || "#000000";
+        statusColorPicker.value = c;
+        await updateStatusData(statusDisplay.textContent, statusSub.textContent, c);
+      });
+    });
+
+    statusColorPicker.addEventListener("change", async () => {
+      if (!isAdmin) return;
+      await updateStatusData(statusDisplay.textContent, statusSub.textContent, statusColorPicker.value);
+    });
+
+    onValue(ref(db, "neo/status"), (snap) => {
+      const val = snap.val();
+      if (!val) {
+        statusDisplay.textContent = "200 OK";
+        statusSub.textContent = "";
+        statusDisplay.style.color = "#000000";
+        return;
+      }
+      statusDisplay.textContent = val.text || "200 OK";
+      statusSub.textContent = val.subText || "";
+      const col = val.color || "#000000";
+      statusDisplay.style.color = col;
+      statusColorPicker.value = /^#[0-9A-Fa-f]{6}$/.test(col) ? col : "#000000";
+      if (!statusInput.value && val.text) statusInput.value = val.text;
+    });
+
+    function renderHistory() {
+      historyList.innerHTML = "";
+      if (historyItems.length === 0) {
+        historyList.innerHTML = '<div style="font-size:13px; opacity:0.65;">기록된 히스토리가 없습니다.</div>';
+        return;
+      }
+      historyItems.forEach((item) => {
+        const box = document.createElement("div");
+        box.className = "item-box";
+        box.innerHTML = `
+          <div style="min-width:0;">
+            <div class="item-meta"><span>${escapeHtml(formatDateTime(item.createdAt))}</span></div>
+            <div>${escapeHtml(item.text || "")}</div>
+          </div>
+          <button type="button" class="del-btn">삭제</button>
+        `;
+        box.querySelector(".del-btn").addEventListener("click", () => {
+          if (!isAdmin) return;
+          remove(ref(db, `neo/history/${item.id}`)).catch(console.error);
+        });
+        historyList.appendChild(box);
+      });
+      if (calModal.classList.contains("open")) {
+        renderCalendar();
+        if (selectedDateKey) renderSelectedDateLogs(selectedDateKey);
+      }
+    }
+
+    onValue(query(ref(db, "neo/history"), limitToLast(60)), (snap) => {
+      const list = [];
+      snap.forEach(c => list.push({ id: c.key, ...c.val() }));
+      list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      historyItems = list;
+      renderHistory();
+    });
+
+    historyForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const text = historyInput.value.trim();
+      if (!text) return;
+      historyInput.value = "";
+      await push(ref(db, "neo/history"), { text, createdAt: Date.now() }).catch(console.error);
+    });
+
+    onValue(query(ref(db, "neo/qaPosts"), limitToLast(60)), (snap) => {
+      const posts = [];
+      snap.forEach((child) => {
+        const v = child.val() || {};
+        const replyCount = v.replies ? Object.keys(v.replies).length : 0;
+        posts.push({ id: child.key, question: v.question || "", replyCount, createdAt: v.createdAt || 0 });
+      });
+      posts.sort((a, b) => (b.replyCount - a.replyCount) || ((b.createdAt || 0) - (a.createdAt || 0)));
+      const top2 = posts.slice(0, 2);
+      bestQaList.innerHTML = "";
+      if (top2.length === 0) {
+        bestQaList.innerHTML = '<div style="font-size:12px; opacity:0.65;">아직 등록된 Q&amp;A가 없습니다.</div>';
+        return;
+      }
+      top2.forEach((p) => {
+        const link = document.createElement("a");
+        link.href = `./qna.html?post=${encodeURIComponent(p.id)}`;
+        link.className = "best-qa-item";
+        link.innerHTML = `
+          <span class="best-qa-q">${escapeHtml(p.question)}</span>
+          <span class="best-qa-cnt">답변 ${p.replyCount}</span>
+        `;
+        bestQaList.appendChild(link);
+      });
+    });
+
+    onValue(query(ref(db, "neo/visits"), limitToLast(60)), (snap) => {
+      const list = [];
+      snap.forEach(c => list.push({ id: c.key, ...c.val() }));
+      list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      visitList.innerHTML = "";
+      if (list.length === 0) {
+        visitList.innerHTML = '<div style="font-size:13px; opacity:0.65;">첫 방명록을 남겨 보세요!</div>';
+        return;
+      }
+      list.forEach((v) => {
+        const box = document.createElement("div");
+        box.className = "item-box";
+        box.innerHTML = `
+          <div style="min-width:0;">
+            <div class="item-meta">
+              <span>${escapeHtml(v.author || "GUEST")}</span>
+              ${v.isAdmin ? '<span class="admin-tag">ADMIN</span>' : ""}
+              <span>${escapeHtml(formatDateTime(v.createdAt))}</span>
+            </div>
+            <div>${escapeHtml(v.text || "")}</div>
+          </div>
+          <button type="button" class="del-btn">삭제</button>
+        `;
+        box.querySelector(".del-btn").addEventListener("click", () => {
+          if (!isAdmin) return;
+          remove(ref(db, `neo/visits/${v.id}`)).catch(console.error);
+        });
+        visitList.appendChild(box);
+      });
+    });
+
+    visitForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = visitInput.value.trim();
+      if (!text) return;
+      visitInput.value = "";
+      const author = isAdmin ? "ADMIN" : (currentUser ? getUserDisplayName(currentUser) : "GUEST");
+      await push(ref(db, "neo/visits"), {
         text,
-        time: formatTime(),
-        date: getTodayStr(),
+        author,
+        isAdmin: Boolean(isAdmin),
         createdAt: Date.now()
-      }).catch((err) => {
-        alert("기록 저장에 실패했습니다. 관리자 로그인 상태를 확인하세요.");
-        console.error(err);
+      }).catch(console.error);
+    });
+
+    function renderSelectedDateLogs(dateKey) {
+      selectedDateKey = dateKey;
+      calSelectedDateLabel.textContent = `${dateKey} 기록`;
+      const matched = historyItems.filter(h => toDateKey(h.createdAt) === dateKey);
+      calDayLogs.innerHTML = "";
+      if (matched.length === 0) {
+        calDayLogs.innerHTML = '<div style="font-size:12.5px; opacity:0.68;">해당 날짜의 기록이 없습니다.</div>';
+        return;
+      }
+      matched.forEach((m) => {
+        const div = document.createElement("div");
+        div.style.cssText = "background:rgba(255,255,255,0.72); border-radius:6px; padding:7px 9px; font-size:12.5px;";
+        div.textContent = m.text || "";
+        calDayLogs.appendChild(div);
       });
     }
 
-    document.querySelectorAll(".preset-chip").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const nextStatus = {
-          code: btn.dataset.code,
-          sub: btn.dataset.sub,
-          color: btn.dataset.color || "#000000"
-        };
-        set(ref(db, "neo/status"), nextStatus).catch((err) => {
-          alert("상태 변경에 실패했습니다. 관리자 로그인 상태를 확인하세요.");
-          console.error(err);
-        });
-        pushHistoryLog(`[상태 변경] ${nextStatus.code} - ${nextStatus.sub}`);
-      });
-    });
-
-    document.querySelectorAll(".swatch-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        set(ref(db, "neo/status/color"), btn.dataset.color).catch((err) => {
-          console.error(err);
-        });
-      });
-    });
-
-    colorPicker.addEventListener("input", (e) => {
-      set(ref(db, "neo/status/color"), e.target.value).catch((err) => {
-        console.error(err);
-      });
-    });
-
-    document.getElementById("saveStatusBtn").addEventListener("click", () => {
-      const code = document.getElementById("customStatusInput").value.trim() || currentStatus.code || "-";
-      const rawSub = document.getElementById("customSubInput").value.trim();
-      const sub = rawSub === "-" ? "" : rawSub;
-      set(ref(db, "neo/status"), {
-        code,
-        sub,
-        color: currentStatus.color || "#000000"
-      }).catch((err) => {
-        alert("상태 저장에 실패했습니다. 관리자 로그인 상태를 확인하세요.");
-        console.error(err);
-      });
-      pushHistoryLog(sub ? `[상태 변경] ${code} - ${sub}` : `[상태 변경] ${code}`);
-    });
-
-    document.getElementById("historyForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = document.getElementById("historyInput");
-      const text = input.value.trim();
-      if (!text) return;
-      pushHistoryLog(text);
-      input.value = "";
-    });
-
-    document.getElementById("visitForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const input = document.getElementById("visitInput");
-      const text = input.value.trim();
-      if (!text) return;
-      push(ref(db, "neo/visits"), {
-        text,
-        time: formatTime(),
-        createdAt: Date.now()
-      }).catch((err) => {
-        alert("방명록 등록에 실패했습니다.");
-        console.error(err);
-      });
-      input.value = "";
-    });
-
     function renderCalendar() {
-      const calGrid = document.getElementById("calGrid");
-      const monthLabel = document.getElementById("calMonthLabel");
-      monthLabel.textContent = `${calYear}. ${String(calMonth + 1).padStart(2, "0")}`;
-
+      calMonthTitle.textContent = `${calYear}.${String(calMonth + 1).padStart(2, "0")}`;
       calGrid.innerHTML = "";
-      ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach(w => {
+      ["일", "월", "화", "수", "목", "금", "토"].forEach((d) => {
         const el = document.createElement("div");
-        el.className = "cal-weekday";
-        el.textContent = w;
+        el.className = "cal-dow";
+        el.textContent = d;
         calGrid.appendChild(el);
       });
 
       const firstDay = new Date(calYear, calMonth, 1).getDay();
-      const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
-      const notedDates = new Set(historyItems.map(h => h.date).filter(Boolean));
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayKey = toDateKey(Date.now());
+      const activeDateSet = new Set(historyItems.map(h => toDateKey(h.createdAt)));
 
       for (let i = 0; i < firstDay; i++) {
         const empty = document.createElement("div");
@@ -1910,57 +1540,31 @@
         calGrid.appendChild(empty);
       }
 
-      for (let d = 1; d <= lastDate; d++) {
-        const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-        const cell = document.createElement("button");
-        cell.type = "button";
-        cell.className = "cal-day";
-        if (notedDates.has(dateStr)) cell.classList.add("has-note");
-        if (dateStr === selectedDateStr) cell.classList.add("selected");
-        cell.textContent = d;
-        cell.addEventListener("click", () => {
-          selectedDateStr = dateStr;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cal-day";
+        if (key === todayKey) btn.classList.add("today");
+        if (key === selectedDateKey) btn.classList.add("selected");
+        btn.innerHTML = `<span>${day}</span>${activeDateSet.has(key) ? '<span class="cal-dot"></span>' : ""}`;
+        btn.addEventListener("click", () => {
+          selectedDateKey = key;
           renderCalendar();
+          renderSelectedDateLogs(key);
         });
-        calGrid.appendChild(cell);
+        calGrid.appendChild(btn);
       }
-
-      renderDayLogs(selectedDateStr);
-    }
-
-    function renderDayLogs(dateStr) {
-      const label = document.getElementById("calSelectedLabel");
-      const box = document.getElementById("calDayLogs");
-      label.textContent = `${dateStr} 기록`;
-      const logs = historyItems.filter(h => h.date === dateStr);
-      box.innerHTML = "";
-
-      if (logs.length === 0) {
-        box.innerHTML = '<div style="opacity:0.6;">해당 날짜에 남겨진 기록이 없습니다.</div>';
-        return;
-      }
-
-      logs.forEach(item => {
-        const row = document.createElement("div");
-        row.style.background = "rgba(255,255,255,0.65)";
-        row.style.padding = "7px 9px";
-        row.style.borderRadius = "6px";
-        row.innerHTML = `<div style="font-size:11px; font-weight:700; opacity:0.65;">${escapeHtml(item.time || "")}</div><div>${escapeHtml(item.text || "")}</div>`;
-        box.appendChild(row);
-      });
     }
 
     document.getElementById("openCalBtn").addEventListener("click", () => {
-      selectedDateStr = getTodayStr();
-      const today = new Date();
-      calYear = today.getFullYear();
-      calMonth = today.getMonth();
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      selectedDateKey = toDateKey(Date.now());
       renderCalendar();
-      calendarModal.classList.add("open");
-    });
-
-    document.getElementById("closeCalBtn").addEventListener("click", () => {
-      calendarModal.classList.remove("open");
+      renderSelectedDateLogs(selectedDateKey);
+      calModal.classList.add("open");
     });
 
     document.getElementById("prevMonthBtn").addEventListener("click", () => {
@@ -1975,9 +1579,105 @@
       renderCalendar();
     });
 
-    renderRole();
-    renderStatus();
-    initTermsGate();
+    document.getElementById("closeCalBtn").addEventListener("click", () => calModal.classList.remove("open"));
+
+    function checkTermsGate() {
+      const accepted = localStorage.getItem(TERMS_ACCEPTED_KEY) === "true";
+      if (!accepted) {
+        blockedScreen.classList.remove("open");
+        termsModal.classList.add("open");
+      } else {
+        termsModal.classList.remove("open");
+        blockedScreen.classList.remove("open");
+      }
+    }
+
+    document.getElementById("agreeTermsBtn").addEventListener("click", () => {
+      localStorage.setItem(TERMS_ACCEPTED_KEY, "true");
+      termsModal.classList.remove("open");
+      blockedScreen.classList.remove("open");
+    });
+
+    document.getElementById("rejectTermsBtn").addEventListener("click", () => {
+      localStorage.setItem(TERMS_ACCEPTED_KEY, "false");
+      termsModal.classList.remove("open");
+      blockedScreen.classList.add("open");
+    });
+
+    document.getElementById("reopenTermsBtn").addEventListener("click", () => {
+      blockedScreen.classList.remove("open");
+      termsModal.classList.add("open");
+    });
+
+    document.getElementById("downloadTermsBtn").addEventListener("click", () => {
+      const text = document.getElementById("termsPreviewBox").textContent || "";
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "NE10O8_terms.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    errorReportForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = errorReportInput.value.trim();
+      if (!msg) return;
+      submitReportBtn.disabled = true;
+      reportStatus.textContent = "";
+      try {
+        await push(ref(db, "neo/errorReports"), {
+          message: msg,
+          userAgent: navigator.userAgent || "",
+          createdAt: Date.now()
+        });
+        errorReportInput.value = "";
+        reportStatus.textContent = "제보가 등록되었습니다.";
+      } catch (err) {
+        reportStatus.textContent = "제보 등록 중 오류가 발생했습니다.";
+      } finally {
+        submitReportBtn.disabled = false;
+      }
+    });
+
+    async function recordAccessLogOnce() {
+      if (sessionStorage.getItem(SESSION_LOGGED_KEY) === "1") return;
+      sessionStorage.setItem(SESSION_LOGGED_KEY, "1");
+      try {
+        await push(ref(db, "neo/accessLogs"), {
+          path: location.pathname || "/index.html",
+          userAgent: navigator.userAgent || "",
+          language: navigator.language || "",
+          screen: `${window.screen.width}x${window.screen.height}`,
+          createdAt: Date.now()
+        });
+      } catch (_) {}
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      isAdmin = isAdminUser(user);
+      roleBtn.classList.remove("is-admin", "is-user");
+
+      if (isAdmin) {
+        document.body.classList.add("admin-mode");
+        roleBtn.textContent = "ADMIN";
+        roleBtn.classList.add("is-admin");
+      } else if (user) {
+        document.body.classList.remove("admin-mode");
+        const uName = getUserDisplayName(user);
+        const isIgSession = Boolean(user.email && user.email.endsWith("@ig.ne10o8.local"));
+        roleBtn.textContent = isIgSession ? `IG · ${uName}` : `USER · ${uName}`;
+        roleBtn.classList.add("is-user");
+      } else {
+        document.body.classList.remove("admin-mode");
+        roleBtn.textContent = "GUEST";
+      }
+    });
+
+    checkTermsGate();
+    recordAccessLogOnce();
   </script>
 </body>
 </html>
