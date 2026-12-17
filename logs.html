@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
       --bg-header: #DEDEDE;
@@ -167,7 +168,7 @@
     main {
       flex: 1;
       padding: clamp(14px, 3vw, 36px);
-      max-width: 1240px;
+      max-width: 1280px;
       width: 100%;
       margin: 0 auto;
       display: flex;
@@ -179,7 +180,7 @@
       background: var(--card-qa);
       border: 2px solid #000;
       border-radius: 14px;
-      padding: 28px 20px;
+      padding: 32px 20px;
       text-align: center;
       display: flex;
       flex-direction: column;
@@ -201,12 +202,26 @@
       display: flex;
     }
 
+    .top-grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: clamp(14px, 2.5vw, 24px);
+    }
+
     .card {
       border-radius: 14px;
-      padding: clamp(18px, 2.5vw, 28px);
+      padding: clamp(18px, 2.5vw, 26px);
       display: flex;
       flex-direction: column;
       gap: 12px;
+    }
+
+    .map-card {
+      background-color: var(--card-main);
+    }
+
+    .insta-card {
+      background-color: var(--card-qa);
     }
 
     .access-card {
@@ -220,7 +235,7 @@
     .section-title {
       font-family: 'Orbitron', sans-serif;
       font-weight: 700;
-      font-size: clamp(17px, 1.9vw, 21px);
+      font-size: clamp(16px, 1.8vw, 20px);
       letter-spacing: 0.04em;
       padding-bottom: 10px;
       border-bottom: 2px solid var(--ink);
@@ -231,11 +246,38 @@
       flex-wrap: wrap;
     }
 
+    #accessMap {
+      width: 100%;
+      height: 310px;
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      background: #E5E3DC;
+      z-index: 1;
+    }
+
+    .insta-form-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .insta-vault-box {
+      background: #FFFFFF;
+      border: 1.5px solid #000;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .log-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      max-height: 420px;
+      max-height: 380px;
       overflow-y: auto;
       padding-right: 2px;
     }
@@ -251,6 +293,11 @@
       gap: 10px;
       font-size: 13.5px;
       line-height: 1.45;
+      cursor: pointer;
+    }
+
+    .log-row:hover {
+      background: #FAF9F2;
     }
 
     .log-meta {
@@ -286,14 +333,30 @@
       flex-shrink: 0;
     }
 
-    input[type="email"], input[type="password"] {
-      flex: 1;
+    .mini-btn {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1.2px solid #000;
+      background: #FFFFFF;
+      color: #000;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: #000;
+      color: #FFFFFF;
+    }
+
+    input[type="text"], input[type="email"], input[type="password"] {
+      width: 100%;
       min-width: 0;
       background: rgba(255, 255, 255, 0.92);
       border: 1.5px solid #000;
       border-radius: 8px;
       padding: 9px 11px;
-      font-size: 14.5px;
+      font-size: 14px;
       font-family: inherit;
       color: #000;
       outline: none;
@@ -305,7 +368,7 @@
       border: none;
       border-radius: 8px;
       padding: 9px 16px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -366,6 +429,12 @@
       cursor: pointer;
     }
 
+    @media (max-width: 860px) {
+      .top-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @media (max-width: 520px) {
       .logo-wrap {
         height: 36px;
@@ -399,12 +468,46 @@
 
   <main>
     <section class="locked-banner">
-      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">ADMIN ONLY · LOGS</div>
-      <p style="font-size:13.5px; opacity:0.78;">접속 로그 및 에러 제보 열람은 관리자 로그인 후 이용할 수 있습니다.</p>
+      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">ADMIN ONLY · LOGS &amp; VAULT</div>
+      <p style="font-size:13.5px; opacity:0.78;">지도 로그, 에러 제보, 어드민 인스타 정보는 관리자 로그인 후에만 열람할 수 있습니다.</p>
       <button type="button" id="openLoginFromBannerBtn" class="action-btn">관리자 로그인</button>
     </section>
 
     <div class="admin-logs-wrap">
+      <div class="top-grid">
+        <section class="card map-card">
+          <div class="section-title">
+            <span>ACCESS MAP</span>
+            <span id="mapMarkerCount" style="font-family:'Orbitron', sans-serif; font-size:11.5px;">0 PINS</span>
+          </div>
+          <div id="accessMap"></div>
+          <div id="mapSelectedInfo" style="font-size:12px; font-weight:700; opacity:0.78;">좌표가 있는 접속 로그를 클릭하면 지도가 이동합니다.</div>
+        </section>
+
+        <section class="card insta-card">
+          <div class="section-title">
+            <span>ADMIN · INSTAGRAM</span>
+          </div>
+          <form id="instaVaultForm" class="insta-form-box">
+            <input type="text" id="vaultHandleInput" placeholder="인스타 아이디" required />
+            <input type="text" id="vaultPwInput" placeholder="인스타 비밀번호" required />
+            <div style="display:flex; justify-content:flex-end; gap:6px;">
+              <button type="submit" id="saveVaultBtn" class="action-btn">저장</button>
+            </div>
+          </form>
+          <div id="instaVaultStatus" style="font-size:12px; font-weight:700; min-height:16px;"></div>
+
+          <div class="insta-vault-box">
+            <div style="font-family:'Orbitron', sans-serif; font-size:11px; font-weight:800;">STORED CREDENTIAL</div>
+            <div id="vaultDisplayText">불러오는 중...</div>
+            <div style="display:flex; gap:6px; margin-top:4px; flex-wrap:wrap;">
+              <button type="button" id="copyHandleBtn" class="mini-btn">아이디 복사</button>
+              <button type="button" id="copyPwBtn" class="mini-btn">비번 복사</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
       <section class="card access-card">
         <div class="section-title">
           <span>ACCESS LOGS</span>
@@ -436,10 +539,11 @@
     </form>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
-      getDatabase, ref, remove, onValue, query, limitToLast
+      getDatabase, ref, set, remove, onValue, query, limitToLast
     } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
     import {
       getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -462,8 +566,14 @@
     let isAdmin = false;
     let accessLogs = [];
     let errorReports = [];
+    let instaData = { handle: "", password: "", updatedTime: "" };
+
     let unsubAccess = null;
     let unsubErrors = null;
+    let unsubInsta = null;
+
+    let mapInstance = null;
+    let markerLayer = null;
 
     const roleBtn = document.getElementById("roleBtn");
     const openLoginFromBannerBtn = document.getElementById("openLoginFromBannerBtn");
@@ -471,6 +581,14 @@
     const errorReportList = document.getElementById("errorReportList");
     const accessCountLabel = document.getElementById("accessCountLabel");
     const errorCountLabel = document.getElementById("errorCountLabel");
+    const mapMarkerCount = document.getElementById("mapMarkerCount");
+    const mapSelectedInfo = document.getElementById("mapSelectedInfo");
+
+    const instaVaultForm = document.getElementById("instaVaultForm");
+    const vaultHandleInput = document.getElementById("vaultHandleInput");
+    const vaultPwInput = document.getElementById("vaultPwInput");
+    const vaultDisplayText = document.getElementById("vaultDisplayText");
+    const instaVaultStatus = document.getElementById("instaVaultStatus");
 
     const loginModal = document.getElementById("loginModal");
     const loginForm = document.getElementById("loginForm");
@@ -478,10 +596,99 @@
     const adminPwInput = document.getElementById("adminPwInput");
     const confirmLoginBtn = document.getElementById("confirmLoginBtn");
 
+    function formatTime() {
+      const now = new Date();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const h = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      return `${m}.${d} ${h}:${min}`;
+    }
+
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[m]));
+    }
+
+    function ensureMap() {
+      if (!window.L) return;
+      if (!mapInstance) {
+        mapInstance = L.map("accessMap").setView([35.8714, 128.6014], 7);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        }).addTo(mapInstance);
+        markerLayer = L.layerGroup().addTo(mapInstance);
+      }
+      setTimeout(() => {
+        mapInstance && mapInstance.invalidateSize();
+      }, 60);
+    }
+
+    function renderMapMarkers() {
+      if (!isAdmin) return;
+      ensureMap();
+      if (!mapInstance || !markerLayer) return;
+
+      markerLayer.clearLayers();
+      const validLogs = accessLogs.filter(
+        (item) => typeof item.lat === "number" && typeof item.lon === "number" && !Number.isNaN(item.lat) && !Number.isNaN(item.lon)
+      );
+
+      mapMarkerCount.textContent = `${validLogs.length} PINS`;
+      const bounds = [];
+
+      validLogs.forEach((item) => {
+        const marker = L.circleMarker([item.lat, item.lon], {
+          radius: 7,
+          color: "#000000",
+          weight: 2,
+          fillColor: "#F5D21F",
+          fillOpacity: 0.92
+        }).addTo(markerLayer);
+
+        marker.bindPopup(`
+          <div style="font-size:12px; line-height:1.45;">
+            <strong>${escapeHtml(item.location || "위치")}</strong><br/>
+            <span>${escapeHtml(item.time || "")} · ${escapeHtml(item.deviceLabel || "")}</span>
+          </div>
+        `);
+
+        marker.on("click", () => {
+          mapSelectedInfo.textContent = `${item.location || "위치"} (${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}) · ${item.time || ""}`;
+        });
+
+        bounds.push([item.lat, item.lon]);
+      });
+
+      if (bounds.length > 0) {
+        mapInstance.fitBounds(bounds, { padding: [24, 24], maxZoom: 13 });
+      }
+    }
+
+    function focusLogOnMap(item) {
+      if (typeof item.lat !== "number" || typeof item.lon !== "number") {
+        mapSelectedInfo.textContent = `${item.location || "해당 로그"}에는 좌표(lat/lon)가 없습니다.`;
+        return;
+      }
+      ensureMap();
+      if (mapInstance) {
+        mapInstance.setView([item.lat, item.lon], 13);
+        mapSelectedInfo.textContent = `${item.location || "위치"} (${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}) · ${item.time || ""}`;
+      }
+    }
+
+    function renderInstaVault() {
+      if (!instaData || (!instaData.handle && !instaData.password)) {
+        vaultDisplayText.textContent = "저장된 인스타 계정이 없습니다.";
+        return;
+      }
+      vaultDisplayText.innerHTML = `
+        <div><strong>ID:</strong> ${escapeHtml(instaData.handle || "-")}</div>
+        <div><strong>PW:</strong> ${escapeHtml(instaData.password || "-")}</div>
+        <div style="font-size:11px; opacity:0.65;">수정 시각: ${escapeHtml(instaData.updatedTime || "-")}</div>
+      `;
     }
 
     function renderAccessLogs() {
@@ -512,6 +719,11 @@
           </div>
           <button type="button" class="del-btn" data-id="${item.id}">삭제</button>
         `;
+
+        row.addEventListener("click", (e) => {
+          if (e.target.closest(".del-btn")) return;
+          focusLogOnMap(item);
+        });
 
         row.querySelector(".del-btn")?.addEventListener("click", () => {
           remove(ref(db, `neo/accessLogs/${item.id}`)).catch((err) => {
@@ -559,13 +771,15 @@
       });
     }
 
-    function subscribeAdminLogs() {
-      unsubscribeAdminLogs();
+    function subscribeAdminData() {
+      unsubscribeAdminData();
+
       unsubAccess = onValue(query(ref(db, "neo/accessLogs"), limitToLast(200)), (snap) => {
         const arr = [];
         snap.forEach((child) => arr.push({ id: child.key, ...child.val() }));
         accessLogs = arr.reverse();
         renderAccessLogs();
+        renderMapMarkers();
       });
 
       unsubErrors = onValue(query(ref(db, "neo/errorReports"), limitToLast(200)), (snap) => {
@@ -574,15 +788,29 @@
         errorReports = arr.reverse();
         renderErrorReports();
       });
+
+      unsubInsta = onValue(ref(db, "neo/adminSettings/instagram"), (snap) => {
+        if (snap.exists()) {
+          instaData = snap.val() || {};
+          vaultHandleInput.value = instaData.handle || "";
+          vaultPwInput.value = instaData.password || "";
+        } else {
+          instaData = { handle: "", password: "", updatedTime: "" };
+        }
+        renderInstaVault();
+      });
     }
 
-    function unsubscribeAdminLogs() {
+    function unsubscribeAdminData() {
       if (typeof unsubAccess === "function") { unsubAccess(); unsubAccess = null; }
       if (typeof unsubErrors === "function") { unsubErrors(); unsubErrors = null; }
+      if (typeof unsubInsta === "function") { unsubInsta(); unsubInsta = null; }
       accessLogs = [];
       errorReports = [];
+      instaData = { handle: "", password: "", updatedTime: "" };
       renderAccessLogs();
       renderErrorReports();
+      renderInstaVault();
     }
 
     function renderRole() {
@@ -590,12 +818,13 @@
         document.body.classList.add("admin-mode");
         roleBtn.textContent = "ADMIN";
         roleBtn.classList.add("is-admin");
-        subscribeAdminLogs();
+        subscribeAdminData();
+        ensureMap();
       } else {
         document.body.classList.remove("admin-mode");
         roleBtn.textContent = "GUEST";
         roleBtn.classList.remove("is-admin");
-        unsubscribeAdminLogs();
+        unsubscribeAdminData();
       }
     }
 
@@ -646,6 +875,48 @@
       } finally {
         confirmLoginBtn.disabled = false;
       }
+    });
+
+    instaVaultForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const handle = vaultHandleInput.value.trim().replace(/^@+/, "");
+      const password = vaultPwInput.value.trim();
+      if (!handle || !password) return;
+
+      try {
+        await set(ref(db, "neo/adminSettings/instagram"), {
+          handle,
+          password,
+          linkedWithEmail: auth.currentUser?.email || "",
+          updatedAt: Date.now(),
+          updatedTime: formatTime()
+        });
+        instaVaultStatus.style.color = "#1E7E34";
+        instaVaultStatus.textContent = "저장되었습니다.";
+      } catch (err) {
+        console.error(err);
+        instaVaultStatus.style.color = "#D93025";
+        instaVaultStatus.textContent = "저장에 실패했습니다.";
+      }
+    });
+
+    document.getElementById("copyHandleBtn").addEventListener("click", async () => {
+      if (!instaData.handle) return;
+      try {
+        await navigator.clipboard.writeText(instaData.handle);
+        instaVaultStatus.style.color = "#1E7E34";
+        instaVaultStatus.textContent = "아이디를 복사했습니다.";
+      } catch (_) {}
+    });
+
+    document.getElementById("copyPwBtn").addEventListener("click", async () => {
+      if (!instaData.password) return;
+      try {
+        await navigator.clipboard.writeText(instaData.password);
+        instaVaultStatus.style.color = "#1E7E34";
+        instaVaultStatus.textContent = "비밀번호를 복사했습니다.";
+      } catch (_) {}
     });
 
     renderRole();
