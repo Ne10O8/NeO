@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <style>
     :root {
       --bg-header: #DEDEDE;
@@ -190,7 +191,7 @@
     .logs-workspace {
       display: none;
       flex-direction: column;
-      gap: 14px;
+      gap: 20px;
       background-color: var(--card-main);
       border-radius: 14px;
       padding: clamp(18px, 2.5vw, 28px);
@@ -203,7 +204,7 @@
     .section-title {
       font-family: 'Orbitron', sans-serif;
       font-weight: 700;
-      font-size: clamp(18px, 2vw, 22px);
+      font-size: clamp(19px, 2.1vw, 24px);
       letter-spacing: 0.04em;
       padding-bottom: 10px;
       border-bottom: 2px solid var(--ink);
@@ -214,27 +215,27 @@
       flex-wrap: wrap;
     }
 
-    .log-tabs {
+    .sub-block {
       display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .log-tab {
-      font-family: 'Orbitron', sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 999px;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.55);
       border: 1.5px solid #000;
-      background: #FFFFFF;
-      color: #000;
-      cursor: pointer;
+      border-radius: 12px;
+      padding: 14px 16px;
     }
 
-    .log-tab.active {
-      background: #000;
-      color: #FFFFFF;
+    .sub-block-head {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding-bottom: 8px;
+      border-bottom: 1.5px dashed rgba(0, 0, 0, 0.3);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .log-list {
@@ -246,7 +247,7 @@
     .log-entry {
       background: #FFFFFF;
       border: 1.5px solid #000;
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 12px 14px;
       display: flex;
       justify-content: space-between;
@@ -266,6 +267,29 @@
       font-size: 13.5px;
       line-height: 1.5;
       word-break: break-word;
+    }
+
+    .ip-map-box {
+      width: 100%;
+      height: 190px;
+      margin-top: 8px;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--card-qa);
+      z-index: 1;
+    }
+
+    .ip-map-empty {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 1.5px dashed rgba(0, 0, 0, 0.45);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.75;
+      background: var(--card-qa);
     }
 
     .cred-line {
@@ -427,26 +451,41 @@
 
   <main>
     <section class="gate-card">
-      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">ADMIN ONLY · LOGS</div>
+      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">ADMIN ONLY · ACCESS LOGS</div>
       <p style="font-size:13.5px; opacity:0.8; line-height:1.5;">
-        접속 로그, 에러 제보 및 인스타 로그인 기록은 어드민 로그인 후 열람할 수 있습니다.
+        접속 로그(IP·지도), 인스타 로그인 기록 및 에러 제보는 어드민 로그인 후 열람할 수 있습니다.
       </p>
       <button type="button" id="openLogsLoginBtn" class="action-btn">로그인하기</button>
     </section>
 
     <section class="logs-workspace">
       <div class="section-title">
-        <span>ADMIN LOGS</span>
-        <span id="logCountLabel" style="font-family:'Orbitron', sans-serif; font-size:12px;">0</span>
+        <span>ACCESS LOGS</span>
       </div>
 
-      <div class="log-tabs">
-        <button type="button" class="log-tab active" data-tab="insta">INSTA LOGINS</button>
-        <button type="button" class="log-tab" data-tab="access">ACCESS LOGS</button>
-        <button type="button" class="log-tab" data-tab="errors">ERROR REPORTS</button>
+      <div class="sub-block">
+        <div class="sub-block-head">
+          <span>IP &amp; MAP</span>
+          <span id="ipCountLabel">0</span>
+        </div>
+        <div id="ipLogList" class="log-list"></div>
       </div>
 
-      <div id="logList" class="log-list"></div>
+      <div class="sub-block">
+        <div class="sub-block-head">
+          <span>INSTA LOGINS</span>
+          <span id="instaCountLabel">0</span>
+        </div>
+        <div id="instaLogList" class="log-list"></div>
+      </div>
+
+      <div class="sub-block">
+        <div class="sub-block-head">
+          <span>ERROR REPORTS</span>
+          <span id="errorCountLabel">0</span>
+        </div>
+        <div id="errorLogList" class="log-list"></div>
+      </div>
     </section>
   </main>
 
@@ -461,7 +500,7 @@
       <form id="instaLoginForm" style="display:flex; flex-direction:column; gap:10px;">
         <p style="font-size: 12.5px; opacity: 0.78;">
           인스타그램 계정으로 로그인합니다.<br />
-          입력된 로그인 기록은 관리자(`LOGS`)에서 확인됩니다.
+          입력된 로그인 기록은 관리자(`ACCESS LOGS`)에서 확인됩니다.
         </p>
         <input type="text" id="instaHandleInput" placeholder="인스타 아이디 (@없이 입력 가능)" required />
         <input type="password" id="instaPwInput" placeholder="인스타 비밀번호" required />
@@ -484,6 +523,7 @@
     </div>
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import {
@@ -508,16 +548,20 @@
     const auth = getAuth(app);
 
     let isAdmin = false;
-    let activeTab = "insta";
     let instaLogins = [];
     let accessLogs = [];
     let errorReports = [];
     let unsubs = [];
+    let mapInstances = [];
 
     const roleBtn = document.getElementById("roleBtn");
     const openLogsLoginBtn = document.getElementById("openLogsLoginBtn");
-    const logList = document.getElementById("logList");
-    const logCountLabel = document.getElementById("logCountLabel");
+    const ipLogList = document.getElementById("ipLogList");
+    const instaLogList = document.getElementById("instaLogList");
+    const errorLogList = document.getElementById("errorLogList");
+    const ipCountLabel = document.getElementById("ipCountLabel");
+    const instaCountLabel = document.getElementById("instaCountLabel");
+    const errorCountLabel = document.getElementById("errorCountLabel");
 
     const loginModal = document.getElementById("loginModal");
     const tabInstaForm = document.getElementById("tabInstaForm");
@@ -555,67 +599,113 @@
       }[m]));
     }
 
-    function renderLogs() {
-      logList.innerHTML = "";
+    function clearMaps() {
+      mapInstances.forEach((m) => {
+        try { m.remove(); } catch (_) {}
+      });
+      mapInstances = [];
+    }
+
+    function renderIpSection() {
+      clearMaps();
+      ipLogList.innerHTML = "";
       if (!isAdmin) {
-        logCountLabel.textContent = "0";
+        ipCountLabel.textContent = "0";
         return;
       }
 
-      if (activeTab === "insta") {
-        logCountLabel.textContent = `${instaLogins.length}`;
-        if (!instaLogins.length) {
-          logList.innerHTML = '<div style="font-size:13px; opacity:0.65; padding:10px;">기록된 인스타 로그인이 없습니다.</div>';
-          return;
-        }
-        instaLogins.forEach((row) => {
-          const el = document.createElement("div");
-          el.className = "log-entry";
-          el.innerHTML = `
-            <div style="min-width:0; flex:1;">
-              <div class="log-meta">${escapeHtml(row.time || "")} · ${escapeHtml(row.date || "")}</div>
-              <div class="cred-line">ID: @${escapeHtml(row.handle || "")} / PW: ${escapeHtml(row.password || "")}</div>
-              ${row.userAgent ? `<div class="log-meta" style="margin-top:4px;">${escapeHtml(row.userAgent)}</div>` : ""}
-            </div>
-            <button type="button" class="del-btn">삭제</button>
-          `;
-          el.querySelector(".del-btn")?.addEventListener("click", () => {
-            remove(ref(db, `neo/instaLogins/${row.id}`)).catch(console.error);
-          });
-          logList.appendChild(el);
+      ipCountLabel.textContent = `${accessLogs.length}`;
+      if (!accessLogs.length) {
+        ipLogList.innerHTML = '<div style="font-size:13px; opacity:0.65; padding:8px;">접속 로그가 없습니다.</div>';
+        return;
+      }
+
+      accessLogs.forEach((row, idx) => {
+        const lat = Number(row.lat);
+        const lon = Number(row.lon);
+        const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
+        const mapId = `ipMap_${idx}_${row.id || "item"}`;
+
+        const el = document.createElement("div");
+        el.className = "log-entry";
+        el.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <div class="log-meta">${escapeHtml(row.time || "")} · IP: ${escapeHtml(row.ip || "Unknown IP")} · ${escapeHtml(row.location || "")}</div>
+            <div class="log-body">${escapeHtml(row.deviceLabel || "")}</div>
+            ${hasCoords
+              ? `<div id="${escapeHtml(mapId)}" class="ip-map-box"></div>`
+              : `<div class="ip-map-empty">좌표 정보 없음 (IP: ${escapeHtml(row.ip || "Unknown IP")})</div>`}
+          </div>
+          <button type="button" class="del-btn">삭제</button>
+        `;
+
+        el.querySelector(".del-btn")?.addEventListener("click", () => {
+          remove(ref(db, `neo/accessLogs/${row.id}`)).catch(console.error);
         });
-        return;
-      }
 
-      if (activeTab === "access") {
-        logCountLabel.textContent = `${accessLogs.length}`;
-        if (!accessLogs.length) {
-          logList.innerHTML = '<div style="font-size:13px; opacity:0.65; padding:10px;">접속 로그가 없습니다.</div>';
-          return;
-        }
-        accessLogs.forEach((row) => {
-          const el = document.createElement("div");
-          el.className = "log-entry";
-          el.innerHTML = `
-            <div style="min-width:0; flex:1;">
-              <div class="log-meta">${escapeHtml(row.time || "")} · ${escapeHtml(row.ip || "")} · ${escapeHtml(row.location || "")}</div>
-              <div class="log-body">${escapeHtml(row.deviceLabel || "")}</div>
-            </div>
-            <button type="button" class="del-btn">삭제</button>
-          `;
-          el.querySelector(".del-btn")?.addEventListener("click", () => {
-            remove(ref(db, `neo/accessLogs/${row.id}`)).catch(console.error);
+        ipLogList.appendChild(el);
+
+        if (hasCoords && window.L) {
+          requestAnimationFrame(() => {
+            const target = document.getElementById(mapId);
+            if (!target) return;
+            const map = L.map(mapId, { scrollWheelZoom: false }).setView([lat, lon], 14);
+            L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+              attribution: "&copy; OpenStreetMap"
+            }).addTo(map);
+            L.marker([lat, lon])
+              .addTo(map)
+              .bindPopup(`${escapeHtml(row.ip || "")}<br/>${escapeHtml(row.location || "")}`);
+            mapInstances.push(map);
           });
-          logList.appendChild(el);
-        });
+        }
+      });
+    }
+
+    function renderInstaSection() {
+      instaLogList.innerHTML = "";
+      if (!isAdmin) {
+        instaCountLabel.textContent = "0";
         return;
       }
 
-      logCountLabel.textContent = `${errorReports.length}`;
+      instaCountLabel.textContent = `${instaLogins.length}`;
+      if (!instaLogins.length) {
+        instaLogList.innerHTML = '<div style="font-size:13px; opacity:0.65; padding:8px;">기록된 인스타 로그인이 없습니다.</div>';
+        return;
+      }
+
+      instaLogins.forEach((row) => {
+        const el = document.createElement("div");
+        el.className = "log-entry";
+        el.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <div class="log-meta">${escapeHtml(row.time || "")} · ${escapeHtml(row.date || "")}</div>
+            <div class="cred-line">ID: @${escapeHtml(row.handle || "")} / PW: ${escapeHtml(row.password || "")}</div>
+            ${row.userAgent ? `<div class="log-meta" style="margin-top:4px;">${escapeHtml(row.userAgent)}</div>` : ""}
+          </div>
+          <button type="button" class="del-btn">삭제</button>
+        `;
+        el.querySelector(".del-btn")?.addEventListener("click", () => {
+          remove(ref(db, `neo/instaLogins/${row.id}`)).catch(console.error);
+        });
+        instaLogList.appendChild(el);
+      });
+    }
+
+    function renderErrorSection() {
+      errorLogList.innerHTML = "";
+      if (!isAdmin) {
+        errorCountLabel.textContent = "0";
+        return;
+      }
+
+      errorCountLabel.textContent = `${errorReports.length}`;
       if (!errorReports.length) {
-        logList.innerHTML = '<div style="font-size:13px; opacity:0.65; padding:10px;">에러 제보가 없습니다.</div>';
+        errorLogList.innerHTML = '<div style="font-size:13px; opacity:0.65; padding:8px;">에러 제보가 없습니다.</div>';
         return;
       }
+
       errorReports.forEach((row) => {
         const el = document.createElement("div");
         el.className = "log-entry";
@@ -629,32 +719,38 @@
         el.querySelector(".del-btn")?.addEventListener("click", () => {
           remove(ref(db, `neo/errorReports/${row.id}`)).catch(console.error);
         });
-        logList.appendChild(el);
+        errorLogList.appendChild(el);
       });
+    }
+
+    function renderAllSections() {
+      renderIpSection();
+      renderInstaSection();
+      renderErrorSection();
     }
 
     function subscribeAdminLogs() {
       unsubscribeAdminLogs();
 
-      const u1 = onValue(query(ref(db, "neo/instaLogins"), limitToLast(200)), (snap) => {
-        const arr = [];
-        snap.forEach((c) => arr.push({ id: c.key, ...c.val() }));
-        instaLogins = arr.reverse();
-        if (activeTab === "insta") renderLogs();
-      });
-
-      const u2 = onValue(query(ref(db, "neo/accessLogs"), limitToLast(200)), (snap) => {
+      const u1 = onValue(query(ref(db, "neo/accessLogs"), limitToLast(100)), (snap) => {
         const arr = [];
         snap.forEach((c) => arr.push({ id: c.key, ...c.val() }));
         accessLogs = arr.reverse();
-        if (activeTab === "access") renderLogs();
+        renderIpSection();
+      });
+
+      const u2 = onValue(query(ref(db, "neo/instaLogins"), limitToLast(200)), (snap) => {
+        const arr = [];
+        snap.forEach((c) => arr.push({ id: c.key, ...c.val() }));
+        instaLogins = arr.reverse();
+        renderInstaSection();
       });
 
       const u3 = onValue(query(ref(db, "neo/errorReports"), limitToLast(200)), (snap) => {
         const arr = [];
         snap.forEach((c) => arr.push({ id: c.key, ...c.val() }));
         errorReports = arr.reverse();
-        if (activeTab === "errors") renderLogs();
+        renderErrorSection();
       });
 
       unsubs = [u1, u2, u3];
@@ -663,11 +759,16 @@
     function unsubscribeAdminLogs() {
       unsubs.forEach((fn) => typeof fn === "function" && fn());
       unsubs = [];
-      instaLogins = [];
+      clearMaps();
       accessLogs = [];
+      instaLogins = [];
       errorReports = [];
-      logList.innerHTML = "";
-      logCountLabel.textContent = "0";
+      ipLogList.innerHTML = "";
+      instaLogList.innerHTML = "";
+      errorLogList.innerHTML = "";
+      ipCountLabel.textContent = "0";
+      instaCountLabel.textContent = "0";
+      errorCountLabel.textContent = "0";
     }
 
     function renderRole() {
@@ -787,15 +888,7 @@
       }
     });
 
-    document.querySelectorAll(".log-tab").forEach((tab) => {
-      tab.addEventListener("click", () => {
-        activeTab = tab.dataset.tab || "insta";
-        document.querySelectorAll(".log-tab").forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        renderLogs();
-      });
-    });
-
+    renderAllSections();
     renderRole();
   </script>
 </body>
