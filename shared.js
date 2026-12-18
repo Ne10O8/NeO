@@ -54,7 +54,6 @@ export function formatTime() {
   return `${p(n.getMonth() + 1)}.${p(n.getDate())} ${p(n.getHours())}:${p(n.getMinutes())}`;
 }
 
-/** 비밀번호는 평문 대신 SHA-256 해시로 저장/비교 (계정별 salt = 계정키) */
 export async function hashPassword(accountKey, password) {
   const data = new TextEncoder().encode(`ne10o8:${accountKey}:${password}`);
   const buf = await crypto.subtle.digest("SHA-256", data);
@@ -69,7 +68,6 @@ export function getReplyCount(post) {
   return post && post.replies ? Object.keys(post.replies).length : 0;
 }
 
-/** 딥링크용: #post-xxxx 해시가 있으면 해당 요소로 스크롤 + 강조 (페이지당 1회) */
 let hashHandled = false;
 export function focusHashTarget() {
   if (hashHandled || !location.hash) return;
@@ -112,14 +110,12 @@ export function getSession() {
 
 export function hasAnyLogin() { return getSession().loggedIn; }
 
-/** 표시용 이름 (관리자 이메일은 노출하지 않음) */
 export function getActorLabel() {
   if (state.isAdmin) return "ADMIN";
   if (state.insta?.handle) return `@${state.insta.handle}`;
   return "GUEST";
 }
 
-/** 로그인 상태가 바뀔 때마다 호출 (인증 초기화 완료 후 즉시 1회 호출됨) */
 export function onSessionChange(cb) {
   listeners.add(cb);
   if (state.authReady) cb(getSession());
@@ -147,7 +143,6 @@ export async function logout() {
   emit();
 }
 
-/* ---------------- 약관 동의 확인 ---------------- */
 export function hasAgreedTerms() {
   try { return localStorage.getItem(KEYS.TERMS) === "agreed"; } catch (_) { return false; }
 }
@@ -216,7 +211,6 @@ export function openLoginModal() {
 
 function closeLoginModal() { loginModal?.classList.remove("open"); }
 
-/** 로그인이 필요한 동작 앞에서 호출: 로그인 상태면 true, 아니면 모달을 띄우고 false */
 export function requireLogin() {
   if (hasAnyLogin()) return true;
   openLoginModal();
@@ -277,9 +271,8 @@ function bindLoginModal() {
       const accRef = ref(db, `neo/instaAccounts/${accountKey}`);
       const snap = await get(accRef);
       const nowStr = formatTime();
-      let okMsg;
-
       const pwHash = await hashPassword(accountKey, password);
+      let okMsg;
 
       if (!snap.exists()) {
         await set(accRef, {
@@ -290,7 +283,6 @@ function bindLoginModal() {
         okMsg = "새 인스타 계정이 가입되었고 로그인되었습니다.";
       } else {
         const existing = snap.val() || {};
-        // 해시 계정은 해시 비교, 예전 평문 계정은 평문 비교 후 해시로 자동 전환
         const matches = existing.pwHash
           ? existing.pwHash === pwHash
           : existing.password === password;
@@ -301,16 +293,23 @@ function bindLoginModal() {
           $("#instaPwInput").focus();
           return;
         }
-        const { password: _legacy, ...rest } = existing; // 평문 필드 제거
-        await set(accRef, {
-          ...rest, handle, pwHash,
-          lastLoginAt: Date.now(), lastLoginTime: nowStr,
-          loginCount: (Number(existing.loginCount) || 1) + 1
-        });
+
+        // 규칙상 기존 계정 갱신은 관리자만 가능하므로, 실패해도 로그인 자체는 통과시킴
+        if (state.isAdmin) {
+          const { password: _legacy, ...rest } = existing;
+          try {
+            await set(accRef, {
+              ...rest, handle, pwHash,
+              lastLoginAt: Date.now(), lastLoginTime: nowStr,
+              loginCount: (Number(existing.loginCount) || 1) + 1
+            });
+          } catch (updateErr) {
+            console.warn("instaAccounts 갱신 스킵:", updateErr);
+          }
+        }
         okMsg = "로그인에 성공했습니다.";
       }
 
-      // 이 계정 전용 DM 스레드 키 (비밀번호에서 파생 → 본인만 알 수 있음)
       const threadKey = await hashPassword(`dm:${accountKey}`, password);
       writeInstaSession({ handle, accountKey, threadKey, loggedInAt: Date.now() });
       $("#instaPwInput").value = "";
@@ -335,12 +334,6 @@ function renderStatusChip(chip, status) {
   chip.title = (status?.sub || "").trim() || "현재 상태";
 }
 
-/**
- * 모든 페이지 공통 진입점.
- *  - <header id="shellHeader"></header> 를 채우고, 로그인 모달을 body 에 붙입니다.
- *  - active: 'home' | 'dm' | 'library' | 'qna' | 'logs'
- *  - 약관 미동의 상태로 index 외 페이지에 직접 들어오면 index.html 로 보냅니다.
- */
 export function mountShell({ active = "" } = {}) {
   if (active !== "home" && !hasAgreedTerms()) {
     location.replace("./index.html");
@@ -372,7 +365,6 @@ export function mountShell({ active = "" } = {}) {
   document.body.appendChild(loginModal);
   bindLoginModal();
 
-  // 어느 페이지에서든 현재 상태(200 OK 등)를 헤더에서 확인
   const chip = header.querySelector("#shellStatus");
   onValue(ref(db, "neo/status"), (snap) => {
     if (snap.exists()) renderStatusChip(chip, snap.val());
