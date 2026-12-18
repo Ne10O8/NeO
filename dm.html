@@ -121,11 +121,19 @@
             </form>`;
 
           article.querySelector(".del-btn")?.addEventListener("click", () => {
+            if (!getSession().isAdmin) {
+              alert("삭제 권한이 없습니다.");
+              return;
+            }
             remove(msgRef(msg)).catch((err) => { alert("삭제에 실패했습니다."); console.error(err); });
           });
 
           article.querySelector(".dm-reply-form")?.addEventListener("submit", async (e) => {
             e.preventDefault();
+            if (!getSession().isAdmin) {
+              alert("어드민 로그인 후 답장할 수 있습니다.");
+              return;
+            }
             const replyText = e.target.querySelector(".dm-reply-input").value.trim();
             try {
               await update(msgRef(msg), { reply: replyText, replyTime: replyText ? formatTime() : "" });
@@ -147,7 +155,6 @@
         dmCountLabel.textContent = "0";
       }
 
-      // 어드민: 모든 스레드 / 인스타 계정: 본인 스레드만
       function subscribeDm() {
         const s = getSession();
         const key = s.isAdmin ? "__ADMIN__" : (s.insta?.threadKey || "");
@@ -186,7 +193,7 @@
         e.preventDefault();
         if (!requireLogin()) return;
         const s = getSession();
-        if (s.isAdmin) return; // 어드민은 답장만 가능
+        if (s.isAdmin) return;
         if (!s.insta?.threadKey) {
           alert("다시 로그인해 주세요.");
           await logout();
