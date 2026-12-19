@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>NE10O8 | MEMO</title>
+  <link rel="icon" type="image/png" href="./Ne10O8%20logo.png" />
+  <link rel="apple-touch-icon" href="./Ne10O8%20logo.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NE10O8" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#DEDEDE" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -229,7 +236,6 @@
     </div>
   </main>
 
-  <!-- 이용약관 동의 모달 -->
   <div id="termsModal" class="modal-backdrop terms-backdrop">
     <div class="modal-box terms-modal-box">
       <div class="modal-title" style="text-align:center; font-size:18px;">이용약관에 동의합니까?</div>
@@ -244,7 +250,6 @@
     </div>
   </div>
 
-  <!-- 이용약관 거부 / 위치 권한 미허용 안내 + 에러 제보 -->
   <div id="blockedScreen" class="blocked-screen">
     <div class="blocked-card">
       <div class="blocked-code">403</div>
@@ -375,7 +380,6 @@
 
     $("termsPreviewBox").textContent = TERMS_TEXT;
 
-    /* ---------- 기기 / 위치 안내 ---------- */
     function buildAddressBarDiagramSvg(modeLabel) {
       return `
         <svg viewBox="0 0 380 68" width="100%" height="68" style="display:block;" aria-hidden="true">
@@ -520,7 +524,6 @@
       blockedScreen.classList.add("open");
     }
 
-    /* ---------- 접속 로그 (IP / 위치) ---------- */
     async function fetchIpMeta() {
       try {
         const res = await fetch("https://ipwho.is/", { cache: "no-store" });
@@ -663,7 +666,6 @@
       }
     });
 
-    /* ---------- 약관 ---------- */
     function downloadTermsFile() {
       const blob = new Blob([TERMS_TEXT], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -698,7 +700,6 @@
     });
     $("retryTermsBtn").addEventListener("click", () => {
       blockedScreen.classList.remove("open");
-      // 위치 권한 때문에 막힌 경우엔 약관 재확인 없이 바로 위치 재시도
       if (currentBlockedReason === "gps" && localStorage.getItem(KEYS.TERMS) === "agreed") {
         verifyGpsAndRecordAccess();
       } else {
@@ -706,7 +707,6 @@
       }
     });
 
-    /* ---------- 렌더 ---------- */
     function renderStatus() {
       const code = (currentStatus.code || "").trim();
       const sub = (currentStatus.sub || "").trim();
@@ -773,7 +773,6 @@
 
       topTwo.forEach((post) => {
         const row = document.createElement("a");
-        // 해당 질문 위치로 바로 이동 (qna.html 이 #post-<id> 로 스크롤 + 강조)
         row.href = `./qna.html#post-${encodeURIComponent(post.id)}`;
         row.className = "best-qa-item";
         row.innerHTML = `
@@ -783,7 +782,6 @@
       });
     }
 
-    /* ---------- 실시간 구독 ---------- */
     onValue(ref(db, "neo/status"), (snap) => {
       if (snap.exists()) currentStatus = { ...currentStatus, ...snap.val() };
       renderStatus();
@@ -805,7 +803,6 @@
       renderBestQa();
     });
 
-    // 로그인 상태 변화(어느 페이지에서 로그인했든) → 관리자 패널 값 채움 + 목록 재렌더
     onSessionChange(({ isAdmin }) => {
       if (isAdmin) {
         $("customStatusInput").value = currentStatus.code || "-";
@@ -816,7 +813,6 @@
       renderBestQa();
     });
 
-    /* ---------- 관리자: 상태 변경 ---------- */
     function pushHistoryLog(text) {
       push(ref(db, "neo/history"), { text, time: formatTime(), date: getTodayStr(), createdAt: Date.now() })
         .catch((err) => {
@@ -883,7 +879,6 @@
       input.value = "";
     });
 
-    /* ---------- 캘린더 ---------- */
     function renderCalendar() {
       const calGrid = $("calGrid");
       $("calMonthLabel").textContent = `${calYear}. ${String(calMonth + 1).padStart(2, "0")}`;
