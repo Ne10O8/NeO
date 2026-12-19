@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>NE10O8 | LOGS</title>
+  <link rel="icon" type="image/png" href="./Ne10O8%20logo.png" />
+  <link rel="apple-touch-icon" href="./Ne10O8%20logo.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NE10O8" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#DEDEDE" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -15,7 +22,6 @@
       flex: 1; padding: clamp(14px, 3vw, 36px); max-width: 1120px; width: 100%; margin: 0 auto;
       display: flex; flex-direction: column; gap: clamp(14px, 2.5vw, 24px);
     }
-    /* LOGS 는 관리자 전용 */
     body.firebase-admin .gate-card { display: none; }
     .logs-workspace {
       display: none; flex-direction: column; gap: 20px; background-color: var(--card-main);
@@ -49,7 +55,6 @@
       background: var(--card-qa); border: 1px solid rgba(0,0,0,.35); border-radius: 7px;
       padding: 6px 9px; margin-top: 4px; word-break: break-all;
     }
-    .pw-toggle { cursor: pointer; text-decoration: underline; margin-left: 6px; font-weight: 700; }
     .log-entry .del-btn { padding: 4px 8px; }
   </style>
 </head>
@@ -91,7 +96,7 @@
   <script type="module">
     import {
       db, ref, remove, onValue, query, limitToLast,
-      mountShell, onSessionChange, openLoginModal, getSession, escapeHtml
+      mountShell, onSessionChange, openLoginModal, escapeHtml
     } from "./shared.js";
 
     if (mountShell({ active: "logs" })) {
