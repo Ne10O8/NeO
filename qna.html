@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>NE10O8 | Q&amp;A</title>
+  <link rel="icon" type="image/png" href="./Ne10O8%20logo.png" />
+  <link rel="apple-touch-icon" href="./Ne10O8%20logo.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NE10O8" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#DEDEDE" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
@@ -141,7 +148,7 @@
 
           const article = document.createElement("article");
           article.className = "qa-post";
-          article.id = `post-${post.id}`; // index.html BEST Q&A 딥링크 대상
+          article.id = `post-${post.id}`;
           article.innerHTML = `
             <div class="qa-post-head">
               <div class="qa-author-wrap">
@@ -209,7 +216,6 @@
         renderQaList();
       });
 
-      // 로그인/로그아웃 시 관리자 전용 버튼·작성자 표시 갱신
       onSessionChange(() => renderQaList());
 
       document.querySelectorAll(".sort-chip").forEach((chip) => {
