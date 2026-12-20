@@ -32,6 +32,7 @@ export const KEYS = {
 
 const NAV = [
   { key: "dm", href: "./dm.html", label: "DM" },
+  { key: "playlist", href: "./playlist.html", label: "PLAYLIST" },
   { key: "library", href: "./library.html", label: "LIBRARY" },
   { key: "qna", href: "./qna.html", label: "Q&A" }
 ];
@@ -290,7 +291,6 @@ function bindLoginModal() {
           return;
         }
 
-        // 규칙상 기존 계정 갱신은 관리자만 가능하므로, 실패해도 로그인 자체는 통과시킴
         if (state.isAdmin) {
           const { pwHash: _legacyHash, ...rest } = existing;
           try {
