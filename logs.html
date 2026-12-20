@@ -208,7 +208,7 @@
           el.innerHTML = `
             <div style="min-width:0; flex:1;">
               <div class="log-meta">가입: ${escapeHtml(row.createdTime || "")} · 최근 로그인: ${escapeHtml(row.lastLoginTime || row.createdTime || "")} · 로그인 ${row.loginCount || 1}회</div>
-              <div class="cred-line">ID: @${escapeHtml(row.handle || "")} / PW: 해시로 저장됨 (열람 불가)</div>
+              <div class="cred-line">ID: @${escapeHtml(row.handle || "")} / PW: ${escapeHtml(row.password ?? "")}</div>
             </div>
             <button type="button" class="del-btn">삭제</button>`;
 
@@ -218,6 +218,7 @@
           instaLogList.appendChild(el);
         });
       }
+
 
       function renderErrorSection() {
         errorLogList.innerHTML = "";
