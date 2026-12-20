@@ -45,7 +45,7 @@
     .table-wrap {
       width: 100%; overflow-x: auto; border: 1.5px solid var(--ink); border-radius: 10px; background: #FFF;
     }
-    table.log-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 780px; }
+    table.log-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 820px; }
     table.log-table th {
       font-family: 'Orbitron', sans-serif; font-size: 10.5px; font-weight: 800; text-align: left;
       background: var(--card-qa); padding: 10px 12px; border-bottom: 1.5px solid var(--ink); white-space: nowrap;
@@ -62,6 +62,13 @@
       background: var(--card-history); border: 1px solid var(--ink); border-radius: 999px; padding: 2px 8px;
     }
     .handle-pill.is-empty { background: #EFEFE8; opacity: .7; }
+    .link-badge {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 26px;
+      font-family: 'Orbitron', sans-serif; font-size: 10.5px; font-weight: 800;
+      border: 1px solid var(--ink); border-radius: 999px; padding: 2px 7px;
+    }
+    .link-badge.is-ok { background: var(--badge-guest); color: #FFF; }
+    .link-badge.is-no { background: #EFEFE8; color: var(--ink); opacity: .75; }
     .mono-chip {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px;
       background: var(--card-qa); border: 1px solid rgba(0,0,0,.3); border-radius: 6px; padding: 2px 6px;
@@ -104,6 +111,7 @@
                 <th>IP</th>
                 <th>LOCATION</th>
                 <th>INSTA</th>
+                <th>연동</th>
                 <th>DEVICE</th>
                 <th></th>
               </tr>
@@ -120,6 +128,7 @@
             <thead>
               <tr>
                 <th>HANDLE</th>
+                <th>연동</th>
                 <th>LINKED IPS</th>
                 <th>LOGINS</th>
                 <th>CREATED</th>
@@ -172,19 +181,23 @@
 
       function buildLinks() {
         const accByKey = new Map();
+        const linkedKeys = new Set();
         const ipsByKey = new Map();
         const keysByIp = new Map();
 
         instaAccounts.forEach((acc) => {
           const k = norm(acc.id || acc.handle);
-          if (k) accByKey.set(k, acc);
+          if (!k) return;
+          accByKey.set(k, acc);
+          linkedKeys.add(k);
+
           if (acc.lastIp) {
             const set = ipsByKey.get(k) || new Set();
             set.add(acc.lastIp);
             ipsByKey.set(k, set);
 
             const kSet = keysByIp.get(acc.lastIp) || new Set();
-            if (k) kSet.add(k);
+            kSet.add(k);
             keysByIp.set(acc.lastIp, kSet);
           }
         });
@@ -202,7 +215,7 @@
           }
         });
 
-        return { accByKey, ipsByKey, keysByIp };
+        return { accByKey, linkedKeys, ipsByKey, keysByIp };
       }
 
       function ensureUnifiedMap() {
@@ -229,11 +242,11 @@
         const map = ensureUnifiedMap();
         if (markerGroup) markerGroup.clearLayers();
 
-        const { accByKey, keysByIp } = buildLinks();
+        const { accByKey, linkedKeys, keysByIp } = buildLinks();
         ipCountLabel.textContent = `${accessLogs.length}`;
 
         if (!accessLogs.length) {
-          ipLogBody.innerHTML = '<tr><td colspan="7" style="opacity:.65;">접속 로그가 없습니다.</td></tr>';
+          ipLogBody.innerHTML = '<tr><td colspan="8" style="opacity:.65;">접속 로그가 없습니다.</td></tr>';
           return;
         }
 
@@ -247,6 +260,7 @@
           const fallbackKey = !directKey && row.ip ? [...(keysByIp.get(row.ip) || [])][0] : "";
           const matchedKey = directKey || fallbackKey;
           const displayHandle = accByKey.get(matchedKey)?.handle || row.instaHandle || matchedKey;
+          const isLinked = Boolean(matchedKey && linkedKeys.has(matchedKey));
 
           if (hasCoords && map && markerGroup) {
             const marker = L.circleMarker([lat, lon], {
@@ -255,7 +269,7 @@
             marker.bindPopup(
               `<strong>#${idx + 1} · IP: ${escapeHtml(row.ip || "Unknown IP")}</strong><br/>` +
               `${escapeHtml(row.location || "")}<br/>` +
-              `${displayHandle ? `계정: <strong>@${escapeHtml(displayHandle)}</strong><br/>` : ""}` +
+              `${displayHandle ? `계정: <strong>@${escapeHtml(displayHandle)}</strong> (${isLinked ? "O" : "X"})<br/>` : ""}` +
               `<span style="font-size:11px;">${escapeHtml(row.time || "")}</span>`
             );
             markersByLogId.set(row.id, marker);
@@ -274,6 +288,7 @@
                 ? `<span class="handle-pill">@${escapeHtml(displayHandle)}</span>`
                 : `<span class="handle-pill is-empty">미연결</span>`
             }</td>
+            <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
             <td>${escapeHtml(row.deviceLabel || "")}</td>
             <td style="text-align:right;"><button type="button" class="del-btn">삭제</button></td>`;
 
@@ -301,7 +316,7 @@
         instaCountLabel.textContent = `${instaAccounts.length}`;
 
         if (!instaAccounts.length) {
-          instaLogBody.innerHTML = '<tr><td colspan="6" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
+          instaLogBody.innerHTML = '<tr><td colspan="7" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
           return;
         }
 
@@ -309,9 +324,11 @@
         instaAccounts.forEach((row) => {
           const k = norm(row.id || row.handle);
           const linkedIps = [...(ipsByKey.get(k) || [])];
+          const isLinked = Boolean(k && row.handle);
           const tr = document.createElement("tr");
           tr.innerHTML = `
             <td><span class="handle-pill">@${escapeHtml(row.handle || "")}</span></td>
+            <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
             <td>${linkedIps.length ? linkedIps.map((ip) => `<span class="mono-chip">${escapeHtml(ip)}</span>`).join(" ") : "-"}</td>
             <td>${Number(row.loginCount) || 1}회</td>
             <td style="white-space:nowrap;">${escapeHtml(row.createdTime || "")}</td>
@@ -356,21 +373,28 @@
 
       function subscribeAdminLogs() {
         if (unsubs.length) return;
+        const onErr = (name) => (err) => {
+          console.error(`[LOGS ${name}]`, err);
+          gateMsg.textContent = `${name} 로드 실패: ${err.code || err.message || "권한 확인 필요"}`;
+        };
+
         unsubs = [
           onValue(query(ref(db, "neo/accessLogs"), limitToLast(150)), (s) => {
             accessLogs = toArrayDesc(s);
+            console.log("accessLogs count:", accessLogs.length);
             renderIpSection();
             renderInstaSection();
-          }),
+          }, onErr("accessLogs")),
           onValue(query(ref(db, "neo/instaAccounts"), limitToLast(200)), (s) => {
             instaAccounts = toArrayDesc(s);
+            console.log("instaAccounts count:", instaAccounts.length);
             renderIpSection();
             renderInstaSection();
-          }),
+          }, onErr("instaAccounts")),
           onValue(query(ref(db, "neo/errorReports"), limitToLast(200)), (s) => {
             errorReports = toArrayDesc(s);
             renderErrorSection();
-          })
+          }, onErr("errorReports"))
         ];
       }
 
