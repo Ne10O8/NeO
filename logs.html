@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <title>NE10O8 | LOGS TEST</title>
+  <title>NE10O8 | LOGS</title>
   <link rel="icon" type="image/png" href="./Ne10O8%20logo.png" />
+  <link rel="apple-touch-icon" href="./Ne10O8%20logo.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NE10O8" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#DEDEDE" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,13 +38,8 @@
       padding-bottom: 8px; border-bottom: 1.5px dashed rgba(0,0,0,.3);
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    .diag-bar {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 12px; background: #111; color: #F5D21F; border-radius: 8px; padding: 10px 12px;
-      white-space: pre-wrap; word-break: break-all;
-    }
     .unified-map-box {
-      width: 100%; height: clamp(260px, 36vh, 380px); border: 1.5px solid var(--ink); border-radius: 10px;
+      width: 100%; height: clamp(290px, 40vh, 420px); border: 1.5px solid var(--ink); border-radius: 10px;
       overflow: hidden; background: var(--card-qa); z-index: 1;
     }
     .table-wrap {
@@ -74,6 +73,13 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11.5px;
       background: var(--card-qa); border: 1px solid rgba(0,0,0,.3); border-radius: 6px; padding: 2px 6px;
     }
+    .log-list { display: flex; flex-direction: column; gap: 10px; }
+    .log-entry {
+      background: #FFF; border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    }
+    .log-meta { font-size: 11.5px; font-weight: 700; opacity: .72; margin-bottom: 4px; }
+    .log-body { font-size: 13.5px; line-height: 1.5; }
     .del-btn { padding: 4px 8px; }
   </style>
 </head>
@@ -83,27 +89,24 @@
 
   <main>
     <section class="gate-card">
-      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">ADMIN ONLY · ACCESS LOGS TEST</div>
+      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">ADMIN ONLY · ACCESS LOGS</div>
       <p id="gateMsg" style="font-size:13.5px; opacity:.8; line-height:1.5;">
-        관리자 로그인 후 DB 스냅샷 개수와 리스트 렌더링을 테스트합니다.
+        접속 로그(지도·IP), 인스타 계정, 에러 제보는 관리자만 열람할 수 있습니다.
       </p>
       <button type="button" id="openLogsLoginBtn" class="action-btn">어드민 로그인</button>
     </section>
 
     <section class="logs-workspace">
-      <div class="section-title"><span>ACCESS LOGS · TEST</span></div>
-
-      <div id="diagBox" class="diag-bar">DIAG: waiting...</div>
+      <div class="section-title"><span>ACCESS LOGS</span></div>
 
       <div class="sub-block">
-        <div class="sub-block-head"><span>IP &amp; MAP</span><span id="ipCountLabel">0 / 0</span></div>
+        <div class="sub-block-head"><span>IP &amp; MAP · LINKED</span><span id="ipCountLabel">0</span></div>
         <div id="unifiedAccessMap" class="unified-map-box"></div>
         <div class="table-wrap">
           <table class="log-table">
             <thead>
               <tr>
                 <th>#</th>
-                <th>KEY</th>
                 <th>TIME</th>
                 <th>IP</th>
                 <th>LOCATION</th>
@@ -119,15 +122,16 @@
       </div>
 
       <div class="sub-block">
-        <div class="sub-block-head"><span>INSTA ACCOUNTS</span><span id="instaCountLabel">0 / 0</span></div>
+        <div class="sub-block-head"><span>INSTA ACCOUNTS</span><span id="instaCountLabel">0</span></div>
         <div class="table-wrap">
           <table class="log-table">
             <thead>
               <tr>
                 <th>HANDLE</th>
                 <th>연동</th>
-                <th>LAST IP</th>
+                <th>LINKED IPS</th>
                 <th>LOGINS</th>
+                <th>CREATED</th>
                 <th>LAST LOGIN</th>
                 <th></th>
               </tr>
@@ -135,6 +139,11 @@
             <tbody id="instaLogBody"></tbody>
           </table>
         </div>
+      </div>
+
+      <div class="sub-block">
+        <div class="sub-block-head"><span>ERROR REPORTS</span><span id="errorCountLabel">0</span></div>
+        <div id="errorLogList" class="log-list"></div>
       </div>
     </section>
   </main>
@@ -148,10 +157,8 @@
 
     if (mountShell({ active: "logs" })) {
       let accessLogs = [];
-      let accessSnapSize = 0;
       let instaAccounts = [];
-      let instaSnapSize = 0;
-      let lastErrorText = "";
+      let errorReports = [];
       let unsubs = [];
       let unifiedMap = null;
       let markerGroup = null;
@@ -159,9 +166,10 @@
 
       const ipLogBody = document.getElementById("ipLogBody");
       const instaLogBody = document.getElementById("instaLogBody");
+      const errorLogList = document.getElementById("errorLogList");
       const ipCountLabel = document.getElementById("ipCountLabel");
       const instaCountLabel = document.getElementById("instaCountLabel");
-      const diagBox = document.getElementById("diagBox");
+      const errorCountLabel = document.getElementById("errorCountLabel");
       const gateMsg = document.getElementById("gateMsg");
       const openLogsLoginBtn = document.getElementById("openLogsLoginBtn");
 
@@ -171,23 +179,52 @@
         return String(raw || "").trim().replace(/^@+/, "").toLowerCase();
       }
 
-      function updateDiag() {
-        const keys = accessLogs.map((r) => r.id).join(", ");
-        diagBox.textContent =
-          `accessLogs: arr=${accessLogs.length} / snap.size=${accessSnapSize}\n` +
-          `instaAccounts: arr=${instaAccounts.length} / snap.size=${instaSnapSize}\n` +
-          `keys: [${keys || "none"}]` +
-          (lastErrorText ? `\nERROR: ${lastErrorText}` : "");
-      }
-
       function toArrayDesc(snap) {
         const arr = [];
         snap.forEach((c) => {
           const val = c.val();
           if (val && typeof val === "object") arr.push({ id: c.key, ...val });
-          else arr.push({ id: c.key, _raw: val });
         });
         return arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      }
+
+      function buildLinks() {
+        const accByKey = new Map();
+        const linkedKeys = new Set();
+        const ipsByKey = new Map();
+        const keysByIp = new Map();
+
+        instaAccounts.forEach((acc) => {
+          const k = norm(acc.id || acc.handle);
+          if (!k) return;
+          accByKey.set(k, acc);
+          linkedKeys.add(k);
+
+          if (acc.lastIp) {
+            const set = ipsByKey.get(k) || new Set();
+            set.add(acc.lastIp);
+            ipsByKey.set(k, set);
+
+            const kSet = keysByIp.get(acc.lastIp) || new Set();
+            kSet.add(k);
+            keysByIp.set(acc.lastIp, kSet);
+          }
+        });
+
+        accessLogs.forEach((log) => {
+          const k = norm(log.accountKey || log.instaHandle);
+          if (k && log.ip && log.ip !== "Unknown IP") {
+            const set = ipsByKey.get(k) || new Set();
+            set.add(log.ip);
+            ipsByKey.set(k, set);
+
+            const kSet = keysByIp.get(log.ip) || new Set();
+            kSet.add(k);
+            keysByIp.set(log.ip, kSet);
+          }
+        });
+
+        return { accByKey, linkedKeys, ipsByKey, keysByIp };
       }
 
       function ensureUnifiedMap() {
@@ -206,35 +243,6 @@
         unifiedMap = null;
         markerGroup = null;
         markersByLogId.clear();
-      }
-
-      function buildLinks() {
-        const accByKey = new Map();
-        const linkedKeys = new Set();
-        const keysByIp = new Map();
-
-        instaAccounts.forEach((acc) => {
-          const k = norm(acc.id || acc.handle);
-          if (!k) return;
-          accByKey.set(k, acc);
-          linkedKeys.add(k);
-          if (acc.lastIp) {
-            const set = keysByIp.get(acc.lastIp) || new Set();
-            set.add(k);
-            keysByIp.set(acc.lastIp, set);
-          }
-        });
-
-        accessLogs.forEach((log) => {
-          const k = norm(log.accountKey || log.instaHandle);
-          if (k && log.ip && log.ip !== "Unknown IP") {
-            const set = keysByIp.get(log.ip) || new Set();
-            set.add(k);
-            keysByIp.set(log.ip, set);
-          }
-        });
-
-        return { accByKey, linkedKeys, keysByIp };
       }
 
       function renderMarkersSafely(rows, accByKey, linkedKeys, keysByIp) {
@@ -259,10 +267,17 @@
             const marker = L.circleMarker([lat, lon], {
               radius: 9, color: "#000", weight: 2, fillColor: "#F5D21F", fillOpacity: 0.92
             }).addTo(markerGroup);
-            marker.bindPopup(`#${idx + 1} · ${escapeHtml(row.ip || "Unknown IP")}${displayHandle ? `<br/>@${escapeHtml(displayHandle)} (${isLinked ? "O" : "X"})` : ""}`);
+            marker.bindPopup(
+              `#${idx + 1} · IP: ${escapeHtml(row.ip || "Unknown IP")}<br/>` +
+              `${escapeHtml(row.location || "")}<br/>` +
+              `${displayHandle ? `계정: <strong>@${escapeHtml(displayHandle)}</strong> (${isLinked ? "O" : "X"})<br/>` : ""}` +
+              `<span style="font-size:11px;">${escapeHtml(row.time || "")}</span>`
+            );
             markersByLogId.set(row.id, marker);
             bounds.push([lat, lon]);
-          } catch (_) {}
+          } catch (err) {
+            console.warn("marker skip:", row.id, err);
+          }
         });
 
         if (bounds.length === 1) map.setView(bounds[0], 13);
@@ -271,11 +286,10 @@
 
       function renderIpSection() {
         const { accByKey, linkedKeys, keysByIp } = buildLinks();
-        ipCountLabel.textContent = `${accessLogs.length} / ${accessSnapSize}`;
-        updateDiag();
+        ipCountLabel.textContent = `${accessLogs.length}`;
 
         if (!accessLogs.length) {
-          ipLogBody.innerHTML = '<tr><td colspan="9" style="opacity:.65;">접속 로그가 없습니다.</td></tr>';
+          ipLogBody.innerHTML = '<tr><td colspan="8" style="opacity:.65;">접속 로그가 없습니다.</td></tr>';
           if (markerGroup) markerGroup.clearLayers();
           return;
         }
@@ -294,14 +308,17 @@
           return `
             <tr class="${hasCoords ? "clickable-row" : ""}" data-id="${escapeHtml(row.id)}" data-lat="${hasCoords ? lat : ""}" data-lon="${hasCoords ? lon : ""}">
               <td><strong>${idx + 1}</strong></td>
-              <td><span class="mono-chip">${escapeHtml(row.id)}</span></td>
               <td style="white-space:nowrap;">${escapeHtml(row.time || "")}</td>
               <td><span class="mono-chip">${escapeHtml(row.ip || "Unknown IP")}</span></td>
               <td>${escapeHtml(row.location || "")}</td>
-              <td>${displayHandle ? `<span class="handle-pill">@${escapeHtml(displayHandle)}</span>` : `<span class="handle-pill is-empty">미연결</span>`}</td>
+              <td>${
+                displayHandle
+                  ? `<span class="handle-pill">@${escapeHtml(displayHandle)}</span>`
+                  : `<span class="handle-pill is-empty">미연결</span>`
+              }</td>
               <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
               <td>${escapeHtml(row.deviceLabel || "")}</td>
-              <td style="text-align:right;"><button type="button" class="del-btn" data-del="${escapeHtml(row.id)}">삭제</button></td>
+              <td style="text-align:right;"><button type="button" class="del-btn" data-del-access="${escapeHtml(row.id)}">삭제</button></td>
             </tr>`;
         }).join("");
 
@@ -309,12 +326,9 @@
       }
 
       ipLogBody.addEventListener("click", (e) => {
-        const delBtn = e.target.closest("[data-del]");
+        const delBtn = e.target.closest("[data-del-access]");
         if (delBtn) {
-          remove(ref(db, `neo/accessLogs/${delBtn.dataset.del}`)).catch((err) => {
-            lastErrorText = `delete accessLogs: ${err.code || err.message}`;
-            updateDiag();
-          });
+          remove(ref(db, `neo/accessLogs/${delBtn.dataset.delAccess}`)).catch(console.error);
           return;
         }
         const tr = e.target.closest("tr.clickable-row");
@@ -324,56 +338,85 @@
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
         unifiedMap.setView([lat, lon], 14, { animate: true });
         markersByLogId.get(tr.dataset.id)?.openPopup();
+        document.getElementById("unifiedAccessMap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
 
       function renderInstaSection() {
-        instaCountLabel.textContent = `${instaAccounts.length} / ${instaSnapSize}`;
-        updateDiag();
+        instaCountLabel.textContent = `${instaAccounts.length}`;
 
         if (!instaAccounts.length) {
-          instaLogBody.innerHTML = '<tr><td colspan="6" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
+          instaLogBody.innerHTML = '<tr><td colspan="7" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
           return;
         }
 
-        instaLogBody.innerHTML = instaAccounts.map((row) => `
-          <tr>
-            <td><span class="handle-pill">@${escapeHtml(row.handle || "")}</span></td>
-            <td><span class="link-badge is-ok">O</span></td>
-            <td>${row.lastIp ? `<span class="mono-chip">${escapeHtml(row.lastIp)}</span>` : "-"}</td>
-            <td>${Number(row.loginCount) || 1}회</td>
-            <td style="white-space:nowrap;">${escapeHtml(row.lastLoginTime || row.createdTime || "")}</td>
-            <td style="text-align:right;"><button type="button" class="del-btn" data-del-insta="${escapeHtml(row.id)}">삭제</button></td>
-          </tr>`).join("");
+        const { ipsByKey } = buildLinks();
+        instaLogBody.innerHTML = instaAccounts.map((row) => {
+          const k = norm(row.id || row.handle);
+          const linkedIps = [...(ipsByKey.get(k) || [])];
+          const isLinked = Boolean(k && row.handle);
+          return `
+            <tr>
+              <td><span class="handle-pill">@${escapeHtml(row.handle || "")}</span></td>
+              <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
+              <td>${linkedIps.length ? linkedIps.map((ip) => `<span class="mono-chip">${escapeHtml(ip)}</span>`).join(" ") : "-"}</td>
+              <td>${Number(row.loginCount) || 1}회</td>
+              <td style="white-space:nowrap;">${escapeHtml(row.createdTime || "")}</td>
+              <td style="white-space:nowrap;">${escapeHtml(row.lastLoginTime || row.createdTime || "")}</td>
+              <td style="text-align:right;"><button type="button" class="del-btn" data-del-insta="${escapeHtml(row.id)}">삭제</button></td>
+            </tr>`;
+        }).join("");
       }
 
       instaLogBody.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-del-insta]");
-        if (!btn) return;
-        remove(ref(db, `neo/instaAccounts/${btn.dataset.delInsta}`)).catch((err) => {
-          lastErrorText = `delete insta: ${err.code || err.message}`;
-          updateDiag();
-        });
+        const delBtn = e.target.closest("[data-del-insta]");
+        if (!delBtn) return;
+        remove(ref(db, `neo/instaAccounts/${delBtn.dataset.delInsta}`)).catch(console.error);
+      });
+
+      function renderErrorSection() {
+        errorCountLabel.textContent = `${errorReports.length}`;
+        if (!errorReports.length) {
+          errorLogList.innerHTML = '<div style="font-size:13px; opacity:.65; padding:8px;">에러 제보가 없습니다.</div>';
+          return;
+        }
+        errorLogList.innerHTML = errorReports.map((row) => `
+          <div class="log-entry">
+            <div style="min-width:0; flex:1;">
+              <div class="log-meta">${escapeHtml(row.time || "")} · [${escapeHtml(row.reason || "")}] · ${escapeHtml(row.deviceLabel || "")}</div>
+              <div class="log-body">${escapeHtml(row.message || "")}</div>
+            </div>
+            <button type="button" class="del-btn" data-del-error="${escapeHtml(row.id)}">삭제</button>
+          </div>`).join("");
+      }
+
+      errorLogList.addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-del-error]");
+        if (!delBtn) return;
+        remove(ref(db, `neo/errorReports/${delBtn.dataset.delError}`)).catch(console.error);
       });
 
       function subscribeAdminLogs() {
         if (unsubs.length) return;
         const onErr = (name) => (err) => {
-          lastErrorText = `${name}: ${err.code || err.message}`;
-          updateDiag();
+          console.error(`[LOGS ${name}]`, err);
+          gateMsg.textContent = `${name} 로드 실패: ${err.code || err.message || "권한 확인 필요"}`;
         };
 
         unsubs = [
           onValue(query(ref(db, "neo/accessLogs"), limitToLast(150)), (s) => {
-            accessSnapSize = s.size;
             accessLogs = toArrayDesc(s);
             renderIpSection();
+            renderInstaSection();
           }, onErr("accessLogs")),
           onValue(query(ref(db, "neo/instaAccounts"), limitToLast(200)), (s) => {
-            instaSnapSize = s.size;
             instaAccounts = toArrayDesc(s);
             renderIpSection();
             renderInstaSection();
-          }, onErr("instaAccounts"))
+          }, onErr("instaAccounts")),
+          onValue(query(ref(db, "neo/errorReports"), limitToLast(200)), (s) => {
+            errorReports = toArrayDesc(s);
+            renderErrorSection();
+          }, onErr("errorReports"))
         ];
       }
 
@@ -381,12 +424,10 @@
         unsubs.forEach((fn) => typeof fn === "function" && fn());
         unsubs = [];
         destroyUnifiedMap();
-        accessLogs = []; instaAccounts = [];
-        accessSnapSize = instaSnapSize = 0;
-        lastErrorText = "";
+        accessLogs = []; instaAccounts = []; errorReports = [];
         ipLogBody.innerHTML = instaLogBody.innerHTML = "";
-        ipCountLabel.textContent = instaCountLabel.textContent = "0 / 0";
-        diagBox.textContent = "DIAG: logged out";
+        errorLogList.innerHTML = "";
+        ipCountLabel.textContent = instaCountLabel.textContent = errorCountLabel.textContent = "0";
       }
 
       onSessionChange(({ isAdmin, loggedIn }) => {
@@ -395,8 +436,9 @@
         } else {
           unsubscribeAdminLogs();
           gateMsg.textContent = loggedIn
-            ? "관리자 전용 테스트 페이지입니다."
-            : "접속 로그 테스트는 관리자만 열람할 수 있습니다.";
+            ? "이 페이지는 관리자 전용입니다. 인스타 계정으로는 열람할 수 없습니다."
+            : "접속 로그(지도·IP), 인스타 계정, 에러 제보는 관리자만 열람할 수 있습니다.";
+          openLogsLoginBtn.textContent = "어드민 로그인";
         }
       });
     }
