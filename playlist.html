@@ -39,6 +39,18 @@
       background: #fff; color: #000; border: 1.5px solid #000; border-radius: 6px;
       padding: 6px 11px; cursor: pointer;
     }
+    .pl-upload-btn { display: none; }
+    body.firebase-admin .pl-upload-btn { display: inline-flex; align-items: center; }
+
+    /* ---- 어드민 전용 업로드 패널 ---- */
+    .pl-uploader {
+      display: none; background: var(--card-main); border: 2px solid var(--ink);
+      border-radius: 14px; padding: 16px; flex-direction: column; gap: 10px;
+    }
+    .pl-uploader.open { display: flex; }
+    body:not(.firebase-admin) .pl-uploader { display: none !important; }
+    .pl-uploader-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pl-uploader-row input[type="password"] { flex: 1; min-width: 220px; }
 
     /* ---- 플리 빌더 ---- */
     .pl-builder {
@@ -200,9 +212,28 @@
         <span>PLAYLIST</span>
         <div class="pl-head-actions">
           <button type="button" id="plToggleBuilderBtn" class="pl-btn-dark">+ 새 플리 만들기</button>
+          <button type="button" id="plToggleUploadBtn" class="pl-btn-light pl-upload-btn">↑ 파일 업로드</button>
           <button type="button" id="plRefreshBtn" class="pl-btn-light" style="display:none;">에셋 새로고침</button>
         </div>
       </div>
+
+      <form id="plUploader" class="pl-uploader">
+        <div class="pl-picker-title">ADMIN ASSET UPLOAD (GitHub Contents API)</div>
+        <div class="pl-uploader-row">
+          <select id="plUploadFolder">
+            <option value="playlist/music">playlist/music (음원)</option>
+            <option value="playlist/cover">playlist/cover (커버)</option>
+          </select>
+          <input type="file" id="plUploadFiles" accept=".mp3,.m4a,.wav,.ogg,.jpg,.jpeg,.png,.webp,.gif" multiple required />
+          <button type="submit" id="plUploadSubmitBtn" class="pl-btn-dark">업로드</button>
+          <button type="button" id="plUploadCloseBtn" class="pl-btn-light">닫기</button>
+        </div>
+        <div class="pl-uploader-row">
+          <input type="password" id="plGhTokenInput" placeholder="GitHub Fine-grained PAT (세션 동안만 보관, 미입력 시 저장 안 됨)" autocomplete="off" />
+          <button type="button" id="plClearTokenBtn" class="pl-btn-light">토큰 삭제</button>
+        </div>
+        <div id="plUploadStatus" style="font-size:12px; font-weight:700; min-height:16px;"></div>
+      </form>
 
       <form id="plBuilder" class="pl-builder">
         <div class="pl-builder-top">
@@ -288,11 +319,19 @@
       const REPO_NAME = "neo";
       const MUSIC_DIR = "playlist/music";
       const COVER_DIR = "playlist/cover";
+      const TOKEN_KEY = "ne10o8_gh_pat_session";
       const AUDIO_EXT = /\.(mp3|m4a|wav|ogg)$/i;
       const IMAGE_EXT = /\.(jpe?g|png|webp|gif)$/i;
 
       const $ = (id) => document.getElementById(id);
       $("openPlLoginBtn").addEventListener("click", openLoginModal);
+
+      const plUploader = $("plUploader");
+      const plUploadFolder = $("plUploadFolder");
+      const plUploadFiles = $("plUploadFiles");
+      const plUploadSubmitBtn = $("plUploadSubmitBtn");
+      const plGhTokenInput = $("plGhTokenInput");
+      const plUploadStatus = $("plUploadStatus");
 
       const plBuilder = $("plBuilder");
       const plAdminFields = $("plAdminFields");
@@ -350,8 +389,63 @@
         return filename.replace(AUDIO_EXT, "").replace(/^\d+[\s._-]*/, "").trim() || filename;
       }
 
+      function readGhToken() {
+        try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { return ""; }
+      }
+
+      function writeGhToken(tok) {
+        try {
+          if (tok) sessionStorage.setItem(TOKEN_KEY, tok);
+          else sessionStorage.removeItem(TOKEN_KEY);
+        } catch (_) {}
+      }
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || "");
+            resolve(res.includes(",") ? res.split(",")[1] : res);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function encodeRepoPath(path) {
+        return path.split("/").map(encodeURIComponent).join("/");
+      }
+
+      async function getExistingSha(path, token) {
+        const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeRepoPath(path)}`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }
+        });
+        if (res.status === 404) return "";
+        if (!res.ok) throw new Error(`SHA 조회 실패 (${res.status})`);
+        const data = await res.json();
+        return data?.sha || "";
+      }
+
+      async function uploadFileToGithub(folder, file, token) {
+        const safeName = file.name.trim().replace(/\s+/g, "_");
+        const path = `${folder}/${safeName}`;
+        const sha = await getExistingSha(path, token);
+        const content = await fileToBase64(file);
+        const body = { message: `Upload ${path} via NE10O8 admin`, content, ...(sha ? { sha } : {}) };
+        const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeRepoPath(path)}`, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`${safeName} 업로드 실패 (${res.status})`);
+      }
+
       async function ghListFiles(dir, extRegex) {
-        const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${dir}`);
+        const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${encodeRepoPath(dir)}`);
         if (res.status === 404) return [];
         if (!res.ok) throw new Error(`GitHub API ${res.status}`);
         const items = await res.json();
@@ -455,6 +549,44 @@
 
       plTrackSearch.addEventListener("input", renderBuilderPickers);
       $("plAddRowBtn").addEventListener("click", () => addManualRow());
+
+      $("plToggleUploadBtn").addEventListener("click", () => {
+        if (!getSession().isAdmin) return;
+        plGhTokenInput.value = readGhToken();
+        plUploader.classList.toggle("open");
+      });
+      $("plUploadCloseBtn").addEventListener("click", () => plUploader.classList.remove("open"));
+      $("plClearTokenBtn").addEventListener("click", () => {
+        writeGhToken("");
+        plGhTokenInput.value = "";
+        plUploadStatus.textContent = "세션 토큰을 삭제했습니다.";
+      });
+
+      plUploader.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!getSession().isAdmin) return;
+        const token = (plGhTokenInput.value || readGhToken()).trim();
+        const files = [...(plUploadFiles.files || [])];
+        if (!token) { plUploadStatus.textContent = "GitHub PAT를 입력해 주세요."; return; }
+        if (!files.length) return;
+        writeGhToken(token);
+        plUploadSubmitBtn.disabled = true;
+        try {
+          for (let i = 0; i < files.length; i++) {
+            plUploadStatus.textContent = `업로드 중 (${i + 1}/${files.length}): ${files[i].name}`;
+            await uploadFileToGithub(plUploadFolder.value, files[i], token);
+          }
+          plUploadFiles.value = "";
+          plUploadStatus.textContent = `${files.length}개 업로드 완료! 에셋 새로고침 중...`;
+          await loadAssets(true);
+          plUploadStatus.textContent = `${files.length}개 업로드 및 목록 갱신 완료.`;
+        } catch (err) {
+          console.error(err);
+          plUploadStatus.textContent = err.message || "업로드 중 오류가 발생했습니다.";
+        } finally {
+          plUploadSubmitBtn.disabled = false;
+        }
+      });
 
       function syncBuilderMode() {
         const isAdmin = getSession().isAdmin;
@@ -700,6 +832,7 @@
       onSessionChange(({ isAdmin, loggedIn }) => {
         syncBuilderMode();
         if (!loggedIn) closeBuilder();
+        if (!isAdmin) plUploader.classList.remove("open");
         if (loggedIn && isAdmin && !assetsLoaded) loadAssets(false);
         renderGrid();
       });
