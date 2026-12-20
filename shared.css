@@ -30,6 +30,7 @@ header {
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px; flex-wrap: wrap; flex-shrink: 0;
   position: sticky; top: 0; z-index: 40;
+  border-bottom: 1.5px solid var(--ink);
 }
 .logo-wrap {
   display: flex; align-items: center; user-select: none; height: 44px;
@@ -85,6 +86,96 @@ body.firebase-admin .logs-tab-btn { display: inline-flex; align-items: center; }
 .role-btn.is-auth { background-color: var(--badge-admin); }
 .role-btn.is-insta { background-color: #E1306C; color: #fff; }
 
+/* ---------- mountShell 헤더 레이아웃 ---------- */
+.shell-header-inner {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.shell-brand {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  font-size: clamp(14px, 1.8vw, 18px);
+  letter-spacing: .05em;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.shell-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.shell-nav-link {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  font-size: clamp(10px, 1.2vw, 12px);
+  letter-spacing: .04em;
+  color: var(--ink);
+  background-color: #FFF;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform .12s ease, background-color .15s ease;
+}
+
+.shell-nav-link:hover {
+  transform: scale(1.03);
+  background-color: var(--card-qa);
+}
+
+.shell-nav-link.is-active {
+  background-color: var(--badge-admin);
+}
+
+.shell-user-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.shell-actor-badge {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  color: var(--ink);
+  background-color: var(--badge-admin);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.shell-auth-btn {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  color: #FFF;
+  background-color: #000;
+  border: 1.5px solid #000;
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.shell-auth-btn:hover {
+  opacity: .86;
+}
+
 /* ---------- 공통 카드 / 폼 ---------- */
 .section-title {
   font-family: 'Orbitron', sans-serif; font-weight: 700;
@@ -99,7 +190,7 @@ body.firebase-admin .logs-tab-btn { display: inline-flex; align-items: center; }
   display: flex; flex-direction: column; align-items: center; gap: 12px;
 }
 
-input[type="text"], input[type="email"], input[type="password"], select, textarea {
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="date"], select, textarea {
   min-width: 0; background: rgba(255,255,255,.92); border: 1.5px solid #000;
   border-radius: 8px; padding: 9px 11px; font-size: 14px; font-family: inherit; color: #000; outline: none;
 }
@@ -153,6 +244,7 @@ body.firebase-admin .del-btn, body.firebase-admin .reply-del-btn { display: inli
 @media (max-width: 520px) {
   .logo-wrap { height: 36px; }
   .logo-img { height: 82px; }
-  .nav-pill, .logs-tab-btn, .role-btn { font-size: 9.5px; padding: 5px 8px; }
+  .nav-pill, .logs-tab-btn, .role-btn, .shell-nav-link, .shell-auth-btn { font-size: 9.5px; padding: 5px 8px; }
+  .shell-actor-badge { font-size: 10px; padding: 3px 8px; }
   .status-chip { font-size: 12px; padding: 3px 8px; }
 }
