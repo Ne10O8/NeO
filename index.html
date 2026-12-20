@@ -304,7 +304,7 @@
   <script type="module">
     import {
       db, ref, set, push, remove, onValue, query, limitToLast,
-      KEYS, mountShell, onSessionChange, getSession, getActorLabel,
+      KEYS, mountShell, onSessionChange, getSession, getActorLabel, fetchIpMeta,
       escapeHtml, getTodayStr, formatTime, getReplyCount
     } from "./shared.js";
 
@@ -524,28 +524,6 @@
       blockedScreen.classList.add("open");
     }
 
-    async function fetchIpMeta() {
-      try {
-        const res = await fetch("https://ipwho.is/", { cache: "no-store" });
-        if (res.ok) {
-          const d = await res.json();
-          if (d && d.success !== false && d.ip) {
-            return { ip: d.ip, city: d.city || "", region: d.region || "", country: d.country || "" };
-          }
-        }
-      } catch (_) {}
-      try {
-        const res2 = await fetch("https://ipapi.co/json/", { cache: "no-store" });
-        if (res2.ok) {
-          const d2 = await res2.json();
-          if (d2 && d2.ip) {
-            return { ip: d2.ip, city: d2.city || "", region: d2.region || "", country: d2.country_name || "" };
-          }
-        }
-      } catch (_) {}
-      return { ip: "Unknown IP", city: "", region: "", country: "Unknown" };
-    }
-
     function uniqueParts(parts) {
       const seen = new Set();
       const out = [];
@@ -612,9 +590,14 @@
         const dev = detectDeviceInfo();
         const ipMeta = await fetchIpMeta();
         const locLabel = await resolveLocationLabel(loc, ipMeta);
+        const session = getSession();
+        const instaHandle = session.insta?.handle || "";
+        const accountKey = session.insta?.accountKey || "";
 
         push(ref(db, "neo/accessLogs"), {
           ip: ipMeta.ip,
+          instaHandle,
+          accountKey,
           location: locLabel,
           lat: loc.lat,
           lon: loc.lon,
