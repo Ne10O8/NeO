@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>NE10O8 | PLAYLIST</title>
+  <link rel="icon" type="image/png" href="./Ne10O8%20logo.png" />
+  <link rel="apple-touch-icon" href="./Ne10O8%20logo.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NE10O8" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#DEDEDE" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    main {
+      flex: 1; padding: clamp(14px, 3vw, 32px); max-width: 1180px; width: 100%; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 16px; padding-bottom: 120px;
+    }
+
+    body.auth-mode .gate-card { display: none; }
+
+    .pl-workspace {
+      display: none; flex: 1; flex-direction: column; gap: 18px;
+    }
+    body.auth-mode .pl-workspace { display: flex; }
+
+    /* ---- 플리 그리드 ---- */
+    .pl-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px;
+    }
+    .pl-card {
+      background: var(--card-main); border: 1.5px solid var(--ink); border-radius: 12px;
+      overflow: hidden; cursor: pointer; display: flex; flex-direction: column;
+      transition: transform .12s ease;
+    }
+    .pl-card:hover { transform: translateY(-2px); }
+    .pl-cover {
+      width: 100%; aspect-ratio: 1 / 1; background: var(--card-qa) center/cover no-repeat;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; opacity: .55; text-align: center; padding: 8px;
+    }
+    .pl-card-body { padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; }
+    .pl-card-title { font-size: 13.5px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+    .pl-card-count { font-size: 11px; opacity: .65; font-weight: 700; }
+
+    .pl-empty, .pl-error {
+      font-size: 13.5px; opacity: .72; line-height: 1.6; padding: 14px;
+      background: var(--card-main); border: 1.5px solid var(--ink); border-radius: 12px;
+    }
+    .pl-error { color: #D93025; border-color: #D93025; background: rgba(217,48,37,.07); }
+    .pl-guide-code {
+      display: block; margin-top: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; background: rgba(0,0,0,.06); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap;
+    }
+
+    /* ---- 플리 상세 (트랙 목록) ---- */
+    .pl-detail {
+      display: none; background: var(--card-main); border: 1.5px solid var(--ink); border-radius: 14px;
+      padding: 18px; flex-direction: column; gap: 14px;
+    }
+    .pl-detail.open { display: flex; }
+    .pl-detail-head { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+    .pl-detail-cover {
+      width: 120px; height: 120px; flex-shrink: 0; border-radius: 10px; border: 1.5px solid var(--ink);
+      background: var(--card-qa) center/cover no-repeat;
+    }
+    .pl-detail-title { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 20px; }
+    .pl-detail-count { font-size: 12.5px; opacity: .65; font-weight: 700; margin-top: 4px; }
+    .pl-back-btn {
+      font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; background: #fff;
+      border: 1.5px solid var(--ink); border-radius: 999px; padding: 6px 13px; cursor: pointer;
+    }
+
+    .pl-tracklist { display: flex; flex-direction: column; border-top: 1.5px dashed rgba(0,0,0,.25); }
+    .pl-track {
+      display: flex; align-items: center; gap: 10px; padding: 10px 6px; cursor: pointer;
+      border-bottom: 1px solid rgba(0,0,0,.12); background: transparent; border-left: none; border-right: none; border-top: none;
+      text-align: left; width: 100%; font: inherit; color: inherit;
+    }
+    .pl-track:hover { background: rgba(255,255,255,.65); }
+    .pl-track.is-playing { background: var(--badge-admin); }
+    .pl-track-idx { width: 24px; flex-shrink: 0; font-family: 'Orbitron', sans-serif; font-size: 11px; opacity: .6; text-align: center; }
+    .pl-track-name { flex: 1; font-size: 13.5px; font-weight: 700; word-break: break-word; }
+
+    /* ---- 하단 고정 플레이어 ---- */
+    .pl-player {
+      display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: var(--bg-header); border-top: 2px solid var(--ink);
+      padding: 10px clamp(12px, 3vw, 28px); align-items: center; gap: 14px;
+    }
+    .pl-player.open { display: flex; }
+    .pl-player-cover { width: 44px; height: 44px; border-radius: 6px; border: 1.5px solid var(--ink); background: var(--card-qa) center/cover no-repeat; flex-shrink: 0; }
+    .pl-player-info { min-width: 0; flex-shrink: 0; width: 150px; }
+    .pl-player-track { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pl-player-pl { font-size: 10.5px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pl-player-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .pl-ctrl-btn {
+      width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); background: #fff;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
+    }
+    .pl-ctrl-btn.is-play { width: 36px; height: 36px; background: var(--ink); color: #fff; font-size: 15px; }
+    .pl-seek-row { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .pl-time { font-family: 'Orbitron', sans-serif; font-size: 10.5px; flex-shrink: 0; width: 34px; }
+    .pl-time.is-end { text-align: right; }
+    .pl-seek { flex: 1; accent-color: var(--ink); min-width: 0; }
+
+    @media (max-width: 680px) {
+      .pl-player-info { width: 90px; }
+      .pl-seek-row { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header id="shellHeader"></header>
+
+  <main>
+    <section class="gate-card">
+      <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">LOGIN REQUIRED · PLAYLIST</div>
+      <p style="font-size:13.5px; opacity:.8; line-height:1.5;">
+        플레이리스트 재생은 로그인 후 이용할 수 있습니다.<br />
+        인스타 계정 또는 어드민 계정으로 로그인해 주세요.
+      </p>
+      <button type="button" id="openPlLoginBtn" class="action-btn">로그인하기</button>
+    </section>
+
+    <section class="pl-workspace">
+      <div class="section-title">
+        <span>PLAYLIST</span>
+        <button type="button" id="plRefreshBtn" class="cal-open-btn" style="font-family:'Orbitron',sans-serif; font-size:11px; font-weight:700; background:#000; color:#fff; border:none; border-radius:6px; padding:5px 10px; cursor:pointer;">새로고침</button>
+      </div>
+      <div id="plGrid" class="pl-grid"></div>
+
+      <div id="plDetail" class="pl-detail">
+        <div class="pl-detail-head">
+          <div id="plDetailCover" class="pl-detail-cover"></div>
+          <div style="flex:1;">
+            <div id="plDetailTitle" class="pl-detail-title"></div>
+            <div id="plDetailCount" class="pl-detail-count"></div>
+          </div>
+          <button type="button" id="plBackBtn" class="pl-back-btn">← 목록으로</button>
+        </div>
+        <div id="plTracklist" class="pl-tracklist"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="plPlayer" class="pl-player">
+    <div id="plPlayerCover" class="pl-player-cover"></div>
+    <div class="pl-player-info">
+      <div id="plPlayerTrack" class="pl-player-track">-</div>
+      <div id="plPlayerPl" class="pl-player-pl">-</div>
+    </div>
+    <div class="pl-player-controls">
+      <button type="button" id="plPrevBtn" class="pl-ctrl-btn" title="이전 곡">⏮</button>
+      <button type="button" id="plPlayBtn" class="pl-ctrl-btn is-play" title="재생/일시정지">▶</button>
+      <button type="button" id="plNextBtn" class="pl-ctrl-btn" title="다음 곡">⏭</button>
+    </div>
+    <div class="pl-seek-row">
+      <span id="plTimeNow" class="pl-time">0:00</span>
+      <input type="range" id="plSeek" class="pl-seek" min="0" max="100" value="0" />
+      <span id="plTimeEnd" class="pl-time is-end">0:00</span>
+    </div>
+  </div>
+  <audio id="plAudio" preload="metadata"></audio>
+
+  <script type="module">
+    import { mountShell, onSessionChange, openLoginModal, escapeHtml } from "./shared.js";
+
+    if (mountShell({ active: "playlist" })) {
+      // ---- GitHub 저장소 설정 ----
+      // music/<플리이름>/ 폴더 안에 음원 파일들과 cover.(jpg|png|webp|gif) 하나를 올리면
+      // 폴더 하나 = 플레이리스트 하나로 자동 인식됩니다.
+      const REPO_OWNER = "Ne10O8";
+      const REPO_NAME = "neo";
+      const MUSIC_DIR = "music";
+      const AUDIO_EXT = /\.(mp3|m4a|wav|ogg)$/i;
+      const IMAGE_EXT = /\.(jpe?g|png|webp|gif)$/i;
+
+      const $ = (id) => document.getElementById(id);
+      document.getElementById("openPlLoginBtn").addEventListener("click", openLoginModal);
+
+      const plGrid = $("plGrid");
+      const plDetail = $("plDetail");
+      const plDetailCover = $("plDetailCover");
+      const plDetailTitle = $("plDetailTitle");
+      const plDetailCount = $("plDetailCount");
+      const plTracklist = $("plTracklist");
+      const plPlayer = $("plPlayer");
+      const plPlayerCover = $("plPlayerCover");
+      const plPlayerTrack = $("plPlayerTrack");
+      const plPlayerPl = $("plPlayerPl");
+      const plPlayBtn = $("plPlayBtn");
+      const plSeek = $("plSeek");
+      const plTimeNow = $("plTimeNow");
+      const plTimeEnd = $("plTimeEnd");
+      const plAudio = $("plAudio");
+
+      let playlists = [];      // [{ name, cover, tracks: [{name,url}] }]
+      let loaded = false;
+      let currentPl = null;    // 현재 상세로 열어본 플리
+      let activePl = null;     // 현재 재생 중인 플리
+      let activeIdx = -1;      // 현재 재생 중인 트랙 인덱스
+
+      function cleanTitle(filename) {
+        return filename.replace(AUDIO_EXT, "").replace(/^\d+[\s._-]*/, "").trim() || filename;
+      }
+
+      async function ghGet(path) {
+        const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`);
+        if (res.status === 404) return { notFound: true };
+        if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+        return { items: await res.json() };
+      }
+
+      async function fetchPlaylistFolders() {
+        const { notFound, items } = await ghGet(MUSIC_DIR);
+        if (notFound) return [];
+        return (items || []).filter((i) => i.type === "dir");
+      }
+
+      async function fetchPlaylistDetail(folder) {
+        const { items } = await ghGet(`${MUSIC_DIR}/${encodeURIComponent(folder.name)}`);
+        const files = items || [];
+        const cover = files.find((f) => f.type === "file" && IMAGE_EXT.test(f.name));
+        const tracks = files
+          .filter((f) => f.type === "file" && AUDIO_EXT.test(f.name))
+          .sort((a, b) => a.name.localeCompare(b.name, "ko"))
+          .map((f) => ({ name: cleanTitle(f.name), url: f.download_url }));
+        return { name: folder.name, cover: cover ? cover.download_url : null, tracks };
+      }
+
+      function renderGrid() {
+        plGrid.innerHTML = "";
+        if (playlists.length === 0) {
+          plGrid.innerHTML = `
+            <div class="pl-empty" style="grid-column:1/-1;">
+              아직 만들어진 플레이리스트가 없습니다.<br />
+              GitHub 저장소에 <code>music/플리이름/</code> 폴더를 만들고 음원 파일들과 표지 이미지(cover.jpg 등)를 올린 뒤 새로고침해 보세요.
+              <span class="pl-guide-code">music/
+  드라이브/
+    01 노래.mp3
+    02 노래.mp3
+    cover.jpg</span>
+            </div>`;
+          return;
+        }
+        playlists.forEach((pl) => {
+          const card = document.createElement("div");
+          card.className = "pl-card";
+          card.innerHTML = `
+            <div class="pl-cover" style="${pl.cover ? `background-image:url('${pl.cover}')` : ""}">${pl.cover ? "" : "NO COVER"}</div>
+            <div class="pl-card-body">
+              <div class="pl-card-title">${escapeHtml(pl.name)}</div>
+              <div class="pl-card-count">${pl.tracks.length}곡</div>
+            </div>`;
+          card.addEventListener("click", () => openDetail(pl));
+          plGrid.appendChild(card);
+        });
+      }
+
+      function openDetail(pl) {
+        currentPl = pl;
+        plDetailCover.style.backgroundImage = pl.cover ? `url('${pl.cover}')` : "none";
+        plDetailTitle.textContent = pl.name;
+        plDetailCount.textContent = `${pl.tracks.length}곡`;
+        plTracklist.innerHTML = "";
+
+        if (pl.tracks.length === 0) {
+          plTracklist.innerHTML = '<div style="padding:12px; font-size:13px; opacity:.65;">이 폴더에는 재생 가능한 음원이 없습니다.</div>';
+        } else {
+          pl.tracks.forEach((track, idx) => {
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "pl-track";
+            row.innerHTML = `<span class="pl-track-idx">${idx + 1}</span><span class="pl-track-name">${escapeHtml(track.name)}</span>`;
+            row.addEventListener("click", () => playTrack(pl, idx));
+            plTracklist.appendChild(row);
+          });
+        }
+        plDetail.classList.add("open");
+        plDetail.scrollIntoView({ behavior: "smooth", block: "start" });
+        highlightPlayingRow();
+      }
+
+      function highlightPlayingRow() {
+        plTracklist.querySelectorAll(".pl-track").forEach((row, idx) => {
+          row.classList.toggle("is-playing", currentPl === activePl && idx === activeIdx);
+        });
+      }
+
+      function formatTime(sec) {
+        if (!Number.isFinite(sec)) return "0:00";
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${String(s).padStart(2, "0")}`;
+      }
+
+      function playTrack(pl, idx) {
+        const track = pl.tracks[idx];
+        if (!track) return;
+        activePl = pl;
+        activeIdx = idx;
+        plAudio.src = track.url;
+        plAudio.play().catch(() => {});
+
+        plPlayerCover.style.backgroundImage = pl.cover ? `url('${pl.cover}')` : "none";
+        plPlayerTrack.textContent = track.name;
+        plPlayerPl.textContent = pl.name;
+        plPlayer.classList.add("open");
+        highlightPlayingRow();
+      }
+
+      function playDelta(delta) {
+        if (!activePl) return;
+        const next = activeIdx + delta;
+        if (next < 0 || next >= activePl.tracks.length) return;
+        playTrack(activePl, next);
+      }
+
+      plPlayBtn.addEventListener("click", () => {
+        if (!activePl) return;
+        if (plAudio.paused) plAudio.play().catch(() => {});
+        else plAudio.pause();
+      });
+      $("plPrevBtn").addEventListener("click", () => playDelta(-1));
+      $("plNextBtn").addEventListener("click", () => playDelta(1));
+      $("plBackBtn").addEventListener("click", () => {
+        plDetail.classList.remove("open");
+        currentPl = null;
+      });
+      $("plRefreshBtn").addEventListener("click", () => loadPlaylists(true));
+
+      plAudio.addEventListener("play", () => { plPlayBtn.textContent = "⏸"; });
+      plAudio.addEventListener("pause", () => { plPlayBtn.textContent = "▶"; });
+      plAudio.addEventListener("ended", () => playDelta(1));
+      plAudio.addEventListener("timeupdate", () => {
+        if (!plAudio.duration) return;
+        plSeek.value = String((plAudio.currentTime / plAudio.duration) * 100);
+        plTimeNow.textContent = formatTime(plAudio.currentTime);
+        plTimeEnd.textContent = formatTime(plAudio.duration);
+      });
+      plSeek.addEventListener("input", () => {
+        if (!plAudio.duration) return;
+        plAudio.currentTime = (Number(plSeek.value) / 100) * plAudio.duration;
+      });
+
+      async function loadPlaylists(force) {
+        if (loaded && !force) return;
+        plGrid.innerHTML = '<div class="pl-empty" style="grid-column:1/-1;">불러오는 중...</div>';
+        try {
+          const folders = await fetchPlaylistFolders();
+          playlists = await Promise.all(folders.map(fetchPlaylistDetail));
+          loaded = true;
+          renderGrid();
+        } catch (err) {
+          console.error(err);
+          plGrid.innerHTML = `<div class="pl-error" style="grid-column:1/-1;">플레이리스트를 불러오지 못했습니다. (GitHub API 요청 제한이거나 네트워크 오류일 수 있어요. 잠시 후 새로고침 버튼을 눌러 보세요.)</div>`;
+        }
+      }
+
+      onSessionChange(({ loggedIn }) => {
+        if (loggedIn) loadPlaylists(false);
+      });
+    }
+  </script>
+</body>
+</html>
