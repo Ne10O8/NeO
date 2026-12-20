@@ -128,6 +128,7 @@
             <thead>
               <tr>
                 <th>HANDLE</th>
+                <th>PASSWORD</th>
                 <th>연동</th>
                 <th>LINKED IPS</th>
                 <th>LOGINS</th>
@@ -345,7 +346,7 @@
         instaCountLabel.textContent = `${instaAccounts.length}`;
 
         if (!instaAccounts.length) {
-          instaLogBody.innerHTML = '<tr><td colspan="7" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
+          instaLogBody.innerHTML = '<tr><td colspan="8" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
           return;
         }
 
@@ -357,6 +358,7 @@
           return `
             <tr>
               <td><span class="handle-pill">@${escapeHtml(row.handle || "")}</span></td>
+              <td><span class="mono-chip">${escapeHtml(row.password ?? "-")}</span></td>
               <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
               <td>${linkedIps.length ? linkedIps.map((ip) => `<span class="mono-chip">${escapeHtml(ip)}</span>`).join(" ") : "-"}</td>
               <td>${Number(row.loginCount) || 1}회</td>
