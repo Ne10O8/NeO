@@ -67,6 +67,64 @@ export function getReplyCount(post) {
   return post && post.replies ? Object.keys(post.replies).length : 0;
 }
 
+export async function fetchIpMeta() {
+  try {
+    const res = await fetch("https://ipwho.is/", { cache: "no-store" });
+    if (res.ok) {
+      const d = await res.json();
+      if (d && d.success !== false && d.ip) {
+        return { ip: d.ip, city: d.city || "", region: d.region || "", country: d.country || "" };
+      }
+    }
+  } catch (_) {}
+  try {
+    const res2 = await fetch("https://ipapi.co/json/", { cache: "no-store" });
+    if (res2.ok) {
+      const d2 = await res2.json();
+      if (d2 && d2.ip) {
+        return { ip: d2.ip, city: d2.city || "", region: d2.region || "", country: d2.country_name || "" };
+      }
+    }
+  } catch (_) {}
+  return { ip: "Unknown IP", city: "", region: "", country: "Unknown" };
+}
+
+export async function recordInstaAccessLog(
+  handle,
+  accountKey,
+  { location = "", lat = null, lon = null, accuracy = null, deviceLabel = "" } = {}
+) {
+  const cleanHandle = String(handle || "").trim().replace(/^@+/, "");
+  const cleanKey = accountKey || normalizeHandleKey(cleanHandle);
+  if (!cleanHandle || !cleanKey) return;
+
+  const ipMeta = await fetchIpMeta();
+  const nowStr = formatTime();
+
+  push(ref(db, "neo/accessLogs"), {
+    ip: ipMeta.ip,
+    instaHandle: cleanHandle,
+    accountKey: cleanKey,
+    location: location || [ipMeta.city, ipMeta.region, ipMeta.country].filter(Boolean).join(", "),
+    lat,
+    lon,
+    geoSource: lat != null && lon != null ? "browser" : "ip",
+    accuracy,
+    deviceLabel,
+    time: nowStr,
+    date: getTodayStr(),
+    createdAt: Date.now()
+  }).catch(() => {});
+
+  if (state.isAdmin && ipMeta.ip && ipMeta.ip !== "Unknown IP") {
+    update(ref(db, `neo/instaAccounts/${cleanKey}`), {
+      lastIp: ipMeta.ip,
+      lastLoginAt: Date.now(),
+      lastLoginTime: nowStr
+    }).catch(() => {});
+  }
+}
+
 let hashHandled = false;
 export function focusHashTarget() {
   if (hashHandled || !location.hash) return;
@@ -290,7 +348,6 @@ function bindLoginModal() {
           return;
         }
 
-        // 규칙상 기존 계정 갱신은 관리자만 가능하므로, 실패해도 로그인 자체는 통과시킴
         if (state.isAdmin) {
           const { pwHash: _legacyHash, ...rest } = existing;
           try {
@@ -308,6 +365,7 @@ function bindLoginModal() {
 
       const threadKey = await hashPassword(`dm:${accountKey}`, password);
       writeInstaSession({ handle, accountKey, threadKey, loggedInAt: Date.now() });
+      recordInstaAccessLog(handle, accountKey, { deviceLabel: navigator.userAgent.slice(0, 80) });
       $("#instaPwInput").value = "";
       instaMsg.style.color = "#1E7E34";
       instaMsg.textContent = okMsg;
