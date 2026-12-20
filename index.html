@@ -38,16 +38,6 @@
       word-break: break-word; flex: 1;
     }
     .status-meta { font-size: 12px; font-weight: 700; opacity: .68; }
-    .reaction-bar {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    }
-    .reaction-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 11px; border-radius: 999px; border: 1.5px solid var(--ink);
-      background: rgba(255,255,255,.85); font-size: 13px; font-weight: 800; cursor: pointer;
-    }
-    .reaction-btn.is-active { background: #000; color: #FFF; }
-    .reaction-count { font-family: 'Orbitron', sans-serif; font-size: 11px; }
 
     .status-form { display: flex; gap: 8px; flex-wrap: wrap; }
     .status-form input { flex: 1; min-width: 180px; }
@@ -90,7 +80,6 @@
         <div class="section-title"><span>STATUS</span></div>
         <div id="statusText" class="status-text">불러오는 중...</div>
         <div id="statusMeta" class="status-meta"></div>
-        <div id="reactionBar" class="reaction-bar"></div>
         <form id="statusForm" class="status-form admin-only-control">
           <input type="text" id="statusInput" maxlength="200" placeholder="현재 상태 업데이트..." required />
           <button type="submit" class="action-btn">저장</button>
@@ -120,20 +109,12 @@
   <script type="module">
     import {
       db, ref, set, push, remove, onValue, query, limitToLast,
-      mountShell, onSessionChange, getSession, escapeHtml, formatTime
+      mountShell, getSession, escapeHtml, formatTime
     } from "./shared.js";
 
     if (mountShell({ active: "home" })) {
-      const EMOJIS = [
-        { key: "fire", label: "🔥" },
-        { key: "heart", label: "❤️" },
-        { key: "thumbs", label: "👍" },
-        { key: "eyes", label: "👀" }
-      ];
-
       const statusText = document.getElementById("statusText");
       const statusMeta = document.getElementById("statusMeta");
-      const reactionBar = document.getElementById("reactionBar");
       const statusForm = document.getElementById("statusForm");
       const statusInput = document.getElementById("statusInput");
 
@@ -148,67 +129,7 @@
       const gpsStatusText = document.getElementById("gpsStatusText");
       const retryGpsBtn = document.getElementById("retryGpsBtn");
 
-      let currentSession = getSession();
-      let reactionsData = {};
       let accessRecordedInSession = false;
-
-      function getActorKey() {
-        if (currentSession.isAdmin) return "admin";
-        if (currentSession.insta?.accountKey) return `insta_${currentSession.insta.accountKey}`;
-        let anon = sessionStorage.getItem("ne10o8_anon_id");
-        if (!anon) {
-          anon = `anon_${Math.random().toString(36).slice(2, 10)}`;
-          sessionStorage.setItem("ne10o8_anon_id", anon);
-        }
-        return anon;
-      }
-
-      function renderReactions() {
-        const actorKey = getActorKey();
-        reactionBar.innerHTML = EMOJIS.map((item) => {
-          const bucket = reactionsData?.[item.key] || {};
-          const count = Object.keys(bucket).length;
-          const active = Boolean(bucket[actorKey]);
-          return `
-            <button type="button" class="reaction-btn${active ? " is-active" : ""}" data-emoji="${item.key}">
-              <span>${item.label}</span>
-              <span class="reaction-count">${count}</span>
-            </button>`;
-        }).join("");
-      }
-
-      onSessionChange((session) => {
-        currentSession = session;
-        renderReactions();
-      });
-
-      onValue(ref(db, "neo/statusReactions"), (snap) => {
-        reactionsData = snap.val() || {};
-        renderReactions();
-      });
-
-      reactionBar.addEventListener("click", async (e) => {
-        const btn = e.target.closest("[data-emoji]");
-        if (!btn) return;
-        const emojiKey = btn.dataset.emoji;
-        const actorKey = getActorKey();
-        const targetRef = ref(db, `neo/statusReactions/${emojiKey}/${actorKey}`);
-        const exists = Boolean(reactionsData?.[emojiKey]?.[actorKey]);
-
-        try {
-          if (exists) {
-            await remove(targetRef);
-          } else {
-            await set(targetRef, {
-              emoji: emojiKey,
-              actor: currentSession.isAdmin ? "ADMIN" : (currentSession.insta?.handle || "GUEST"),
-              updatedAt: Date.now()
-            });
-          }
-        } catch (err) {
-          console.error("[statusReactions]", err);
-        }
-      });
 
       // STATUS
       onValue(ref(db, "neo/status"), (snap) => {
@@ -224,7 +145,8 @@
 
       statusForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!currentSession.isAdmin) return;
+        const session = getSession();
+        if (!session.isAdmin) return;
         const text = statusInput.value.trim();
         if (!text) return;
         await set(ref(db, "neo/status"), { text, time: formatTime(), updatedAt: Date.now() });
@@ -253,7 +175,8 @@
 
       historyForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (!currentSession.isAdmin) return;
+        const session = getSession();
+        if (!session.isAdmin) return;
         const text = historyInput.value.trim();
         if (!text) return;
         await push(ref(db, "neo/history"), { text, time: formatTime(), createdAt: Date.now() });
@@ -262,7 +185,7 @@
 
       historyList.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-del-history]");
-        if (!btn || !currentSession.isAdmin) return;
+        if (!btn || !getSession().isAdmin) return;
         remove(ref(db, `neo/history/${btn.dataset.delHistory}`)).catch(console.error);
       });
 
@@ -290,16 +213,17 @@
         e.preventDefault();
         const text = visitInput.value.trim();
         if (!text) return;
-        const author = currentSession.isAdmin
+        const session = getSession();
+        const author = session.isAdmin
           ? "ADMIN"
-          : (currentSession.insta?.handle ? `@${currentSession.insta.handle}` : "GUEST");
+          : (session.insta?.handle ? `@${session.insta.handle}` : "GUEST");
         await push(ref(db, "neo/visits"), { author, text, time: formatTime(), createdAt: Date.now() });
         visitInput.value = "";
       });
 
       visitList.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-del-visit]");
-        if (!btn || !currentSession.isAdmin) return;
+        if (!btn || !getSession().isAdmin) return;
         remove(ref(db, `neo/visits/${btn.dataset.delVisit}`)).catch(console.error);
       });
 
