@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getDatabase, ref, get, set, push, remove, onValue, update
+  getDatabase, ref, get, set, push, remove, onValue, update, query, limitToLast
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
@@ -21,6 +21,7 @@ const db = getDatabase(app);
 const auth = getAuth(app);
 
 export const KEYS = {
+  TERMS: "ne10o8_terms_agreed",
   INSTA_SESSION: "ne10o8_insta_session",
   GH_PAT_SESSION: "ne10o8_gh_pat_session",
   RTDB_ROOT: "neo",
@@ -37,7 +38,7 @@ export const KEYS = {
   DM_THREADS: "neo/dmThreads"
 };
 
-export { app, db, auth, ref, get, set, push, remove, onValue, update };
+export { app, db, auth, ref, get, set, push, remove, onValue, update, query, limitToLast };
 
 const INSTA_SESSION_KEY = KEYS.INSTA_SESSION;
 const sessionListeners = new Set();
@@ -52,6 +53,27 @@ export function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+export function getTodayStr(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function formatTime(date = new Date()) {
+  return new Date(date).toLocaleTimeString("ko-KR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+}
+
+export function getReplyCount(post) {
+  const replies = post?.replies;
+  if (!replies || typeof replies !== "object") return 0;
+  return Object.keys(replies).length;
 }
 
 function readInstaSession() {
@@ -297,7 +319,7 @@ export function mountShell(options = {}) {
   if (!header) return false;
 
   const navItems = [
-    { key: "index", label: "HOME", href: "./index.html" },
+    { key: "home", label: "HOME", href: "./index.html" },
     { key: "playlist", label: "PLAYLIST", href: "./playlist.html" },
     { key: "dm", label: "DM", href: "./dm.html" },
     { key: "qna", label: "Q&A", href: "./qna.html" },
