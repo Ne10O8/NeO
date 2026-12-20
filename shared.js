@@ -45,6 +45,7 @@ const sessionListeners = new Set();
 
 let currentAuthUser = null;
 let loginModalEl = null;
+let latestStatus = { code: "-", sub: "", color: "#000000" };
 
 export function escapeHtml(str) {
   return String(str ?? "")
@@ -132,6 +133,14 @@ export function getActorLabel() {
   return raw.startsWith("@") ? raw : `@${raw}`;
 }
 
+function syncStatusChip() {
+  const chip = document.getElementById("shellStatusChip");
+  if (!chip) return;
+  const code = (latestStatus.code || "-").trim() || "-";
+  chip.textContent = code;
+  chip.style.color = latestStatus.color || "#000000";
+}
+
 function syncBodyFlags() {
   const s = getSession();
   document.body.classList.toggle("auth-mode", s.loggedIn);
@@ -140,7 +149,11 @@ function syncBodyFlags() {
   const badgeEl = document.getElementById("shellActorBadge");
   const authBtn = document.getElementById("shellAuthBtn");
   if (badgeEl) badgeEl.textContent = getActorLabel();
-  if (authBtn) authBtn.textContent = s.loggedIn ? "LOGOUT" : "LOGIN";
+  if (authBtn) {
+    authBtn.textContent = s.loggedIn ? "LOGOUT" : "LOGIN";
+    authBtn.classList.toggle("is-auth", s.isAdmin);
+    authBtn.classList.toggle("is-insta", !s.isAdmin && Boolean(s.insta));
+  }
 }
 
 function notifySessionChange() {
@@ -154,6 +167,11 @@ function notifySessionChange() {
 onAuthStateChanged(auth, (user) => {
   currentAuthUser = user || null;
   notifySessionChange();
+});
+
+onValue(ref(db, KEYS.STATUS), (snap) => {
+  if (snap.exists()) latestStatus = { ...latestStatus, ...snap.val() };
+  syncStatusChip();
 });
 
 export function onSessionChange(callback) {
@@ -192,7 +210,7 @@ function ensureLoginModal() {
     .neo-insta-signup-wrap { margin-top: 2px; }
     .insta-signup-link {
       display: inline-block; font-size: 12px; font-weight: 700;
-      opacity: .75; text-decoration: underline; text-underline-offset: 3px;
+      opacity: .75; text-decoration: underline; text-underline-offset: 3px; color: inherit;
     }
     .insta-signup-link:hover { opacity: 1; }
     .neo-modal-divider { border: none; border-top: 1.5px dashed rgba(0,0,0,.25); margin: 2px 0; }
@@ -224,7 +242,7 @@ function ensureLoginModal() {
         <span class="neo-modal-label">어드민 로그인 (Firebase Auth)</span>
         <input type="email" id="neoAdminEmail" placeholder="admin@example.com" autocomplete="username" required />
         <input type="password" id="neoAdminPassword" placeholder="비밀번호" autocomplete="current-password" required />
-        <button type="submit" class="pl-btn-dark" style="padding:9px 12px;">어드민 로그인</button>
+        <button type="submit" class="action-btn">어드민 로그인</button>
       </form>
 
       <div id="neoModalStatus" class="neo-modal-status"></div>
@@ -319,30 +337,40 @@ export function mountShell(options = {}) {
   if (!header) return false;
 
   const navItems = [
-    { key: "home", label: "HOME", href: "./index.html" },
     { key: "playlist", label: "PLAYLIST", href: "./playlist.html" },
     { key: "dm", label: "DM", href: "./dm.html" },
     { key: "qna", label: "Q&A", href: "./qna.html" },
-    { key: "lib", label: "LIB", href: "./lib.html" },
-    { key: "logs", label: "LOGS", href: "./logs.html" }
+    { key: "lib", label: "LIB", href: "./lib.html" }
   ];
 
   header.innerHTML = `
     <div class="shell-header-inner">
-      <a href="./index.html" class="shell-brand">NE10O8</a>
-      <nav class="shell-nav">
-        ${navItems.map((item) => `
-          <a href="${item.href}" class="shell-nav-link${active === item.key ? " is-active" : ""}">${item.label}</a>
-        `).join("")}
-      </nav>
-      <div class="shell-user-box">
-        <span id="shellActorBadge" class="shell-actor-badge">${escapeHtml(getActorLabel())}</span>
-        <button type="button" id="shellAuthBtn" class="shell-auth-btn">LOGIN</button>
+      <a href="./index.html" class="logo-wrap shell-brand" aria-label="NE10O8">
+        <img
+          src="./Ne10O8%20logo.png"
+          alt="NE10O8"
+          class="logo-img"
+          onerror="this.remove(); this.parentElement.textContent='NE10O8';"
+        />
+      </a>
+      <div class="shell-nav-wrap">
+        <nav class="shell-nav">
+          ${navItems.map((item) => `
+            <a href="${item.href}" class="shell-nav-link${active === item.key ? " is-active" : ""}">${item.label}</a>
+          `).join("")}
+          <a href="./logs.html" class="shell-logs-link${active === "logs" ? " is-active" : ""}">LOGS</a>
+        </nav>
+        <div class="shell-user-box">
+          <a href="./index.html" id="shellStatusChip" class="status-chip">-</a>
+          <span id="shellActorBadge" class="shell-actor-badge">${escapeHtml(getActorLabel())}</span>
+          <button type="button" id="shellAuthBtn" class="shell-auth-btn">LOGIN</button>
+        </div>
       </div>
     </div>
   `;
 
   ensureLoginModal();
+  syncStatusChip();
   syncBodyFlags();
 
   const authBtn = document.getElementById("shellAuthBtn");
