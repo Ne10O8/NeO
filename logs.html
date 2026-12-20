@@ -36,8 +36,19 @@
     .sub-block-head {
       font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: .04em;
       padding-bottom: 8px; border-bottom: 1.5px dashed rgba(0,0,0,.3);
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
     }
+    .head-tools {
+      display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .filter-toggle {
+      font-family: 'Pretendard', sans-serif; font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      background: #FFF; border: 1.2px solid var(--ink); border-radius: 999px; padding: 4px 10px;
+      user-select: none;
+    }
+    .filter-toggle input { cursor: pointer; accent-color: #000; }
+
     .unified-map-box {
       width: 100%; height: clamp(290px, 40vh, 420px); border: 1.5px solid var(--ink); border-radius: 10px;
       overflow: hidden; background: var(--card-qa); z-index: 1;
@@ -56,12 +67,18 @@
     table.log-table tr:last-child td { border-bottom: none; }
     table.log-table tr.clickable-row { cursor: pointer; }
     table.log-table tr.clickable-row:hover td { background: var(--card-main); }
+    table.log-table tr.is-admin-row td { background: rgba(245, 210, 31, 0.14); }
+    table.log-table tr.is-admin-row.clickable-row:hover td { background: rgba(245, 210, 31, 0.28); }
 
     .handle-pill {
       display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: 12px;
       background: var(--card-history); border: 1px solid var(--ink); border-radius: 999px; padding: 2px 8px;
     }
     .handle-pill.is-empty { background: #EFEFE8; opacity: .7; }
+    .handle-pill.is-admin {
+      font-family: 'Orbitron', sans-serif; font-size: 10.5px; font-weight: 800;
+      background: var(--badge-admin, #F5D21F); color: #000;
+    }
     .link-badge {
       display: inline-flex; align-items: center; justify-content: center; min-width: 26px;
       font-family: 'Orbitron', sans-serif; font-size: 10.5px; font-weight: 800;
@@ -100,7 +117,16 @@
       <div class="section-title"><span>ACCESS LOGS</span></div>
 
       <div class="sub-block">
-        <div class="sub-block-head"><span>IP &amp; MAP · LINKED</span><span id="ipCountLabel">0</span></div>
+        <div class="sub-block-head">
+          <span>IP &amp; MAP · LINKED</span>
+          <div class="head-tools">
+            <label class="filter-toggle">
+              <input type="checkbox" id="hideAdminLogsCheck" />
+              <span>어드민 로그 숨기기</span>
+            </label>
+            <span id="ipCountLabel">0</span>
+          </div>
+        </div>
         <div id="unifiedAccessMap" class="unified-map-box"></div>
         <div class="table-wrap">
           <table class="log-table">
@@ -110,7 +136,7 @@
                 <th>TIME</th>
                 <th>IP</th>
                 <th>LOCATION</th>
-                <th>INSTA</th>
+                <th>ACCOUNT / INSTA</th>
                 <th>연동</th>
                 <th>DEVICE</th>
                 <th></th>
@@ -128,7 +154,6 @@
             <thead>
               <tr>
                 <th>HANDLE</th>
-                <th>PASSWORD</th>
                 <th>연동</th>
                 <th>LINKED IPS</th>
                 <th>LOGINS</th>
@@ -160,6 +185,7 @@
       let accessLogs = [];
       let instaAccounts = [];
       let errorReports = [];
+      let hideAdminLogs = false;
       let unsubs = [];
       let unifiedMap = null;
       let markerGroup = null;
@@ -171,13 +197,27 @@
       const ipCountLabel = document.getElementById("ipCountLabel");
       const instaCountLabel = document.getElementById("instaCountLabel");
       const errorCountLabel = document.getElementById("errorCountLabel");
+      const hideAdminLogsCheck = document.getElementById("hideAdminLogsCheck");
       const gateMsg = document.getElementById("gateMsg");
       const openLogsLoginBtn = document.getElementById("openLogsLoginBtn");
 
       openLogsLoginBtn.addEventListener("click", openLoginModal);
 
+      hideAdminLogsCheck.addEventListener("change", () => {
+        hideAdminLogs = hideAdminLogsCheck.checked;
+        renderIpSection();
+      });
+
       function norm(raw) {
         return String(raw || "").trim().replace(/^@+/, "").toLowerCase();
+      }
+
+      function isAdminLog(row) {
+        if (!row) return false;
+        if (row.isAdmin === true || row.role === "admin") return true;
+        const h = norm(row.instaHandle);
+        const k = norm(row.accountKey);
+        return h === "admin" || k === "admin";
       }
 
       function toArrayDesc(snap) {
@@ -213,6 +253,7 @@
         });
 
         accessLogs.forEach((log) => {
+          if (isAdminLog(log)) return;
           const k = norm(log.accountKey || log.instaHandle);
           if (k && log.ip && log.ip !== "Unknown IP") {
             const set = ipsByKey.get(k) || new Set();
@@ -259,19 +300,26 @@
             const lon = Number(row.lon);
             if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
 
+            const adminFlag = isAdminLog(row);
             const directKey = norm(row.accountKey || row.instaHandle);
-            const fallbackKey = !directKey && row.ip ? [...(keysByIp.get(row.ip) || [])][0] : "";
+            const fallbackKey = !adminFlag && !directKey && row.ip ? [...(keysByIp.get(row.ip) || [])][0] : "";
             const matchedKey = directKey || fallbackKey;
-            const displayHandle = accByKey.get(matchedKey)?.handle || row.instaHandle || matchedKey;
-            const isLinked = Boolean(matchedKey && linkedKeys.has(matchedKey));
+            const displayHandle = adminFlag ? "ADMIN" : (accByKey.get(matchedKey)?.handle || row.instaHandle || matchedKey);
+            const isLinked = !adminFlag && Boolean(matchedKey && linkedKeys.has(matchedKey));
 
             const marker = L.circleMarker([lat, lon], {
-              radius: 9, color: "#000", weight: 2, fillColor: "#F5D21F", fillOpacity: 0.92
+              radius: 9,
+              color: "#000",
+              weight: 2,
+              fillColor: adminFlag ? "#1A73E8" : "#F5D21F",
+              fillOpacity: 0.92
             }).addTo(markerGroup);
             marker.bindPopup(
               `#${idx + 1} · IP: ${escapeHtml(row.ip || "Unknown IP")}<br/>` +
               `${escapeHtml(row.location || "")}<br/>` +
-              `${displayHandle ? `계정: <strong>@${escapeHtml(displayHandle)}</strong> (${isLinked ? "O" : "X"})<br/>` : ""}` +
+              (adminFlag
+                ? `<strong>[ADMIN]</strong><br/>`
+                : (displayHandle ? `계정: <strong>@${escapeHtml(displayHandle)}</strong> (${isLinked ? "O" : "X"})<br/>` : "")) +
               `<span style="font-size:11px;">${escapeHtml(row.time || "")}</span>`
             );
             markersByLogId.set(row.id, marker);
@@ -287,43 +335,58 @@
 
       function renderIpSection() {
         const { accByKey, linkedKeys, keysByIp } = buildLinks();
-        ipCountLabel.textContent = `${accessLogs.length}`;
+        const visibleLogs = hideAdminLogs ? accessLogs.filter((r) => !isAdminLog(r)) : accessLogs;
+        ipCountLabel.textContent = hideAdminLogs
+          ? `${visibleLogs.length} / 전체 ${accessLogs.length}`
+          : `${accessLogs.length}`;
 
-        if (!accessLogs.length) {
-          ipLogBody.innerHTML = '<tr><td colspan="8" style="opacity:.65;">접속 로그가 없습니다.</td></tr>';
+        if (!visibleLogs.length) {
+          ipLogBody.innerHTML = '<tr><td colspan="8" style="opacity:.65;">표시할 접속 로그가 없습니다.</td></tr>';
           if (markerGroup) markerGroup.clearLayers();
           return;
         }
 
-        ipLogBody.innerHTML = accessLogs.map((row, idx) => {
+        ipLogBody.innerHTML = visibleLogs.map((row, idx) => {
           const lat = Number(row.lat);
           const lon = Number(row.lon);
           const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
+          const adminFlag = isAdminLog(row);
 
           const directKey = norm(row.accountKey || row.instaHandle);
-          const fallbackKey = !directKey && row.ip ? [...(keysByIp.get(row.ip) || [])][0] : "";
+          const fallbackKey = !adminFlag && !directKey && row.ip ? [...(keysByIp.get(row.ip) || [])][0] : "";
           const matchedKey = directKey || fallbackKey;
           const displayHandle = accByKey.get(matchedKey)?.handle || row.instaHandle || matchedKey;
-          const isLinked = Boolean(matchedKey && linkedKeys.has(matchedKey));
+          const isLinked = !adminFlag && Boolean(matchedKey && linkedKeys.has(matchedKey));
+
+          const trClasses = [
+            hasCoords ? "clickable-row" : "",
+            adminFlag ? "is-admin-row" : ""
+          ].filter(Boolean).join(" ");
 
           return `
-            <tr class="${hasCoords ? "clickable-row" : ""}" data-id="${escapeHtml(row.id)}" data-lat="${hasCoords ? lat : ""}" data-lon="${hasCoords ? lon : ""}">
+            <tr class="${trClasses}" data-id="${escapeHtml(row.id)}" data-lat="${hasCoords ? lat : ""}" data-lon="${hasCoords ? lon : ""}">
               <td><strong>${idx + 1}</strong></td>
               <td style="white-space:nowrap;">${escapeHtml(row.time || "")}</td>
               <td><span class="mono-chip">${escapeHtml(row.ip || "Unknown IP")}</span></td>
               <td>${escapeHtml(row.location || "")}</td>
               <td>${
-                displayHandle
-                  ? `<span class="handle-pill">@${escapeHtml(displayHandle)}</span>`
-                  : `<span class="handle-pill is-empty">미연결</span>`
+                adminFlag
+                  ? `<span class="handle-pill is-admin">ADMIN</span>`
+                  : (displayHandle
+                      ? `<span class="handle-pill">@${escapeHtml(displayHandle)}</span>`
+                      : `<span class="handle-pill is-empty">미연결</span>`)
               }</td>
-              <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
+              <td>${
+                adminFlag
+                  ? `<span class="link-badge is-no">-</span>`
+                  : `<span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span>`
+              }</td>
               <td>${escapeHtml(row.deviceLabel || "")}</td>
               <td style="text-align:right;"><button type="button" class="del-btn" data-del-access="${escapeHtml(row.id)}">삭제</button></td>
             </tr>`;
         }).join("");
 
-        renderMarkersSafely(accessLogs, accByKey, linkedKeys, keysByIp);
+        renderMarkersSafely(visibleLogs, accByKey, linkedKeys, keysByIp);
       }
 
       ipLogBody.addEventListener("click", (e) => {
@@ -346,7 +409,7 @@
         instaCountLabel.textContent = `${instaAccounts.length}`;
 
         if (!instaAccounts.length) {
-          instaLogBody.innerHTML = '<tr><td colspan="8" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
+          instaLogBody.innerHTML = '<tr><td colspan="7" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
           return;
         }
 
@@ -358,7 +421,6 @@
           return `
             <tr>
               <td><span class="handle-pill">@${escapeHtml(row.handle || "")}</span></td>
-              <td><span class="mono-chip">${escapeHtml(row.password ?? "-")}</span></td>
               <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
               <td>${linkedIps.length ? linkedIps.map((ip) => `<span class="mono-chip">${escapeHtml(ip)}</span>`).join(" ") : "-"}</td>
               <td>${Number(row.loginCount) || 1}회</td>
