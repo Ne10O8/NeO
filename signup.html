@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>NE10O8 | SIGN UP</title>
+  <link rel="icon" type="image/png" href="./Ne10O8%20logo.png" />
+  <link rel="apple-touch-icon" href="./Ne10O8%20logo.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NE10O8" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#DEDEDE" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="./shared.css" />
+  <style>
+    main {
+      flex: 1;
+      padding: clamp(18px, 3.5vw, 40px);
+      max-width: 620px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .signup-card {
+      background: var(--card-main);
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: clamp(18px, 3.5vw, 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .signup-title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+    }
+
+    .signup-desc {
+      font-size: 13px;
+      opacity: .78;
+      line-height: 1.55;
+    }
+
+    .signup-form {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .signup-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .signup-label {
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .signup-req {
+      color: #D93025;
+      margin-left: 2px;
+    }
+
+    .signup-opt {
+      opacity: .6;
+      font-weight: 700;
+      font-size: 11.5px;
+    }
+
+    .signup-gender-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .signup-gender-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .signup-gender-chip input {
+      accent-color: var(--ink);
+      margin: 0;
+    }
+
+    .signup-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .signup-btn-dark {
+      flex: 1;
+      min-width: 150px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      background: #000;
+      color: #fff;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 11px 14px;
+      cursor: pointer;
+    }
+
+    .signup-btn-light {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      background: #fff;
+      color: #000;
+      border: 1.5px solid #000;
+      border-radius: 8px;
+      padding: 11px 14px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .signup-status {
+      font-size: 12.5px;
+      font-weight: 700;
+      min-height: 18px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header id="shellHeader"></header>
+
+  <main>
+    <section class="signup-card">
+      <div>
+        <div class="signup-title">SIGN UP · NO INSTA</div>
+        <p class="signup-desc">
+          인스타그램 계정이 없어도 포털 계정으로 가입할 수 있습니다.<br />
+          입력한 정보는 <code>neo/instaAccounts</code>에 저장되며, 가입 후 바로 로그인 상태로 이동합니다.
+        </p>
+      </div>
+
+      <form id="signupForm" class="signup-form" novalidate>
+        <div class="signup-field">
+          <label class="signup-label" for="suName">이름<span class="signup-req">*</span></label>
+          <input type="text" id="suName" maxlength="40" placeholder="예: 권리호" required />
+        </div>
+
+        <div class="signup-field">
+          <span class="signup-label">성별<span class="signup-req">*</span></span>
+          <div class="signup-gender-row">
+            <label class="signup-gender-chip"><input type="radio" name="gender" value="male" required /> 남성</label>
+            <label class="signup-gender-chip"><input type="radio" name="gender" value="female" /> 여성</label>
+            <label class="signup-gender-chip"><input type="radio" name="gender" value="other" /> 기타</label>
+          </div>
+        </div>
+
+        <div class="signup-field">
+          <label class="signup-label" for="suBirth">생년월일<span class="signup-req">*</span></label>
+          <input type="date" id="suBirth" required />
+        </div>
+
+        <div class="signup-field">
+          <label class="signup-label" for="suPhone">전화번호<span class="signup-req">*</span></label>
+          <input type="tel" id="suPhone" maxlength="20" placeholder="010-1234-5678" required />
+        </div>
+
+        <div class="signup-field">
+          <label class="signup-label" for="suEmail">이메일 <span class="signup-opt">(선택)</span></label>
+          <input type="email" id="suEmail" maxlength="100" placeholder="name@example.com" />
+        </div>
+
+        <div id="signupStatus" class="signup-status"></div>
+
+        <div class="signup-actions">
+          <button type="submit" id="signupSubmitBtn" class="signup-btn-dark">회원가입 완료</button>
+          <a href="./index.html" class="signup-btn-light">메인으로</a>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script type="module">
+    import { db, ref, get, set, mountShell } from "./shared.js";
+
+    if (mountShell({ active: "index" })) {
+      const $ = (id) => document.getElementById(id);
+      const form = $("signupForm");
+      const statusEl = $("signupStatus");
+      const submitBtn = $("signupSubmitBtn");
+
+      function normalizePhone(raw) {
+        return String(raw || "").replace(/\D+/g, "");
+      }
+
+      function buildPhoneKey(digits) {
+        return `phone_${digits}`;
+      }
+
+      function persistPortalSession(accountKey, profile) {
+        const payload = {
+          handle: profile.name,
+          displayName: profile.name,
+          accountKey,
+          authType: "signup",
+          signedInAt: Date.now()
+        };
+        try {
+          sessionStorage.setItem("ne10o8_insta_session", JSON.stringify(payload));
+          localStorage.setItem("ne10o8_insta_session", JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        statusEl.style.color = "#D93025";
+
+        const name = $("suName").value.trim();
+        const gender = form.querySelector('input[name="gender"]:checked')?.value || "";
+        const birthDate = $("suBirth").value.trim();
+        const phoneDigits = normalizePhone($("suPhone").value);
+        const email = $("suEmail").value.trim();
+
+        if (!name) {
+          statusEl.textContent = "이름을 입력해 주세요.";
+          $("suName").focus();
+          return;
+        }
+        if (!gender) {
+          statusEl.textContent = "성별을 선택해 주세요.";
+          return;
+        }
+        if (!birthDate) {
+          statusEl.textContent = "생년월일을 입력해 주세요.";
+          $("suBirth").focus();
+          return;
+        }
+        if (phoneDigits.length < 9 || phoneDigits.length > 15) {
+          statusEl.textContent = "올바른 전화번호를 입력해 주세요.";
+          $("suPhone").focus();
+          return;
+        }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          statusEl.textContent = "이메일 형식을 확인해 주세요.";
+          $("suEmail").focus();
+          return;
+        }
+
+        const accountKey = buildPhoneKey(phoneDigits);
+        submitBtn.disabled = true;
+        statusEl.style.color = "inherit";
+        statusEl.textContent = "가입 가능 여부 확인 중...";
+
+        try {
+          const snap = await get(ref(db, `neo/instaAccounts/${accountKey}`));
+          if (snap.exists()) {
+            statusEl.style.color = "#D93025";
+            statusEl.textContent = "이미 등록된 전화번호입니다. 로그인 모달에서 이용해 주세요.";
+            return;
+          }
+
+          const record = {
+            authType: "signup",
+            handle: name,
+            name,
+            gender,
+            birthDate,
+            phone: phoneDigits,
+            email: email || "",
+            createdAt: Date.now()
+          };
+
+          await set(ref(db, `neo/instaAccounts/${accountKey}`), record);
+          persistPortalSession(accountKey, record);
+
+          statusEl.style.color = "#137333";
+          statusEl.textContent = "회원가입 완료! 메인 페이지로 이동합니다...";
+          setTimeout(() => {
+            window.location.href = "./index.html";
+          }, 500);
+        } catch (err) {
+          console.error(err);
+          statusEl.style.color = "#D93025";
+          statusEl.textContent = "회원가입 중 오류가 발생했습니다. 다시 시도해 주세요.";
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
