@@ -1,371 +1,316 @@
-// NE10O8 공통 모듈 — Firebase, 세션, 헤더(네비), 로그인 모달을 모든 페이지가 공유합니다.
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getDatabase, ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+  getDatabase, ref, get, set, push, remove, onValue, update
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 
-export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
-
-/* ---------------- Firebase ---------------- */
-const firebaseConfig = {
-  apiKey: "AIzaSyCVBFqB1pb4X2pfsjOkVqBjr51FP9CS4Lg",
-  authDomain: "ne10o8-5c600.firebaseapp.com",
-  databaseURL: "https://ne10o8-5c600-default-rtdb.firebaseio.com",
-  projectId: "ne10o8-5c600",
-  storageBucket: "ne10o8-5c600.firebasestorage.app",
-  messagingSenderId: "161933137446",
-  appId: "1:161933137446:web:bb7be751ba797ecadaf8e7"
+const FIREBASE_CONFIG = {
+  apiKey: "YOUR_FIREBASE_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
 };
 
-export const app = initializeApp(firebaseConfig);
-export const db = getDatabase(app);
-export const auth = getAuth(app);
+const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
+const db = getDatabase(app);
+const auth = getAuth(app);
 
-/* ---------------- 상수 ---------------- */
-export const KEYS = {
-  TERMS: "ne10o8_terms_agreed_v1",
-  INSTA: "ne10o8_insta_session_v1"
-};
+export { db, ref, get, set, push, remove, onValue, update };
 
-const NAV = [
-  { key: "dm", href: "./dm.html", label: "DM" },
-  { key: "playlist", href: "./playlist.html", label: "PLAYLIST" },
-  { key: "library", href: "./library.html", label: "LIBRARY" },
-  { key: "qna", href: "./qna.html", label: "Q&A" }
-];
+const INSTA_SESSION_KEY = "ne10o8_insta_session";
+const sessionListeners = new Set();
 
-/* ---------------- 유틸 ---------------- */
+let currentAuthUser = null;
+let loginModalEl = null;
+
 export function escapeHtml(str) {
-  return String(str ?? "").replace(/[&<>"']/g, (m) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[m]));
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-export function getTodayStr() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-export function formatTime() {
-  const n = new Date();
-  const p = (v) => String(v).padStart(2, "0");
-  return `${p(n.getMonth() + 1)}.${p(n.getDate())} ${p(n.getHours())}:${p(n.getMinutes())}`;
-}
-
-// 해시처리 제거: 비밀번호를 문자열 그대로 반환
-export function hashPassword(accountKey, password) {
-  return `ne10o8:${accountKey}:${password}`;
-}
-
-export function normalizeHandleKey(handle) {
-  return encodeURIComponent(String(handle || "").trim().replace(/^@+/, "").toLowerCase());
-}
-
-export function getReplyCount(post) {
-  return post && post.replies ? Object.keys(post.replies).length : 0;
-}
-
-let hashHandled = false;
-export function focusHashTarget() {
-  if (hashHandled || !location.hash) return;
-  const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-  if (!el) return;
-  hashHandled = true;
-  el.scrollIntoView({ behavior: "smooth", block: "center" });
-  el.classList.add("flash-target");
-  setTimeout(() => el.classList.remove("flash-target"), 2000);
-}
-
-/* ---------------- 세션 ---------------- */
 function readInstaSession() {
   try {
-    const raw = sessionStorage.getItem(KEYS.INSTA);
+    const raw = sessionStorage.getItem(INSTA_SESSION_KEY) || localStorage.getItem(INSTA_SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed && parsed.handle ? parsed : null;
-  } catch (_) { return null; }
+    if (!parsed || typeof parsed !== "object") return null;
+    const handle = String(parsed.handle || parsed.displayName || "").trim();
+    if (!handle) return null;
+    const accountKey = String(parsed.accountKey || "").trim();
+    return {
+      handle,
+      displayName: String(parsed.displayName || handle).trim(),
+      accountKey,
+      authType: String(parsed.authType || "insta").trim(),
+      signedInAt: Number(parsed.signedInAt || 0)
+    };
+  } catch (_) {
+    return null;
+  }
 }
 
-function writeInstaSession(session) {
+export function writeInstaSession(sessionData) {
   try {
-    if (session) sessionStorage.setItem(KEYS.INSTA, JSON.stringify(session));
-    else sessionStorage.removeItem(KEYS.INSTA);
+    if (sessionData) {
+      const serialized = JSON.stringify(sessionData);
+      sessionStorage.setItem(INSTA_SESSION_KEY, serialized);
+      localStorage.setItem(INSTA_SESSION_KEY, serialized);
+    } else {
+      sessionStorage.removeItem(INSTA_SESSION_KEY);
+      localStorage.removeItem(INSTA_SESSION_KEY);
+    }
   } catch (_) {}
-  state.insta = session;
+  notifySessionChange();
 }
-
-const state = { isAdmin: false, insta: readInstaSession(), authReady: false };
-const listeners = new Set();
 
 export function getSession() {
+  const isAdmin = Boolean(currentAuthUser);
+  const insta = readInstaSession();
+  const loggedIn = isAdmin || Boolean(insta);
   return {
-    isAdmin: state.isAdmin,
-    insta: state.insta,
-    loggedIn: state.isAdmin || Boolean(state.insta)
+    loggedIn,
+    isAdmin,
+    authUser: currentAuthUser,
+    insta
   };
 }
 
-export function hasAnyLogin() { return getSession().loggedIn; }
-
 export function getActorLabel() {
-  if (state.isAdmin) return "ADMIN";
-  if (state.insta?.handle) return `@${state.insta.handle}`;
-  return "GUEST";
+  const s = getSession();
+  if (s.isAdmin) return "ADMIN";
+  if (!s.insta) return "GUEST";
+  const raw = s.insta.handle;
+  if (s.insta.authType === "signup") return raw;
+  return raw.startsWith("@") ? raw : `@${raw}`;
 }
 
-export function onSessionChange(cb) {
-  listeners.add(cb);
-  if (state.authReady) cb(getSession());
-  return () => listeners.delete(cb);
+function syncBodyFlags() {
+  const s = getSession();
+  document.body.classList.toggle("auth-mode", s.loggedIn);
+  document.body.classList.toggle("firebase-admin", s.isAdmin);
+
+  const badgeEl = document.getElementById("shellActorBadge");
+  const authBtn = document.getElementById("shellAuthBtn");
+  if (badgeEl) badgeEl.textContent = getActorLabel();
+  if (authBtn) authBtn.textContent = s.loggedIn ? "LOGOUT" : "LOGIN";
 }
 
-function emit() {
-  document.body.classList.toggle("firebase-admin", state.isAdmin);
-  document.body.classList.toggle("auth-mode", hasAnyLogin());
-  updateRoleBtn();
-  listeners.forEach((cb) => cb(getSession()));
+function notifySessionChange() {
+  syncBodyFlags();
+  const snapshot = getSession();
+  sessionListeners.forEach((fn) => {
+    try { fn(snapshot); } catch (err) { console.error(err); }
+  });
 }
 
 onAuthStateChanged(auth, (user) => {
-  state.isAdmin = Boolean(user);
-  state.authReady = true;
-  emit();
+  currentAuthUser = user || null;
+  notifySessionChange();
 });
 
-export async function logout() {
-  writeInstaSession(null);
-  if (state.isAdmin) {
-    try { await signOut(auth); } catch (err) { console.error(err); }
-  }
-  emit();
+export function onSessionChange(callback) {
+  sessionListeners.add(callback);
+  try { callback(getSession()); } catch (err) { console.error(err); }
+  return () => sessionListeners.delete(callback);
 }
 
-export function hasAgreedTerms() {
-  try { return localStorage.getItem(KEYS.TERMS) === "agreed"; } catch (_) { return false; }
+function normalizeHandle(raw) {
+  return String(raw || "").trim().replace(/^@+/, "").toLowerCase();
 }
 
-/* ---------------- 헤더 / 로그인 모달 ---------------- */
-let roleBtn = null;
-let loginModal = null;
+function ensureLoginModal() {
+  if (loginModalEl) return loginModalEl;
 
-function updateRoleBtn() {
-  if (!roleBtn) return;
-  if (state.isAdmin) {
-    roleBtn.textContent = "ADMIN";
-    roleBtn.classList.add("is-auth");
-    roleBtn.classList.remove("is-insta");
-  } else if (state.insta) {
-    roleBtn.textContent = `@${state.insta.handle.toUpperCase()}`;
-    roleBtn.classList.remove("is-auth");
-    roleBtn.classList.add("is-insta");
-  } else {
-    roleBtn.textContent = "GUEST";
-    roleBtn.classList.remove("is-auth", "is-insta");
-  }
-}
-
-const LOGIN_MODAL_HTML = `
-  <div class="modal-box">
-    <div class="modal-title">LOGIN</div>
-    <div class="auth-tabs">
-      <button type="button" id="tabInstaForm" class="auth-tab active">인스타 로그인</button>
-      <button type="button" id="tabEmailLogin" class="auth-tab">어드민 로그인</button>
-    </div>
-
-    <form id="instaLoginForm" style="display:flex; flex-direction:column; gap:10px;">
-      <p style="font-size:12.5px; opacity:.78;">
-        인스타 아이디·비밀번호로 로그인합니다.<br />
-        없는 계정이면 가입 후 로그인되며, 있는 계정이면 비밀번호 확인 후 로그인됩니다.
-      </p>
-      <input type="text" id="instaHandleInput" placeholder="인스타 아이디 (@없이 입력 가능)" required />
-      <input type="password" id="instaPwInput" placeholder="인스타 비밀번호" required />
-      <div class="modal-actions">
-        <button id="cancelInstaLoginBtn" class="cancel-btn" type="button">취소</button>
-        <button id="saveInstaFromModalBtn" class="action-btn" type="submit">로그인 / 가입</button>
-      </div>
-      <div id="instaModalMsg" style="font-size:12px; font-weight:700; min-height:16px;"></div>
-    </form>
-
-    <form id="loginForm" style="display:none; flex-direction:column; gap:10px;">
-      <p style="font-size:12.5px; opacity:.78;">어드민 계정 이메일과 비밀번호로 로그인하세요.</p>
-      <input type="email" id="adminEmailInput" placeholder="관리자 이메일" autocomplete="username" required />
-      <input type="password" id="adminPwInput" placeholder="비밀번호 입력" autocomplete="current-password" required />
-      <div class="modal-actions">
-        <button id="cancelLoginBtn" class="cancel-btn" type="button">취소</button>
-        <button id="confirmLoginBtn" class="action-btn" type="submit">로그인</button>
-      </div>
-    </form>
-  </div>`;
-
-export function openLoginModal() {
-  if (!loginModal) return;
-  loginModal.querySelector("#adminPwInput").value = "";
-  loginModal.querySelector("#instaPwInput").value = "";
-  switchAuthTab("insta");
-  loginModal.classList.add("open");
-  loginModal.querySelector("#instaHandleInput").focus();
-}
-
-function closeLoginModal() { loginModal?.classList.remove("open"); }
-
-export function requireLogin() {
-  if (hasAnyLogin()) return true;
-  openLoginModal();
-  return false;
-}
-
-function switchAuthTab(mode) {
-  const $ = (id) => loginModal.querySelector(id);
-  const isEmail = mode === "email";
-  $("#tabEmailLogin").classList.toggle("active", isEmail);
-  $("#tabInstaForm").classList.toggle("active", !isEmail);
-  $("#loginForm").style.display = isEmail ? "flex" : "none";
-  $("#instaLoginForm").style.display = isEmail ? "none" : "flex";
-  if (!isEmail) $("#instaModalMsg").textContent = "";
-}
-
-function bindLoginModal() {
-  const $ = (id) => loginModal.querySelector(id);
-  const instaMsg = $("#instaModalMsg");
-  const saveBtn = $("#saveInstaFromModalBtn");
-  const confirmBtn = $("#confirmLoginBtn");
-
-  $("#tabInstaForm").addEventListener("click", () => switchAuthTab("insta"));
-  $("#tabEmailLogin").addEventListener("click", () => switchAuthTab("email"));
-  $("#cancelLoginBtn").addEventListener("click", closeLoginModal);
-  $("#cancelInstaLoginBtn").addEventListener("click", closeLoginModal);
-
-  $("#loginForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const email = $("#adminEmailInput").value.trim();
-    const pw = $("#adminPwInput").value;
-    if (!email || !pw) return;
-    confirmBtn.disabled = true;
-    try {
-      await signInWithEmailAndPassword(auth, email, pw);
-      closeLoginModal();
-      $("#adminPwInput").value = "";
-    } catch (_) {
-      alert("로그인에 실패했습니다. 이메일과 비밀번호를 확인하세요.");
-      $("#adminPwInput").value = "";
-      $("#adminPwInput").focus();
-    } finally {
-      confirmBtn.disabled = false;
+  const style = document.createElement("style");
+  style.textContent = `
+    .neo-modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,.52); align-items: center; justify-content: center; padding: 16px;
     }
+    .neo-modal-backdrop.open { display: flex; }
+    .neo-modal-card {
+      width: 100%; max-width: 420px; background: var(--card-main, #fff);
+      border: 2px solid var(--ink, #000); border-radius: 16px; padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .neo-modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .neo-modal-title { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 16px; }
+    .neo-modal-close {
+      border: 1.5px solid #000; background: #fff; border-radius: 8px;
+      padding: 4px 9px; font-weight: 800; cursor: pointer;
+    }
+    .neo-modal-section { display: flex; flex-direction: column; gap: 8px; }
+    .neo-modal-label { font-size: 12px; font-weight: 800; }
+    .neo-insta-signup-wrap { margin-top: 2px; }
+    .insta-signup-link {
+      display: inline-block; font-size: 12px; font-weight: 700;
+      opacity: .75; text-decoration: underline; text-underline-offset: 3px;
+    }
+    .insta-signup-link:hover { opacity: 1; }
+    .neo-modal-divider { border: none; border-top: 1.5px dashed rgba(0,0,0,.25); margin: 2px 0; }
+    .neo-modal-status { font-size: 12px; font-weight: 700; color: #D93025; min-height: 16px; }
+  `;
+  document.head.appendChild(style);
+
+  const backdrop = document.createElement("div");
+  backdrop.className = "neo-modal-backdrop";
+  backdrop.innerHTML = `
+    <div class="neo-modal-card" role="dialog" aria-modal="true" aria-labelledby="neoModalTitle">
+      <div class="neo-modal-head">
+        <div id="neoModalTitle" class="neo-modal-title">LOGIN · NE10O8</div>
+        <button type="button" id="neoModalCloseBtn" class="neo-modal-close">✕</button>
+      </div>
+
+      <form id="neoInstaLoginForm" class="neo-modal-section">
+        <label class="neo-modal-label" for="neoInstaInput">인스타그램 아이디</label>
+        <input type="text" id="neoInstaInput" maxlength="40" placeholder="@username" required />
+        <button type="submit" class="action-btn">인스타그램으로 로그인</button>
+        <div class="neo-insta-signup-wrap">
+          <a href="./signup.html" class="insta-signup-link">인스타그램이 없으신가요?</a>
+        </div>
+      </form>
+
+      <hr class="neo-modal-divider" />
+
+      <form id="neoAdminLoginForm" class="neo-modal-section">
+        <span class="neo-modal-label">어드민 로그인 (Firebase Auth)</span>
+        <input type="email" id="neoAdminEmail" placeholder="admin@example.com" autocomplete="username" required />
+        <input type="password" id="neoAdminPassword" placeholder="비밀번호" autocomplete="current-password" required />
+        <button type="submit" class="pl-btn-dark" style="padding:9px 12px;">어드민 로그인</button>
+      </form>
+
+      <div id="neoModalStatus" class="neo-modal-status"></div>
+    </div>
+  `;
+
+  document.body.appendChild(backdrop);
+  loginModalEl = backdrop;
+
+  const statusEl = backdrop.querySelector("#neoModalStatus");
+  const closeModal = () => {
+    statusEl.textContent = "";
+    backdrop.classList.remove("open");
+  };
+
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) closeModal();
   });
+  backdrop.querySelector("#neoModalCloseBtn").addEventListener("click", closeModal);
 
-  $("#instaLoginForm").addEventListener("submit", async (e) => {
+  backdrop.querySelector("#neoInstaLoginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const handle = $("#instaHandleInput").value.trim().replace(/^@+/, "");
-    const password = $("#instaPwInput").value;
-    if (!handle || !password) return;
-    const accountKey = normalizeHandleKey(handle);
-    if (!accountKey) return;
+    statusEl.textContent = "";
+    const raw = backdrop.querySelector("#neoInstaInput").value.trim();
+    const norm = normalizeHandle(raw);
+    if (!norm) {
+      statusEl.textContent = "인스타그램 아이디를 입력해 주세요.";
+      return;
+    }
 
-    saveBtn.disabled = true;
-    instaMsg.textContent = "";
+    const accountKey = `insta_${norm.replace(/[^a-z0-9._-]/g, "_")}`;
+    const handle = raw.startsWith("@") ? raw : `@${raw}`;
+
     try {
-      const accRef = ref(db, `neo/instaAccounts/${accountKey}`);
-      const snap = await get(accRef);
-      const nowStr = formatTime();
-      let okMsg;
-
+      const snap = await get(ref(db, `neo/instaAccounts/${accountKey}`));
       if (!snap.exists()) {
-        await set(accRef, {
-          handle, password,
-          createdAt: Date.now(), createdDate: getTodayStr(), createdTime: nowStr,
-          lastLoginAt: Date.now(), lastLoginTime: nowStr, loginCount: 1
+        await set(ref(db, `neo/instaAccounts/${accountKey}`), {
+          authType: "insta",
+          handle,
+          createdAt: Date.now()
         });
-        okMsg = "새 인스타 계정이 가입되었고 로그인되었습니다.";
-      } else {
-        const existing = snap.val() || {};
-        const matches = existing.password === password;
-        if (!matches) {
-          instaMsg.style.color = "#D93025";
-          instaMsg.textContent = "이미 등록된 아이디입니다. 비밀번호가 일치하지 않습니다.";
-          $("#instaPwInput").value = "";
-          $("#instaPwInput").focus();
-          return;
-        }
-
-        if (state.isAdmin) {
-          const { pwHash: _legacyHash, ...rest } = existing;
-          try {
-            await set(accRef, {
-              ...rest, handle, password,
-              lastLoginAt: Date.now(), lastLoginTime: nowStr,
-              loginCount: (Number(existing.loginCount) || 1) + 1
-            });
-          } catch (updateErr) {
-            console.warn("instaAccounts 갱신 스킵:", updateErr);
-          }
-        }
-        okMsg = "로그인에 성공했습니다.";
       }
-
-      const threadKey = await hashPassword(`dm:${accountKey}`, password);
-      writeInstaSession({ handle, accountKey, threadKey, loggedInAt: Date.now() });
-      $("#instaPwInput").value = "";
-      instaMsg.style.color = "#1E7E34";
-      instaMsg.textContent = okMsg;
-      emit();
-      setTimeout(closeLoginModal, 500);
+      writeInstaSession({
+        handle,
+        displayName: handle,
+        accountKey,
+        authType: "insta",
+        signedInAt: Date.now()
+      });
+      closeModal();
     } catch (err) {
       console.error(err);
-      instaMsg.style.color = "#D93025";
-      instaMsg.textContent = "로그인/가입 처리 중 오류가 발생했습니다.";
-    } finally {
-      saveBtn.disabled = false;
+      statusEl.textContent = "인스타그램 로그인 처리 중 오류가 발생했습니다.";
     }
   });
+
+  backdrop.querySelector("#neoAdminLoginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    statusEl.textContent = "";
+    const email = backdrop.querySelector("#neoAdminEmail").value.trim();
+    const pw = backdrop.querySelector("#neoAdminPassword").value;
+    try {
+      await signInWithEmailAndPassword(auth, email, pw);
+      closeModal();
+    } catch (err) {
+      console.error(err);
+      statusEl.textContent = "어드민 로그인에 실패했습니다.";
+    }
+  });
+
+  return backdrop;
 }
 
-function renderStatusChip(chip, status) {
-  const code = (status?.code || "").trim();
-  chip.textContent = code || "-";
-  chip.style.color = status?.color || "#000000";
-  chip.title = (status?.sub || "").trim() || "현재 상태";
+export function openLoginModal() {
+  const modal = ensureLoginModal();
+  modal.classList.add("open");
+  const input = modal.querySelector("#neoInstaInput");
+  if (input) setTimeout(() => input.focus(), 50);
 }
 
-export function mountShell({ active = "" } = {}) {
-  if (active !== "home" && !hasAgreedTerms()) {
-    location.replace("./index.html");
-    return false;
+export async function logoutPortal() {
+  writeInstaSession(null);
+  if (currentAuthUser) {
+    try { await signOut(auth); } catch (err) { console.error(err); }
   }
+  notifySessionChange();
+}
 
+export function mountShell(options = {}) {
+  const active = options.active || "";
   const header = document.getElementById("shellHeader");
-  header.innerHTML = `
-    <a href="./index.html" class="logo-wrap" title="NE10O8 메인으로 이동">
-      <img src="./Ne10O8%20logo.svg" alt="NE10O8 로고" class="logo-img" />
-    </a>
-    <div class="header-actions">
-      <a href="./index.html" id="shellStatus" class="status-chip" aria-label="현재 상태">-</a>
-      ${NAV.map((n) => `<a href="${n.href}" class="nav-pill${active === n.key ? " is-active" : ""}">${escapeHtml(n.label)}</a>`).join("")}
-      <a href="./logs.html" class="logs-tab-btn${active === "logs" ? " is-active" : ""}">LOGS</a>
-      <button id="roleBtn" class="role-btn" type="button">GUEST</button>
-    </div>`;
+  if (!header) return false;
 
-  roleBtn = header.querySelector("#roleBtn");
-  roleBtn.addEventListener("click", () => {
-    if (hasAnyLogin()) logout();
+  const navItems = [
+    { key: "index", label: "HOME", href: "./index.html" },
+    { key: "playlist", label: "PLAYLIST", href: "./playlist.html" },
+    { key: "dm", label: "DM", href: "./dm.html" },
+    { key: "qna", label: "Q&A", href: "./qna.html" },
+    { key: "lib", label: "LIB", href: "./lib.html" },
+    { key: "logs", label: "LOGS", href: "./logs.html" }
+  ];
+
+  header.innerHTML = `
+    <div class="shell-header-inner">
+      <a href="./index.html" class="shell-brand">NE10O8</a>
+      <nav class="shell-nav">
+        ${navItems.map((item) => `
+          <a href="${item.href}" class="shell-nav-link${active === item.key ? " is-active" : ""}">${item.label}</a>
+        `).join("")}
+      </nav>
+      <div class="shell-user-box">
+        <span id="shellActorBadge" class="shell-actor-badge">${escapeHtml(getActorLabel())}</span>
+        <button type="button" id="shellAuthBtn" class="shell-auth-btn">LOGIN</button>
+      </div>
+    </div>
+  `;
+
+  ensureLoginModal();
+  syncBodyFlags();
+
+  const authBtn = document.getElementById("shellAuthBtn");
+  authBtn?.addEventListener("click", () => {
+    if (getSession().loggedIn) logoutPortal();
     else openLoginModal();
   });
 
-  loginModal = document.createElement("div");
-  loginModal.id = "loginModal";
-  loginModal.className = "modal-backdrop";
-  loginModal.innerHTML = LOGIN_MODAL_HTML;
-  document.body.appendChild(loginModal);
-  bindLoginModal();
-
-  const chip = header.querySelector("#shellStatus");
-  onValue(ref(db, "neo/status"), (snap) => {
-    if (snap.exists()) renderStatusChip(chip, snap.val());
-  });
-
-  updateRoleBtn();
   return true;
 }
