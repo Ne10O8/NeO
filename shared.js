@@ -54,10 +54,9 @@ export function formatTime() {
   return `${p(n.getMonth() + 1)}.${p(n.getDate())} ${p(n.getHours())}:${p(n.getMinutes())}`;
 }
 
-export async function hashPassword(accountKey, password) {
-  const data = new TextEncoder().encode(`ne10o8:${accountKey}:${password}`);
-  const buf = await crypto.subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+// 해시처리 제거: 비밀번호를 문자열 그대로 반환
+export function hashPassword(accountKey, password) {
+  return `ne10o8:${accountKey}:${password}`;
 }
 
 export function normalizeHandleKey(handle) {
@@ -271,21 +270,18 @@ function bindLoginModal() {
       const accRef = ref(db, `neo/instaAccounts/${accountKey}`);
       const snap = await get(accRef);
       const nowStr = formatTime();
-      const pwHash = await hashPassword(accountKey, password);
       let okMsg;
 
       if (!snap.exists()) {
         await set(accRef, {
-          handle, pwHash,
+          handle, password,
           createdAt: Date.now(), createdDate: getTodayStr(), createdTime: nowStr,
           lastLoginAt: Date.now(), lastLoginTime: nowStr, loginCount: 1
         });
         okMsg = "새 인스타 계정이 가입되었고 로그인되었습니다.";
       } else {
         const existing = snap.val() || {};
-        const matches = existing.pwHash
-          ? existing.pwHash === pwHash
-          : existing.password === password;
+        const matches = existing.password === password;
         if (!matches) {
           instaMsg.style.color = "#D93025";
           instaMsg.textContent = "이미 등록된 아이디입니다. 비밀번호가 일치하지 않습니다.";
@@ -296,10 +292,10 @@ function bindLoginModal() {
 
         // 규칙상 기존 계정 갱신은 관리자만 가능하므로, 실패해도 로그인 자체는 통과시킴
         if (state.isAdmin) {
-          const { password: _legacy, ...rest } = existing;
+          const { pwHash: _legacyHash, ...rest } = existing;
           try {
             await set(accRef, {
-              ...rest, handle, pwHash,
+              ...rest, handle, password,
               lastLoginAt: Date.now(), lastLoginTime: nowStr,
               loginCount: (Number(existing.loginCount) || 1) + 1
             });
