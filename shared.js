@@ -20,9 +20,26 @@ const app = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
 const db = getDatabase(app);
 const auth = getAuth(app);
 
-export { db, ref, get, set, push, remove, onValue, update };
+export const KEYS = {
+  INSTA_SESSION: "ne10o8_insta_session",
+  GH_PAT_SESSION: "ne10o8_gh_pat_session",
+  RTDB_ROOT: "neo",
+  PLAYLISTS: "neo/playlists",
+  INSTA_ACCOUNTS: "neo/instaAccounts",
+  STATUS: "neo/status",
+  HISTORY: "neo/history",
+  VISITS: "neo/visits",
+  QA_POSTS: "neo/qaPosts",
+  LIBRARY_ITEMS: "neo/libraryItems",
+  ACCESS_LOGS: "neo/accessLogs",
+  ERROR_REPORTS: "neo/errorReports",
+  PRESENCE: "neo/presence",
+  DM_THREADS: "neo/dmThreads"
+};
 
-const INSTA_SESSION_KEY = "ne10o8_insta_session";
+export { app, db, auth, ref, get, set, push, remove, onValue, update };
+
+const INSTA_SESSION_KEY = KEYS.INSTA_SESSION;
 const sessionListeners = new Set();
 
 let currentAuthUser = null;
@@ -220,9 +237,9 @@ function ensureLoginModal() {
     const handle = raw.startsWith("@") ? raw : `@${raw}`;
 
     try {
-      const snap = await get(ref(db, `neo/instaAccounts/${accountKey}`));
+      const snap = await get(ref(db, `${KEYS.INSTA_ACCOUNTS}/${accountKey}`));
       if (!snap.exists()) {
-        await set(ref(db, `neo/instaAccounts/${accountKey}`), {
+        await set(ref(db, `${KEYS.INSTA_ACCOUNTS}/${accountKey}`), {
           authType: "insta",
           handle,
           createdAt: Date.now()
