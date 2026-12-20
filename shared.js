@@ -33,7 +33,8 @@ export const KEYS = {
 const NAV = [
   { key: "dm", href: "./dm.html", label: "DM" },
   { key: "library", href: "./library.html", label: "LIBRARY" },
-  { key: "qna", href: "./qna.html", label: "Q&A" }
+  { key: "qna", href: "./qna.html", label: "Q&A" },
+  { key: "playlist", href: "./playlist.html", label: "PLAYLIST" }
 ];
 
 /* ---------------- 유틸 ---------------- */
