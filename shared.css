@@ -30,18 +30,30 @@ header {
   display: flex; align-items: center; justify-content: space-between;
   gap: 8px; flex-wrap: wrap; flex-shrink: 0;
   position: sticky; top: 0; z-index: 40;
-  border-bottom: 1.5px solid var(--ink);
 }
-.logo-wrap {
+.shell-header-inner {
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+.logo-wrap,
+.shell-brand {
   display: flex; align-items: center; user-select: none; height: 44px;
   text-decoration: none; transition: transform .12s ease, opacity .15s ease; flex-shrink: 0;
 }
-.logo-wrap:hover { opacity: .85; }
-.logo-wrap:active { transform: scale(.97); }
+.logo-wrap:hover,
+.shell-brand:hover { opacity: .85; }
+.logo-wrap:active,
+.shell-brand:active { transform: scale(.97); }
 .logo-img { height: clamp(92px, 12vw, 145px); width: auto; display: block; object-fit: contain; }
-.header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
-.nav-pill {
+.header-actions,
+.shell-nav-wrap { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.shell-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.shell-user-box { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.nav-pill,
+.shell-nav-link {
   font-family: 'Orbitron', sans-serif; font-weight: 700;
   font-size: clamp(10px, 1.25vw, 12.5px); letter-spacing: .04em;
   color: var(--ink); background-color: #FFF; border: 1.5px solid var(--ink);
@@ -49,20 +61,26 @@ header {
   cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
   white-space: nowrap; transition: transform .12s ease, background-color .15s ease; flex-shrink: 0;
 }
-.nav-pill:hover { transform: scale(1.03); background-color: var(--card-qa); }
-.nav-pill.is-active { background-color: var(--badge-admin); }
+.nav-pill:hover,
+.shell-nav-link:hover { transform: scale(1.03); background-color: var(--card-qa); }
+.nav-pill.is-active,
+.shell-nav-link.is-active { background-color: var(--badge-admin); }
 
 /* LOGS 탭은 관리자 전용 */
-.logs-tab-btn {
+.logs-tab-btn,
+.shell-logs-link {
   display: none; font-family: 'Orbitron', sans-serif; font-weight: 700;
   font-size: clamp(10px, 1.25vw, 12.5px); letter-spacing: .04em;
   color: #fff; background-color: #000; border: 1.5px solid #000; border-radius: 999px;
   padding: 6px clamp(10px, 1.5vw, 16px); cursor: pointer; text-decoration: none; white-space: nowrap;
   transition: transform .12s ease;
 }
-body.firebase-admin .logs-tab-btn { display: inline-flex; align-items: center; }
-.logs-tab-btn:hover { transform: scale(1.03); }
-.logs-tab-btn.is-active { background-color: var(--badge-admin); color: var(--ink); }
+body.firebase-admin .logs-tab-btn,
+body.firebase-admin .shell-logs-link { display: inline-flex; align-items: center; }
+.logs-tab-btn:hover,
+.shell-logs-link:hover { transform: scale(1.03); }
+.logs-tab-btn.is-active,
+.shell-logs-link.is-active { background-color: var(--badge-admin); color: var(--ink); }
 
 /* 헤더 상태 칩 (neo/status 실시간) */
 .status-chip {
@@ -75,105 +93,25 @@ body.firebase-admin .logs-tab-btn { display: inline-flex; align-items: center; }
   content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor;
 }
 
-.role-btn {
+.role-btn,
+.shell-auth-btn {
   font-family: 'Orbitron', sans-serif; font-weight: 700;
   font-size: clamp(10.5px, 1.35vw, 14px); letter-spacing: .06em; color: var(--ink);
   background-color: var(--badge-guest); border: none; border-radius: 999px;
   padding: 6px clamp(12px, 1.8vw, 20px); cursor: pointer; white-space: nowrap;
   transition: transform .12s ease, background-color .2s ease; flex-shrink: 0;
 }
-.role-btn:hover { transform: scale(1.03); }
-.role-btn.is-auth { background-color: var(--badge-admin); }
-.role-btn.is-insta { background-color: #E1306C; color: #fff; }
-
-/* ---------- mountShell 헤더 레이아웃 ---------- */
-.shell-header-inner {
-  width: 100%;
-  max-width: 1600px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.shell-brand {
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 800;
-  font-size: clamp(14px, 1.8vw, 18px);
-  letter-spacing: .05em;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.shell-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.shell-nav-link {
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 700;
-  font-size: clamp(10px, 1.2vw, 12px);
-  letter-spacing: .04em;
-  color: var(--ink);
-  background-color: #FFF;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  padding: 5px 12px;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: transform .12s ease, background-color .15s ease;
-}
-
-.shell-nav-link:hover {
-  transform: scale(1.03);
-  background-color: var(--card-qa);
-}
-
-.shell-nav-link.is-active {
-  background-color: var(--badge-admin);
-}
-
-.shell-user-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
+.role-btn:hover,
+.shell-auth-btn:hover { transform: scale(1.03); }
+.role-btn.is-auth,
+.shell-auth-btn.is-auth { background-color: var(--badge-admin); }
+.role-btn.is-insta,
+.shell-auth-btn.is-insta { background-color: #E1306C; color: #fff; }
 
 .shell-actor-badge {
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 800;
-  font-size: 11px;
-  color: var(--ink);
-  background-color: var(--badge-admin);
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
-  padding: 4px 10px;
-  white-space: nowrap;
-}
-
-.shell-auth-btn {
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 700;
-  font-size: 11px;
-  color: #FFF;
-  background-color: #000;
-  border: 1.5px solid #000;
-  border-radius: 999px;
-  padding: 5px 12px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.shell-auth-btn:hover {
-  opacity: .86;
+  font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 11px;
+  color: var(--ink); background-color: var(--badge-admin); border: 1.5px solid var(--ink);
+  border-radius: 999px; padding: 4px 10px; white-space: nowrap;
 }
 
 /* ---------- 공통 카드 / 폼 ---------- */
@@ -242,9 +180,10 @@ body.firebase-admin .del-btn, body.firebase-admin .reply-del-btn { display: inli
 @keyframes flash { 0%, 60% { box-shadow: 0 0 0 4px var(--badge-admin); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
 @media (max-width: 520px) {
-  .logo-wrap { height: 36px; }
+  .logo-wrap,
+  .shell-brand { height: 36px; }
   .logo-img { height: 82px; }
-  .nav-pill, .logs-tab-btn, .role-btn, .shell-nav-link, .shell-auth-btn { font-size: 9.5px; padding: 5px 8px; }
+  .nav-pill, .logs-tab-btn, .role-btn, .shell-nav-link, .shell-logs-link, .shell-auth-btn { font-size: 9.5px; padding: 5px 8px; }
   .shell-actor-badge { font-size: 10px; padding: 3px 8px; }
   .status-chip { font-size: 12px; padding: 3px 8px; }
 }
