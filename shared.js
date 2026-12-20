@@ -1,13 +1,13 @@
 // NE10O8 공통 모듈 — Firebase, 세션, 헤더(네비), 로그인 모달을 모든 페이지가 공유합니다.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
-  getDatabase, ref, get, set, push, update, remove, onValue, query, limitToLast
+  getDatabase, ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-export { ref, get, set, push, update, remove, onValue, query, limitToLast };
+export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -375,3 +375,4 @@ export function mountShell({ active = "" } = {}) {
   updateRoleBtn();
   return true;
 }
+```[cite: 6, 7, 8]
