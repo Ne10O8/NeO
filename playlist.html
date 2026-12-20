@@ -590,9 +590,10 @@
 
       function syncBuilderMode() {
         const isAdmin = getSession().isAdmin;
+        const useAudioBuilder = isAdmin && editingPl?.kind !== "request";
         plRefreshBtn.style.display = isAdmin ? "inline-flex" : "none";
-        plAdminFields.style.display = isAdmin ? "flex" : "none";
-        plUserFields.style.display = isAdmin ? "none" : "flex";
+        plAdminFields.style.display = useAudioBuilder ? "flex" : "none";
+        plUserFields.style.display = useAudioBuilder ? "none" : "flex";
       }
 
       function openBuilder(pl = null) {
@@ -604,7 +605,7 @@
         plTitleInput.value = pl ? pl.title : "";
         syncBuilderMode();
 
-        if (s.isAdmin) {
+        if (s.isAdmin && pl?.kind !== "request") {
           draftCoverUrl = pl ? (pl.coverUrl || "") : "";
           draftTracks = pl ? [...(pl.tracks || [])] : [];
           loadAssets(false);
@@ -637,15 +638,17 @@
         const title = plTitleInput.value.trim();
         if (!title) return;
 
+        const isEditingRequest = editingPl?.kind === "request";
         let payload;
-        if (s.isAdmin) {
+
+        if (s.isAdmin && !isEditingRequest) {
           payload = {
             kind: "audio",
             title,
             coverUrl: draftCoverUrl || (repoCovers[0]?.url || ""),
             tracks: draftTracks.map((t) => ({ name: t.name, url: t.url })),
-            ownerKey: "admin",
-            ownerLabel: "ADMIN",
+            ownerKey: editingPl?.ownerKey || "admin",
+            ownerLabel: editingPl?.ownerLabel || "ADMIN",
             createdAt: editingPl?.createdAt || Date.now()
           };
         } else {
@@ -665,8 +668,8 @@
             title,
             coverUrl: "",
             tracks,
-            ownerKey: getCurrentOwnerKey(),
-            ownerLabel: getActorLabel(),
+            ownerKey: editingPl?.ownerKey || getCurrentOwnerKey(),
+            ownerLabel: editingPl?.ownerLabel || getActorLabel(),
             createdAt: editingPl?.createdAt || Date.now()
           };
         }
