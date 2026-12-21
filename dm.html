@@ -124,6 +124,13 @@
       .chat-messages { max-height: 52vh; }
     }
   </style>
+  <script>
+    try {
+      if (localStorage.getItem("ne10o8_theme_v1") === "christmas") {
+        document.documentElement.classList.add("theme-christmas");
+      }
+    } catch (_) {}
+  </script>
 </head>
 <body>
 
