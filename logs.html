@@ -154,7 +154,6 @@
             <thead>
               <tr>
                 <th>HANDLE</th>
-                <th>가입 정보</th>
                 <th>연동</th>
                 <th>LINKED IPS</th>
                 <th>LOGINS</th>
@@ -164,6 +163,29 @@
               </tr>
             </thead>
             <tbody id="instaLogBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sub-block">
+        <div class="sub-block-head"><span>SIGN UP ACCOUNTS</span><span id="signupCountLabel">0</span></div>
+        <div class="table-wrap">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>이름</th>
+                <th>성별</th>
+                <th>생년월일</th>
+                <th>전화번호</th>
+                <th>이메일</th>
+                <th>가입 IP</th>
+                <th>LINKED IPS</th>
+                <th>CREATED</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="signupLogBody"></tbody>
           </table>
         </div>
       </div>
@@ -197,6 +219,8 @@
       const errorLogList = document.getElementById("errorLogList");
       const ipCountLabel = document.getElementById("ipCountLabel");
       const instaCountLabel = document.getElementById("instaCountLabel");
+      const signupLogBody = document.getElementById("signupLogBody");
+      const signupCountLabel = document.getElementById("signupCountLabel");
       const errorCountLabel = document.getElementById("errorCountLabel");
       const hideAdminLogsCheck = document.getElementById("hideAdminLogsCheck");
       const gateMsg = document.getElementById("gateMsg");
@@ -415,45 +439,59 @@
         document.getElementById("unifiedAccessMap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
 
-      function signupInfoHtml(row) {
-        if (row.authType !== "signup") return '<span style="opacity:.55;">인스타 로그인</span>';
-        const genderLabel = { male: "남성", female: "여성", other: "기타" }[row.gender] || row.gender || "-";
-        const ipLine = row.signupIp
-          ? `<span class="mono-chip">${escapeHtml(row.signupIp)}</span> ${escapeHtml(row.signupLocation || "")}`
-          : "-";
-        return `이름: <b>${escapeHtml(row.name || "-")}</b> · ${escapeHtml(genderLabel)}<br/>` +
-          `생년월일: ${escapeHtml(row.birthDate || "-")}<br/>` +
-          `전화: ${escapeHtml(row.phone || "-")}<br/>` +
-          `이메일: ${escapeHtml(row.email || "-")}<br/>` +
-          `가입 IP: ${ipLine}`;
-      }
+      const isSignupAcc = (row) => row.authType === "signup";
 
       function renderInstaSection() {
-        instaCountLabel.textContent = `${instaAccounts.length}`;
-
-        if (!instaAccounts.length) {
-          instaLogBody.innerHTML = '<tr><td colspan="8" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
-          return;
-        }
+        const rows = instaAccounts.filter((r) => !isSignupAcc(r));
+        const signups = instaAccounts.filter(isSignupAcc);
+        instaCountLabel.textContent = `${rows.length}`;
+        signupCountLabel.textContent = `${signups.length}`;
 
         const { ipsByKey } = buildLinks();
-        instaLogBody.innerHTML = instaAccounts.map((row) => {
+        const ipChips = (k) => {
+          const ips = [...(ipsByKey.get(k) || [])];
+          return ips.length ? ips.map((ip) => `<span class="mono-chip">${escapeHtml(ip)}</span>`).join(" ") : "-";
+        };
+
+        instaLogBody.innerHTML = rows.length ? rows.map((row) => {
           const k = norm(row.id || row.handle);
-          const linkedIps = [...(ipsByKey.get(k) || [])];
           const isLinked = Boolean(k && row.handle);
           return `
             <tr>
               <td><span class="handle-pill">@${escapeHtml(row.handle || "")}</span></td>
-              <td style="font-size:12px; line-height:1.5; min-width:170px;">${signupInfoHtml(row)}</td>
               <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
-              <td>${linkedIps.length ? linkedIps.map((ip) => `<span class="mono-chip">${escapeHtml(ip)}</span>`).join(" ") : "-"}</td>
+              <td>${ipChips(k)}</td>
               <td>${Number(row.loginCount) || 1}회</td>
               <td style="white-space:nowrap;">${escapeHtml(row.createdTime || "")}</td>
               <td style="white-space:nowrap;">${escapeHtml(row.lastLoginTime || row.createdTime || "")}</td>
               <td style="text-align:right;"><button type="button" class="del-btn" data-del-insta="${escapeHtml(row.id)}">삭제</button></td>
             </tr>`;
-        }).join("");
+        }).join("") : '<tr><td colspan="7" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
+
+        const genderLabel = { male: "남성", female: "여성", other: "기타" };
+        signupLogBody.innerHTML = signups.length ? signups.map((row) => {
+          const k = norm(row.id || row.handle);
+          return `
+            <tr>
+              <td><span class="handle-pill">${escapeHtml(row.username || row.handle || "")}</span></td>
+              <td>${escapeHtml(row.name || "-")}</td>
+              <td>${escapeHtml(genderLabel[row.gender] || row.gender || "-")}</td>
+              <td style="white-space:nowrap;">${escapeHtml(row.birthDate || "-")}</td>
+              <td style="white-space:nowrap;">${escapeHtml(row.phone || "-")}</td>
+              <td>${escapeHtml(row.email || "-")}</td>
+              <td>${row.signupIp ? `<span class="mono-chip">${escapeHtml(row.signupIp)}</span><br/><span style="font-size:11px; opacity:.7;">${escapeHtml(row.signupLocation || "")}</span>` : "-"}</td>
+              <td>${ipChips(k)}</td>
+              <td style="white-space:nowrap;">${escapeHtml(row.createdTime || "")}</td>
+              <td style="text-align:right;"><button type="button" class="del-btn" data-del-insta="${escapeHtml(row.id)}">삭제</button></td>
+            </tr>`;
+        }).join("") : '<tr><td colspan="10" style="opacity:.65;">가입한 계정이 없습니다.</td></tr>';
       }
+
+      signupLogBody.addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-del-insta]");
+        if (!delBtn) return;
+        remove(ref(db, `neo/instaAccounts/${delBtn.dataset.delInsta}`)).catch(console.error);
+      });
 
       instaLogBody.addEventListener("click", (e) => {
         const delBtn = e.target.closest("[data-del-insta]");
@@ -513,9 +551,9 @@
         unsubs = [];
         destroyUnifiedMap();
         accessLogs = []; instaAccounts = []; errorReports = [];
-        ipLogBody.innerHTML = instaLogBody.innerHTML = "";
+        ipLogBody.innerHTML = instaLogBody.innerHTML = signupLogBody.innerHTML = "";
         errorLogList.innerHTML = "";
-        ipCountLabel.textContent = instaCountLabel.textContent = errorCountLabel.textContent = "0";
+        ipCountLabel.textContent = instaCountLabel.textContent = signupCountLabel.textContent = errorCountLabel.textContent = "0";
       }
 
       onSessionChange(({ isAdmin, loggedIn }) => {
