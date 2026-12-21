@@ -30,6 +30,9 @@ export const KEYS = {
   INSTA: "ne10o8_insta_session_v1"
 };
 
+export const ADMIN_EMAIL = "ne10o8.krh@gmail.com";
+export const SUB_ADMIN_EMAIL = "as01300108@gmail.com";
+
 const NAV = [
   { key: "playlist", href: "./playlist.html", label: "PLAYLIST" },
   { key: "dm", href: "./dm.html", label: "DM" },
@@ -97,14 +100,22 @@ export function writeInstaSession(session) {
   state.insta = session;
 }
 
-const state = { isAdmin: false, insta: readInstaSession(), authReady: false };
+const state = {
+  isAdmin: false,
+  isSubAdmin: false,
+  insta: readInstaSession(),
+  authReady: false
+};
 const listeners = new Set();
 
 export function getSession() {
+  const canViewLogs = state.isAdmin || state.isSubAdmin;
   return {
     isAdmin: state.isAdmin,
+    isSubAdmin: state.isSubAdmin,
+    canViewLogs,
     insta: state.insta,
-    loggedIn: state.isAdmin || Boolean(state.insta)
+    loggedIn: canViewLogs || Boolean(state.insta)
   };
 }
 
@@ -112,6 +123,7 @@ export function hasAnyLogin() { return getSession().loggedIn; }
 
 export function getActorLabel() {
   if (state.isAdmin) return "ADMIN";
+  if (state.isSubAdmin) return "ADMIN2";
   if (state.insta?.authType === "signup" && state.insta?.handle) return state.insta.handle;
   if (state.insta?.handle) return `@${state.insta.handle}`;
   return "GUEST";
@@ -124,21 +136,26 @@ export function onSessionChange(cb) {
 }
 
 function emit() {
+  const canViewLogs = state.isAdmin || state.isSubAdmin;
   document.body.classList.toggle("firebase-admin", state.isAdmin);
+  document.body.classList.toggle("sub-admin", state.isSubAdmin);
+  document.body.classList.toggle("can-view-logs", canViewLogs);
   document.body.classList.toggle("auth-mode", hasAnyLogin());
   updateRoleBtn();
   listeners.forEach((cb) => cb(getSession()));
 }
 
 onAuthStateChanged(auth, (user) => {
-  state.isAdmin = Boolean(user);
+  const email = String(user?.email || "").trim().toLowerCase();
+  state.isAdmin = Boolean(user) && email === ADMIN_EMAIL;
+  state.isSubAdmin = Boolean(user) && email === SUB_ADMIN_EMAIL;
   state.authReady = true;
   emit();
 });
 
 export async function logout() {
   writeInstaSession(null);
-  if (state.isAdmin) {
+  if (state.isAdmin || state.isSubAdmin) {
     try { await signOut(auth); } catch (err) { console.error(err); }
   }
   emit();
@@ -154,20 +171,21 @@ let loginModal = null;
 
 function updateRoleBtn() {
   if (!roleBtn) return;
+  roleBtn.classList.remove("is-auth", "is-subadmin", "is-insta");
   if (state.isAdmin) {
     roleBtn.textContent = "ADMIN";
     roleBtn.classList.add("is-auth");
-    roleBtn.classList.remove("is-insta");
+  } else if (state.isSubAdmin) {
+    roleBtn.textContent = "ADMIN2";
+    roleBtn.classList.add("is-subadmin");
   } else if (state.insta) {
     const label = state.insta.authType === "signup"
       ? state.insta.handle.toUpperCase()
       : `@${state.insta.handle.toUpperCase()}`;
     roleBtn.textContent = label;
-    roleBtn.classList.remove("is-auth");
     roleBtn.classList.add("is-insta");
   } else {
     roleBtn.textContent = "GUEST";
-    roleBtn.classList.remove("is-auth", "is-insta");
   }
 }
 
@@ -376,7 +394,6 @@ function bindLoginModal() {
           return;
         }
 
-        // 규칙상 기존 계정 갱신은 관리자만 가능하므로, 실패해도 로그인 자체는 통과시킴
         if (state.isAdmin) {
           const { pwHash: _legacyHash, ...rest } = existing;
           try {
