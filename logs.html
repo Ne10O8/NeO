@@ -126,7 +126,7 @@
         document.documentElement.classList.add("theme-christmas");
       }
     } catch (_) {}
-</script>
+  </script>
 </head>
 <body>
 
@@ -293,34 +293,36 @@
         const keysByIp = new Map();
 
         instaAccounts.forEach((acc) => {
-          const k = norm(acc.id || acc.handle);
+          const rawKey = String(acc.id || "").trim().toLowerCase();
+          const fallbackKey = norm(acc.handle);
+          const k = rawKey || fallbackKey;
           if (!k) return;
+
           accByKey.set(k, acc);
+          if (fallbackKey && !accByKey.has(fallbackKey)) {
+            accByKey.set(fallbackKey, acc);
+          }
           linkedKeys.add(k);
 
-          if (acc.signupIp) {
+          const addIp = (ip) => {
+            if (!ip || ip === "Unknown IP") return;
             const sSet = ipsByKey.get(k) || new Set();
-            sSet.add(acc.signupIp);
+            sSet.add(ip);
             ipsByKey.set(k, sSet);
-            const sk = keysByIp.get(acc.signupIp) || new Set();
-            sk.add(k);
-            keysByIp.set(acc.signupIp, sk);
-          }
 
-          if (acc.lastIp) {
-            const set = ipsByKey.get(k) || new Set();
-            set.add(acc.lastIp);
-            ipsByKey.set(k, set);
-
-            const kSet = keysByIp.get(acc.lastIp) || new Set();
+            const kSet = keysByIp.get(ip) || new Set();
             kSet.add(k);
-            keysByIp.set(acc.lastIp, kSet);
-          }
+            keysByIp.set(ip, kSet);
+          };
+
+          addIp(acc.signupIp);
+          addIp(acc.lastIp);
         });
 
         accessLogs.forEach((log) => {
           if (isAdminLog(log)) return;
-          const k = norm(log.accountKey || log.instaHandle);
+          const rawAccKey = String(log.accountKey || "").trim().toLowerCase();
+          const k = rawAccKey || norm(log.instaHandle);
           if (k && log.ip && log.ip !== "Unknown IP") {
             const set = ipsByKey.get(k) || new Set();
             set.add(log.ip);
@@ -367,11 +369,15 @@
             if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
 
             const adminFlag = isAdminLog(row);
-            const directKey = norm(row.accountKey || row.instaHandle);
-            const fallbackKey = !adminFlag && !directKey && row.ip ? [...(keysByIp.get(row.ip) || [])][0] : "";
-            const matchedKey = directKey || fallbackKey;
-            const displayHandle = adminFlag ? "ADMIN" : (accByKey.get(matchedKey)?.handle || row.instaHandle || matchedKey);
-            const isLinked = !adminFlag && Boolean(matchedKey && linkedKeys.has(matchedKey));
+            const rawAccKey = String(row.accountKey || "").trim().toLowerCase();
+            const directKey = rawAccKey || norm(row.instaHandle);
+            const matchedAcc = accByKey.get(directKey) || null;
+            const fallbackKey = !adminFlag && !matchedAcc && row.ip ? [...(keysByIp.get(row.ip) || [])][0] : "";
+            const resolvedAcc = matchedAcc || accByKey.get(fallbackKey) || null;
+            const matchedKey = resolvedAcc ? String(resolvedAcc.id || fallbackKey).toLowerCase() : (directKey || fallbackKey);
+            const displayHandle = adminFlag ? "ADMIN" : (resolvedAcc?.username || resolvedAcc?.handle || row.instaHandle || matchedKey);
+            const isSignup = !adminFlag && (resolvedAcc?.authType === "signup" || String(resolvedAcc?.id || matchedKey).startsWith("id_"));
+            const isLinked = !adminFlag && Boolean(resolvedAcc || (matchedKey && linkedKeys.has(matchedKey)));
 
             const marker = L.circleMarker([lat, lon], {
               radius: 9,
@@ -380,12 +386,17 @@
               fillColor: adminFlag ? "#1A73E8" : "#F5D21F",
               fillOpacity: 0.92
             }).addTo(markerGroup);
+
+            const accountPopupLine = displayHandle
+              ? (isSignup
+                  ? `계정: <strong>ID: ${escapeHtml(displayHandle)}</strong> (${isLinked ? "O" : "X"})<br/>`
+                  : `계정: <strong>@${escapeHtml(displayHandle)}</strong> (${isLinked ? "O" : "X"})<br/>`)
+              : "";
+
             marker.bindPopup(
               `#${idx + 1} · IP: ${escapeHtml(row.ip || "Unknown IP")}<br/>` +
               `${escapeHtml(row.location || "")}<br/>` +
-              (adminFlag
-                ? `<strong>[ADMIN]</strong><br/>`
-                : (displayHandle ? `계정: <strong>@${escapeHtml(displayHandle)}</strong> (${isLinked ? "O" : "X"})<br/>` : "")) +
+              (adminFlag ? `<strong>[ADMIN]</strong><br/>` : accountPopupLine) +
               `<span style="font-size:11px;">${escapeHtml(row.time || "")}</span>`
             );
             markersByLogId.set(row.id, marker);
@@ -397,6 +408,17 @@
 
         if (bounds.length === 1) map.setView(bounds[0], 13);
         else if (bounds.length > 1) map.fitBounds(bounds, { padding: [28, 28], maxZoom: 14 });
+      }
+
+      function formatAccountBadge(acc, fallbackHandle) {
+        if (!fallbackHandle) {
+          return '<span class="handle-pill is-empty">미연결</span>';
+        }
+        const isSignup = acc?.authType === "signup" || String(acc?.id || fallbackHandle).toLowerCase().startsWith("id_");
+        const label = isSignup
+          ? `${acc?.username || acc?.handle || fallbackHandle} · ID`
+          : `@${acc?.handle || fallbackHandle}`;
+        return `<span class="handle-pill">${escapeHtml(label)}</span>`;
       }
 
       function renderIpSection() {
@@ -418,11 +440,16 @@
           const hasCoords = Number.isFinite(lat) && Number.isFinite(lon);
           const adminFlag = isAdminLog(row);
 
-          const directKey = norm(row.accountKey || row.instaHandle);
-          const fallbackKey = !adminFlag && !directKey && row.ip ? [...(keysByIp.get(row.ip) || [])][0] : "";
-          const matchedKey = directKey || fallbackKey;
-          const displayHandle = accByKey.get(matchedKey)?.handle || row.instaHandle || matchedKey;
-          const isLinked = !adminFlag && Boolean(matchedKey && linkedKeys.has(matchedKey));
+          const rawAccKey = String(row.accountKey || "").trim().toLowerCase();
+          const directKey = rawAccKey || norm(row.instaHandle);
+          const matchedAcc = accByKey.get(directKey) || null;
+          const fallbackKey = !adminFlag && !matchedAcc && row.ip
+            ? [...(keysByIp.get(row.ip) || [])].find((k) => k === directKey) || [...(keysByIp.get(row.ip) || [])][0] || ""
+            : "";
+          const resolvedAcc = matchedAcc || accByKey.get(fallbackKey) || null;
+          const matchedKey = resolvedAcc ? String(resolvedAcc.id || fallbackKey).toLowerCase() : (directKey || fallbackKey);
+          const displayHandle = resolvedAcc?.username || resolvedAcc?.handle || row.instaHandle || matchedKey;
+          const isLinked = !adminFlag && Boolean(resolvedAcc || (matchedKey && linkedKeys.has(matchedKey)));
 
           const trClasses = [
             hasCoords ? "clickable-row" : "",
@@ -438,9 +465,7 @@
               <td>${
                 adminFlag
                   ? `<span class="handle-pill is-admin">ADMIN</span>`
-                  : (displayHandle
-                      ? `<span class="handle-pill">@${escapeHtml(displayHandle)}</span>`
-                      : `<span class="handle-pill is-empty">미연결</span>`)
+                  : formatAccountBadge(resolvedAcc, displayHandle)
               }</td>
               <td>${
                 adminFlag
@@ -478,12 +503,6 @@
         const signups = instaAccounts.filter(isSignupAcc);
         instaCountLabel.textContent = `${rows.length}`;
         signupCountLabel.textContent = `${signups.length}`;
-
-        const { ipsByKey } = buildLinks();
-        const ipChips = (k) => {
-          const ips = [...(ipsByKey.get(k) || [])];
-          return ips.length ? ips.map((ip) => `<span class="mono-chip">${escapeHtml(ip)}</span>`).join(" ") : "-";
-        };
 
         const pwCell = (row) => row.password
           ? `<span class="pw-chip">${escapeHtml(row.password)}</span>`
@@ -550,7 +569,7 @@
         if (!row) { closeAccountDetail(); return; }
 
         const { ipsByKey } = buildLinks();
-        const k = norm(row.id || row.handle);
+        const k = String(row.id || norm(row.handle)).toLowerCase();
         const ips = [...(ipsByKey.get(k) || [])];
 
         const keys = [
