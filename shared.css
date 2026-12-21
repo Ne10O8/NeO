@@ -8,6 +8,7 @@
   --card-qa: #E8E4D5;
   --badge-guest: #5DA832;
   --badge-admin: #F5D21F;
+  --badge-subadmin: #F59E0B;
   --ink: #000000;
 }
 
@@ -51,7 +52,7 @@ header {
 .nav-pill:hover { transform: scale(1.03); background-color: var(--card-qa); }
 .nav-pill.is-active { background-color: var(--badge-admin); }
 
-/* LOGS 탭은 관리자 전용 */
+/* LOGS 탭은 어드민 + 어드민2 전용 */
 .logs-tab-btn {
   display: none; font-family: 'Orbitron', sans-serif; font-weight: 700;
   font-size: clamp(10px, 1.25vw, 12.5px); letter-spacing: .04em;
@@ -59,7 +60,8 @@ header {
   padding: 6px clamp(10px, 1.5vw, 16px); cursor: pointer; text-decoration: none; white-space: nowrap;
   transition: transform .12s ease;
 }
-body.firebase-admin .logs-tab-btn { display: inline-flex; align-items: center; }
+body.firebase-admin .logs-tab-btn,
+body.can-view-logs .logs-tab-btn { display: inline-flex; align-items: center; }
 .logs-tab-btn:hover { transform: scale(1.03); }
 .logs-tab-btn.is-active { background-color: var(--badge-admin); color: var(--ink); }
 
@@ -83,6 +85,7 @@ body.firebase-admin .logs-tab-btn { display: inline-flex; align-items: center; }
 }
 .role-btn:hover { transform: scale(1.03); }
 .role-btn.is-auth { background-color: var(--badge-admin); }
+.role-btn.is-subadmin { background-color: var(--badge-subadmin); color: #000; }
 .role-btn.is-insta { background-color: #E1306C; color: #fff; }
 
 /* ---------- 공통 카드 / 폼 ---------- */
