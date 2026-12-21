@@ -186,6 +186,11 @@
         </div>
 
         <div class="signup-field">
+          <label class="signup-label" for="suPassword">비밀번호<span class="signup-req">*</span></label>
+          <input type="password" id="suPassword" maxlength="40" placeholder="재로그인에 사용할 비밀번호" autocomplete="new-password" required />
+        </div>
+
+        <div class="signup-field">
           <label class="signup-label" for="suEmail">이메일 <span class="signup-opt">(선택)</span></label>
           <input type="email" id="suEmail" maxlength="100" placeholder="name@example.com" />
         </div>
@@ -201,9 +206,12 @@
   </main>
 
   <script type="module">
-    import { db, ref, get, set, mountShell } from "./shared.js";
+    import {
+      db, ref, get, set, mountShell,
+      writeInstaSession, hashPassword
+    } from "./shared.js";
 
-    if (mountShell({ active: "index" })) {
+    if (mountShell({ active: "home" })) {
       const $ = (id) => document.getElementById(id);
       const form = $("signupForm");
       const statusEl = $("signupStatus");
@@ -217,20 +225,6 @@
         return `phone_${digits}`;
       }
 
-      function persistPortalSession(accountKey, profile) {
-        const payload = {
-          handle: profile.name,
-          displayName: profile.name,
-          accountKey,
-          authType: "signup",
-          signedInAt: Date.now()
-        };
-        try {
-          sessionStorage.setItem("ne10o8_insta_session", JSON.stringify(payload));
-          localStorage.setItem("ne10o8_insta_session", JSON.stringify(payload));
-        } catch (_) {}
-      }
-
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         statusEl.style.color = "#D93025";
@@ -239,6 +233,7 @@
         const gender = form.querySelector('input[name="gender"]:checked')?.value || "";
         const birthDate = $("suBirth").value.trim();
         const phoneDigits = normalizePhone($("suPhone").value);
+        const password = $("suPassword").value;
         const email = $("suEmail").value.trim();
 
         if (!name) {
@@ -260,6 +255,11 @@
           $("suPhone").focus();
           return;
         }
+        if (!password || password.length < 4) {
+          statusEl.textContent = "비밀번호는 4자 이상 입력해 주세요.";
+          $("suPassword").focus();
+          return;
+        }
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           statusEl.textContent = "이메일 형식을 확인해 주세요.";
           $("suEmail").focus();
@@ -275,7 +275,7 @@
           const snap = await get(ref(db, `neo/instaAccounts/${accountKey}`));
           if (snap.exists()) {
             statusEl.style.color = "#D93025";
-            statusEl.textContent = "이미 등록된 전화번호입니다. 로그인 모달에서 이용해 주세요.";
+            statusEl.textContent = "이미 등록된 전화번호입니다. 로그인 모달의 전화번호 로그인 탭을 이용해 주세요.";
             return;
           }
 
@@ -286,12 +286,22 @@
             gender,
             birthDate,
             phone: phoneDigits,
+            password,
             email: email || "",
             createdAt: Date.now()
           };
 
           await set(ref(db, `neo/instaAccounts/${accountKey}`), record);
-          persistPortalSession(accountKey, record);
+
+          const threadKey = hashPassword(`dm:${accountKey}`, password);
+          writeInstaSession({
+            handle: name,
+            displayName: name,
+            accountKey,
+            threadKey,
+            authType: "signup",
+            loggedInAt: Date.now()
+          });
 
           statusEl.style.color = "#137333";
           statusEl.textContent = "회원가입 완료! 메인 페이지로 이동합니다...";
