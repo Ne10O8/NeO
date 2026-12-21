@@ -680,7 +680,7 @@
           closeBuilder();
         } catch (err) {
           console.error(err);
-          alert("플레이리스트 저장에 실패했습니다.");
+          alert(`플레이리스트 저장에 실패했습니다.\n사유: ${err?.code || err?.message || "알 수 없는 오류"}`);
         }
       });
 
@@ -720,7 +720,12 @@
           card.querySelector("[data-del]")?.addEventListener("click", async (ev) => {
             ev.stopPropagation();
             if (!confirm(`"${pl.title}" 플리를 삭제할까요?`)) return;
-            await remove(ref(db, `neo/playlists/${pl.id}`)).catch(console.error);
+            try {
+              await remove(ref(db, `neo/playlists/${pl.id}`));
+            } catch (err) {
+              console.error(err);
+              alert(`플리 삭제에 실패했습니다.\n사유: ${err?.code || err?.message || "알 수 없는 오류"}\n(PERMISSION_DENIED면 ne10o8.krh@gmail.com 계정으로 로그인했는지 확인하세요)`);
+            }
           });
           card.addEventListener("click", () => openDetail(pl));
           plGrid.appendChild(card);
