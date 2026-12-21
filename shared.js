@@ -27,7 +27,8 @@ export const auth = getAuth(app);
 /* ---------------- 상수 ---------------- */
 export const KEYS = {
   TERMS: "ne10o8_terms_agreed_v1",
-  INSTA: "ne10o8_insta_session_v1"
+  INSTA: "ne10o8_insta_session_v1",
+  THEME: "ne10o8_theme_v1"
 };
 
 export const ADMIN_EMAIL = "ne10o8.krh@gmail.com";
@@ -137,6 +138,8 @@ export function onSessionChange(cb) {
 
 function emit() {
   const canViewLogs = state.isAdmin || state.isSubAdmin;
+  document.documentElement.classList.toggle("firebase-admin", state.isAdmin);
+  document.documentElement.classList.toggle("can-view-logs", canViewLogs);
   document.body.classList.toggle("firebase-admin", state.isAdmin);
   document.body.classList.toggle("sub-admin", state.isSubAdmin);
   document.body.classList.toggle("can-view-logs", canViewLogs);
@@ -169,12 +172,21 @@ export function hasAgreedTerms() {
 let roleBtn = null;
 let xmasBtn = null;
 let loginModal = null;
-let currentTheme = "default";
+
+let currentTheme = (() => {
+  try {
+    return localStorage.getItem(KEYS.THEME) === "christmas" ? "christmas" : "default";
+  } catch (_) {
+    return "default";
+  }
+})();
 
 function applyTheme(theme) {
   currentTheme = theme === "christmas" ? "christmas" : "default";
+  try { localStorage.setItem(KEYS.THEME, currentTheme); } catch (_) {}
   const isXmas = currentTheme === "christmas";
-  document.body.classList.toggle("theme-christmas", isXmas);
+  document.documentElement.classList.toggle("theme-christmas", isXmas);
+  document.body?.classList.toggle("theme-christmas", isXmas);
   if (xmasBtn) {
     xmasBtn.classList.toggle("is-on", isXmas);
     xmasBtn.textContent = isXmas ? "🎄 XMAS ON" : "🎄 XMAS OFF";
@@ -198,6 +210,14 @@ function ensureSnowLayer() {
   }
   document.body.appendChild(layer);
 }
+
+// 모듈 로드 즉시 캐시된 테마 반영
+applyTheme(currentTheme);
+
+// 약관 리다이렉트 전에도 Firebase 테마 최신화
+onValue(ref(db, "neo/theme"), (snap) => {
+  applyTheme(snap.exists() ? snap.val() : "default");
+});
 
 function updateRoleBtn() {
   if (!roleBtn) return;
@@ -492,6 +512,7 @@ export function mountShell({ active = "" } = {}) {
   xmasBtn.addEventListener("click", () => {
     if (!state.isAdmin) return;
     const next = currentTheme === "christmas" ? "default" : "christmas";
+    applyTheme(next); // 누르자마자 내 화면은 즉시 반영
     set(ref(db, "neo/theme"), next).catch((err) => {
       console.error(err);
       alert("테마 변경에 실패했습니다. DB 규칙(neo/theme)을 확인하세요.");
@@ -510,10 +531,6 @@ export function mountShell({ active = "" } = {}) {
   const chip = header.querySelector("#shellStatus");
   onValue(ref(db, "neo/status"), (snap) => {
     if (snap.exists()) renderStatusChip(chip, snap.val());
-  });
-
-  onValue(ref(db, "neo/theme"), (snap) => {
-    applyTheme(snap.exists() ? snap.val() : "default");
   });
 
   updateRoleBtn();
