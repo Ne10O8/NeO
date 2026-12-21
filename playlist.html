@@ -109,7 +109,7 @@
     .pl-cover {
       width: 100%; aspect-ratio: 1 / 1; background: var(--card-qa) center/cover no-repeat;
       display: flex; align-items: center; justify-content: center;
-      font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; opacity: .65; text-align: center; padding: 8px;
+      font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; color: rgba(0,0,0,.65); text-align: center; padding: 8px;
     }
     .pl-card-body { padding: 9px 11px; display: flex; flex-direction: column; gap: 3px; }
     .pl-card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -121,7 +121,7 @@
     .pl-badge.is-audio { background: var(--badge-admin); }
     .pl-badge.is-request { background: #fff; }
     .pl-card-meta { font-size: 11px; opacity: .7; font-weight: 700; }
-    .pl-card-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+    .pl-card-actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 3; }
 
     .pl-empty {
       font-size: 13.5px; opacity: .78; line-height: 1.6; padding: 14px;
