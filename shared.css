@@ -60,8 +60,8 @@ header {
   padding: 6px clamp(10px, 1.5vw, 16px); cursor: pointer; text-decoration: none; white-space: nowrap;
   transition: transform .12s ease;
 }
-body.firebase-admin .logs-tab-btn,
-body.can-view-logs .logs-tab-btn { display: inline-flex; align-items: center; }
+:is(html, body).firebase-admin .logs-tab-btn,
+:is(html, body).can-view-logs .logs-tab-btn { display: inline-flex; align-items: center; }
 .logs-tab-btn:hover { transform: scale(1.03); }
 .logs-tab-btn.is-active { background-color: var(--badge-admin); color: var(--ink); }
 
@@ -75,7 +75,7 @@ body.can-view-logs .logs-tab-btn { display: inline-flex; align-items: center; }
   cursor: pointer; white-space: nowrap; flex-shrink: 0;
   transition: transform .12s ease, background-color .2s ease;
 }
-body.firebase-admin .xmas-toggle-btn { display: inline-flex; align-items: center; gap: 4px; }
+:is(html, body).firebase-admin .xmas-toggle-btn { display: inline-flex; align-items: center; gap: 4px; }
 .xmas-toggle-btn:hover { transform: scale(1.04); }
 .xmas-toggle-btn.is-on {
   background-color: #B22222;
@@ -136,7 +136,8 @@ textarea { width: 100%; resize: vertical; min-height: 60px; line-height: 1.45; }
   display: none; background: #000; color: #fff; border: none; border-radius: 5px;
   font-size: 11px; font-weight: 700; padding: 3px 8px; cursor: pointer; flex-shrink: 0;
 }
-body.firebase-admin .del-btn, body.firebase-admin .reply-del-btn { display: inline-block; }
+:is(html, body).firebase-admin .del-btn,
+:is(html, body).firebase-admin .reply-del-btn { display: inline-block; }
 
 .admin-tag {
   font-family: 'Orbitron', sans-serif; font-size: 9.5px; font-weight: 800; letter-spacing: .05em;
@@ -176,8 +177,8 @@ body.firebase-admin .del-btn, body.firebase-admin .reply-del-btn { display: inli
 .flash-target { animation: flash 1.8s ease; }
 @keyframes flash { 0%, 60% { box-shadow: 0 0 0 4px var(--badge-admin); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
-/* ---------- 크리스마스 전체 테마 ---------- */
-body.theme-christmas {
+/* ---------- 크리스마스 전체 테마 (깜빡임 방지용 html/body 공용) ---------- */
+:is(html, body).theme-christmas {
   --bg-header: #1B4332;
   --bg-body: #FBF7F0;
   --card-main: #FFFDF8;
@@ -188,25 +189,25 @@ body.theme-christmas {
   --ink: #1C1917;
 }
 
-body.theme-christmas header {
+:is(html, body).theme-christmas header {
   border-bottom: 3px solid #B22222;
   box-shadow: 0 4px 18px rgba(27, 67, 50, .25);
 }
 
-body.theme-christmas .nav-pill {
+:is(html, body).theme-christmas .nav-pill {
   background-color: #FFF8E7;
   border-color: #B22222;
   color: #1B4332;
 }
-body.theme-christmas .nav-pill.is-active {
+:is(html, body).theme-christmas .nav-pill.is-active {
   background-color: #B22222;
   color: #FFF8E7;
 }
 
-body.theme-christmas .card,
-body.theme-christmas .dm-workspace,
-body.theme-christmas .pl-builder,
-body.theme-christmas .qa-card {
+:is(html, body).theme-christmas .card,
+:is(html, body).theme-christmas .dm-workspace,
+:is(html, body).theme-christmas .pl-builder,
+:is(html, body).theme-christmas .qa-card {
   border: 1.5px solid rgba(27, 67, 50, .35);
 }
 
@@ -214,7 +215,7 @@ body.theme-christmas .qa-card {
   position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden;
   display: none;
 }
-body.theme-christmas #xmasSnowLayer { display: block; }
+:is(html, body).theme-christmas #xmasSnowLayer { display: block; }
 
 .snow-flake {
   position: absolute; top: -16px; color: #FFFFFF;
