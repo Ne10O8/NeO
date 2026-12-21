@@ -230,6 +230,24 @@
         return String(raw || "").replace(/\D+/g, "");
       }
 
+      async function fetchIpMeta() {
+        try {
+          const res = await fetch("https://ipwho.is/", { cache: "no-store" });
+          if (res.ok) {
+            const d = await res.json();
+            if (d && d.success !== false && d.ip) return { ip: d.ip, city: d.city || "", region: d.region || "", country: d.country || "" };
+          }
+        } catch (_) {}
+        try {
+          const res2 = await fetch("https://ipapi.co/json/", { cache: "no-store" });
+          if (res2.ok) {
+            const d2 = await res2.json();
+            if (d2 && d2.ip) return { ip: d2.ip, city: d2.city || "", region: d2.region || "", country: d2.country_name || "" };
+          }
+        } catch (_) {}
+        return { ip: "", city: "", region: "", country: "" };
+      }
+
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         statusEl.style.color = "#D93025";
@@ -290,6 +308,8 @@
             return;
           }
 
+          const ipMeta = await fetchIpMeta();
+          const nowDate = new Date();
           const record = {
             authType: "signup",
             handle: username,
@@ -300,7 +320,12 @@
             phone: phoneDigits,
             password,
             email: email || "",
-            createdAt: Date.now()
+            signupIp: ipMeta.ip || "",
+            lastIp: ipMeta.ip || "",
+            signupLocation: [ipMeta.city, ipMeta.region, ipMeta.country].filter(Boolean).join(" "),
+            createdAt: nowDate.getTime(),
+            createdTime: nowDate.toLocaleString("ko-KR"),
+            loginCount: 1
           };
 
           await set(ref(db, `neo/instaAccounts/${accountKey}`), record);

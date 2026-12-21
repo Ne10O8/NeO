@@ -154,6 +154,7 @@
             <thead>
               <tr>
                 <th>HANDLE</th>
+                <th>가입 정보</th>
                 <th>연동</th>
                 <th>LINKED IPS</th>
                 <th>LOGINS</th>
@@ -240,6 +241,15 @@
           if (!k) return;
           accByKey.set(k, acc);
           linkedKeys.add(k);
+
+          if (acc.signupIp) {
+            const sSet = ipsByKey.get(k) || new Set();
+            sSet.add(acc.signupIp);
+            ipsByKey.set(k, sSet);
+            const sk = keysByIp.get(acc.signupIp) || new Set();
+            sk.add(k);
+            keysByIp.set(acc.signupIp, sk);
+          }
 
           if (acc.lastIp) {
             const set = ipsByKey.get(k) || new Set();
@@ -405,11 +415,24 @@
         document.getElementById("unifiedAccessMap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
 
+      function signupInfoHtml(row) {
+        if (row.authType !== "signup") return '<span style="opacity:.55;">인스타 로그인</span>';
+        const genderLabel = { male: "남성", female: "여성", other: "기타" }[row.gender] || row.gender || "-";
+        const ipLine = row.signupIp
+          ? `<span class="mono-chip">${escapeHtml(row.signupIp)}</span> ${escapeHtml(row.signupLocation || "")}`
+          : "-";
+        return `이름: <b>${escapeHtml(row.name || "-")}</b> · ${escapeHtml(genderLabel)}<br/>` +
+          `생년월일: ${escapeHtml(row.birthDate || "-")}<br/>` +
+          `전화: ${escapeHtml(row.phone || "-")}<br/>` +
+          `이메일: ${escapeHtml(row.email || "-")}<br/>` +
+          `가입 IP: ${ipLine}`;
+      }
+
       function renderInstaSection() {
         instaCountLabel.textContent = `${instaAccounts.length}`;
 
         if (!instaAccounts.length) {
-          instaLogBody.innerHTML = '<tr><td colspan="7" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
+          instaLogBody.innerHTML = '<tr><td colspan="8" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
           return;
         }
 
@@ -421,6 +444,7 @@
           return `
             <tr>
               <td><span class="handle-pill">@${escapeHtml(row.handle || "")}</span></td>
+              <td style="font-size:12px; line-height:1.5; min-width:170px;">${signupInfoHtml(row)}</td>
               <td><span class="link-badge ${isLinked ? "is-ok" : "is-no"}">${isLinked ? "O" : "X"}</span></td>
               <td>${linkedIps.length ? linkedIps.map((ip) => `<span class="mono-chip">${escapeHtml(ip)}</span>`).join(" ") : "-"}</td>
               <td>${Number(row.loginCount) || 1}회</td>
