@@ -179,7 +179,7 @@
     } from "./shared.js";
 
     if (mountShell({ active: "dm" })) {
-      let currentSession = { isAdmin: false, insta: null, loggedIn: false };
+      let currentSession = { isAdmin: false, isSubAdmin: false, insta: null, loggedIn: false };
       let activeThreadKey = "";
       let activeThreadHandle = "";
       let accounts = [];
@@ -223,9 +223,14 @@
         });
         unsubAccounts = unsubThreads = unsubPresence = unsubConnected = null;
         if (currentPresenceRef) {
+          const handle = currentSession.isAdmin
+            ? "ADMIN"
+            : currentSession.isSubAdmin
+              ? "admin2"
+              : (currentSession.insta?.handle || "");
           set(currentPresenceRef, {
             online: false,
-            handle: currentSession.isAdmin ? "ADMIN" : (currentSession.insta?.handle || ""),
+            handle,
             isAdmin: Boolean(currentSession.isAdmin),
             lastChangedAt: Date.now()
           }).catch(() => {});
@@ -234,11 +239,19 @@
       }
 
       function bindPresence(session) {
-        if (!session.isAdmin && !session.insta?.handle) return;
+        if (!session.isAdmin && !session.isSubAdmin && !session.insta?.handle) return;
         const key = session.isAdmin
           ? "admin"
-          : (session.insta.accountKey || normalizeHandleKey(session.insta.handle));
+          : session.isSubAdmin
+            ? "admin2"
+            : (session.insta.accountKey || normalizeHandleKey(session.insta.handle));
         if (!key) return;
+
+        const handle = session.isAdmin
+          ? "ADMIN"
+          : session.isSubAdmin
+            ? "admin2"
+            : session.insta.handle;
 
         currentPresenceRef = ref(db, `neo/presence/${key}`);
         const connectedRef = ref(db, ".info/connected");
@@ -246,13 +259,13 @@
           if (!snap.val() || !currentPresenceRef) return;
           onDisconnect(currentPresenceRef).set({
             online: false,
-            handle: session.isAdmin ? "ADMIN" : session.insta.handle,
+            handle,
             isAdmin: Boolean(session.isAdmin),
             lastChangedAt: Date.now()
           }).catch(() => {});
           set(currentPresenceRef, {
             online: true,
-            handle: session.isAdmin ? "ADMIN" : session.insta.handle,
+            handle,
             isAdmin: Boolean(session.isAdmin),
             lastChangedAt: Date.now()
           }).catch(() => {});
@@ -416,7 +429,11 @@
         const nowStr = formatTime();
         const nowTs = Date.now();
         const senderRole = currentSession.isAdmin ? "admin" : "user";
-        const senderHandle = currentSession.isAdmin ? "ADMIN" : (currentSession.insta?.handle || activeThreadHandle);
+        const senderHandle = currentSession.isAdmin
+          ? "ADMIN"
+          : currentSession.isSubAdmin
+            ? "admin2"
+            : (currentSession.insta?.handle || activeThreadHandle);
         const currentMeta = threadsData?.[activeThreadKey]?.meta || {};
 
         chatSendBtn.disabled = true;
@@ -471,7 +488,7 @@
         clearSessionSubs();
         clearMessageSub();
 
-        if (session.isAdmin || session.insta?.handle) {
+        if (session.isAdmin || session.isSubAdmin || session.insta?.handle) {
           bindPresence(session);
           unsubPresence = onValue(ref(db, "neo/presence"), (snap) => {
             presenceMap = snap.val() || {};
@@ -503,6 +520,8 @@
             threadsData = s.val() || {};
             renderThreadList();
           });
+        } else if (session.isSubAdmin) {
+          openThread("admin2", "admin2");
         } else if (session.insta?.handle) {
           const key = session.insta.accountKey || normalizeHandleKey(session.insta.handle);
           openThread(key, session.insta.handle);
