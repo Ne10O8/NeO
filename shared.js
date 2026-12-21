@@ -174,8 +174,9 @@ function updateRoleBtn() {
 const LOGIN_MODAL_HTML = `
   <div class="modal-box">
     <div class="modal-title">LOGIN</div>
-    <div class="auth-tabs">
+    <div class="auth-tabs" style="grid-template-columns: 1fr 1fr 1fr;">
       <button type="button" id="tabInstaForm" class="auth-tab active">인스타 로그인</button>
+      <button type="button" id="tabPhoneLogin" class="auth-tab">전화번호</button>
       <button type="button" id="tabEmailLogin" class="auth-tab">어드민 로그인</button>
     </div>
 
@@ -194,6 +195,20 @@ const LOGIN_MODAL_HTML = `
       <div id="instaModalMsg" style="font-size:12px; font-weight:700; min-height:16px;"></div>
     </form>
 
+    <form id="phoneLoginForm" style="display:none; flex-direction:column; gap:10px;">
+      <p style="font-size:12.5px; opacity:.78;">
+        가입 시 입력한 전화번호와 비밀번호로 로그인합니다.
+      </p>
+      <input type="tel" id="phoneLoginInput" placeholder="010-1234-5678" required />
+      <input type="password" id="phonePwInput" placeholder="비밀번호" required />
+      <a href="./signup.html" class="insta-signup-link">아직 계정이 없으신가요? 회원가입</a>
+      <div class="modal-actions">
+        <button id="cancelPhoneLoginBtn" class="cancel-btn" type="button">취소</button>
+        <button id="confirmPhoneLoginBtn" class="action-btn" type="submit">로그인</button>
+      </div>
+      <div id="phoneModalMsg" style="font-size:12px; font-weight:700; min-height:16px;"></div>
+    </form>
+
     <form id="loginForm" style="display:none; flex-direction:column; gap:10px;">
       <p style="font-size:12.5px; opacity:.78;">어드민 계정 이메일과 비밀번호로 로그인하세요.</p>
       <input type="email" id="adminEmailInput" placeholder="관리자 이메일" autocomplete="username" required />
@@ -209,6 +224,7 @@ export function openLoginModal() {
   if (!loginModal) return;
   loginModal.querySelector("#adminPwInput").value = "";
   loginModal.querySelector("#instaPwInput").value = "";
+  loginModal.querySelector("#phonePwInput").value = "";
   switchAuthTab("insta");
   loginModal.classList.add("open");
   loginModal.querySelector("#instaHandleInput").focus();
@@ -224,24 +240,37 @@ export function requireLogin() {
 
 function switchAuthTab(mode) {
   const $ = (id) => loginModal.querySelector(id);
+  const isInsta = mode === "insta";
+  const isPhone = mode === "phone";
   const isEmail = mode === "email";
+
+  $("#tabInstaForm").classList.toggle("active", isInsta);
+  $("#tabPhoneLogin").classList.toggle("active", isPhone);
   $("#tabEmailLogin").classList.toggle("active", isEmail);
-  $("#tabInstaForm").classList.toggle("active", !isEmail);
+
+  $("#instaLoginForm").style.display = isInsta ? "flex" : "none";
+  $("#phoneLoginForm").style.display = isPhone ? "flex" : "none";
   $("#loginForm").style.display = isEmail ? "flex" : "none";
-  $("#instaLoginForm").style.display = isEmail ? "none" : "flex";
-  if (!isEmail) $("#instaModalMsg").textContent = "";
+
+  if (isInsta) $("#instaModalMsg").textContent = "";
+  if (isPhone) $("#phoneModalMsg").textContent = "";
 }
 
 function bindLoginModal() {
   const $ = (id) => loginModal.querySelector(id);
   const instaMsg = $("#instaModalMsg");
+  const phoneMsg = $("#phoneModalMsg");
   const saveBtn = $("#saveInstaFromModalBtn");
+  const phoneBtn = $("#confirmPhoneLoginBtn");
   const confirmBtn = $("#confirmLoginBtn");
 
   $("#tabInstaForm").addEventListener("click", () => switchAuthTab("insta"));
+  $("#tabPhoneLogin").addEventListener("click", () => switchAuthTab("phone"));
   $("#tabEmailLogin").addEventListener("click", () => switchAuthTab("email"));
+
   $("#cancelLoginBtn").addEventListener("click", closeLoginModal);
   $("#cancelInstaLoginBtn").addEventListener("click", closeLoginModal);
+  $("#cancelPhoneLoginBtn").addEventListener("click", closeLoginModal);
 
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -259,6 +288,56 @@ function bindLoginModal() {
       $("#adminPwInput").focus();
     } finally {
       confirmBtn.disabled = false;
+    }
+  });
+
+  $("#phoneLoginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const digits = String($("#phoneLoginInput").value || "").replace(/\D+/g, "");
+    const password = $("#phonePwInput").value;
+    if (!digits || !password) return;
+    const accountKey = `phone_${digits}`;
+
+    phoneBtn.disabled = true;
+    phoneMsg.textContent = "";
+    try {
+      const snap = await get(ref(db, `neo/instaAccounts/${accountKey}`));
+      if (!snap.exists()) {
+        phoneMsg.style.color = "#D93025";
+        phoneMsg.textContent = "등록되지 않은 전화번호입니다. 회원가입을 진행해 주세요.";
+        return;
+      }
+      const existing = snap.val() || {};
+      if (!existing.password || existing.password !== password) {
+        phoneMsg.style.color = "#D93025";
+        phoneMsg.textContent = "비밀번호가 일치하지 않습니다.";
+        $("#phonePwInput").value = "";
+        $("#phonePwInput").focus();
+        return;
+      }
+
+      const displayName = existing.name || existing.handle || digits;
+      const threadKey = hashPassword(`dm:${accountKey}`, password);
+      writeInstaSession({
+        handle: displayName,
+        displayName,
+        accountKey,
+        threadKey,
+        authType: "signup",
+        loggedInAt: Date.now()
+      });
+
+      $("#phonePwInput").value = "";
+      phoneMsg.style.color = "#1E7E34";
+      phoneMsg.textContent = "로그인에 성공했습니다.";
+      emit();
+      setTimeout(closeLoginModal, 400);
+    } catch (err) {
+      console.error(err);
+      phoneMsg.style.color = "#D93025";
+      phoneMsg.textContent = "로그인 처리 중 오류가 발생했습니다.";
+    } finally {
+      phoneBtn.disabled = false;
     }
   });
 
@@ -375,4 +454,3 @@ export function mountShell({ active = "" } = {}) {
   updateRoleBtn();
   return true;
 }
-```[cite: 6, 7, 8]
