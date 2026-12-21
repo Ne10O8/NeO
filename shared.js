@@ -1,4 +1,4 @@
-// NE10O8 공통 모듈 — Firebase, 세션, 헤더(네비), 로그인 모달을 모든 페이지가 공유합니다.
+// NE10O8 공통 모듈 — Firebase, 세션, 헤더(네비), 로그인 모달, 테마를 모든 페이지가 공유합니다.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
   getDatabase, ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast
@@ -165,9 +165,39 @@ export function hasAgreedTerms() {
   try { return localStorage.getItem(KEYS.TERMS) === "agreed"; } catch (_) { return false; }
 }
 
-/* ---------------- 헤더 / 로그인 모달 ---------------- */
+/* ---------------- 헤더 / 로그인 모달 / 테마 ---------------- */
 let roleBtn = null;
+let xmasBtn = null;
 let loginModal = null;
+let currentTheme = "default";
+
+function applyTheme(theme) {
+  currentTheme = theme === "christmas" ? "christmas" : "default";
+  const isXmas = currentTheme === "christmas";
+  document.body.classList.toggle("theme-christmas", isXmas);
+  if (xmasBtn) {
+    xmasBtn.classList.toggle("is-on", isXmas);
+    xmasBtn.textContent = isXmas ? "🎄 XMAS ON" : "🎄 XMAS OFF";
+  }
+}
+
+function ensureSnowLayer() {
+  if (document.getElementById("xmasSnowLayer")) return;
+  const layer = document.createElement("div");
+  layer.id = "xmasSnowLayer";
+  const flakes = ["❄", "❅", "❆", "•"];
+  for (let i = 0; i < 32; i++) {
+    const f = document.createElement("span");
+    f.className = "snow-flake";
+    f.textContent = flakes[i % flakes.length];
+    f.style.left = `${Math.random() * 100}%`;
+    f.style.fontSize = `${10 + Math.random() * 14}px`;
+    f.style.animationDuration = `${6 + Math.random() * 9}s`;
+    f.style.animationDelay = `${Math.random() * 6}s`;
+    layer.appendChild(f);
+  }
+  document.body.appendChild(layer);
+}
 
 function updateRoleBtn() {
   if (!roleBtn) return;
@@ -448,6 +478,7 @@ export function mountShell({ active = "" } = {}) {
       <a href="./index.html" id="shellStatus" class="status-chip" aria-label="현재 상태">-</a>
       ${NAV.map((n) => `<a href="${n.href}" class="nav-pill${active === n.key ? " is-active" : ""}">${escapeHtml(n.label)}</a>`).join("")}
       <a href="./logs.html" class="logs-tab-btn${active === "logs" ? " is-active" : ""}">LOGS</a>
+      <button id="xmasToggleBtn" class="xmas-toggle-btn" type="button">🎄 XMAS OFF</button>
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>`;
 
@@ -457,6 +488,16 @@ export function mountShell({ active = "" } = {}) {
     else openLoginModal();
   });
 
+  xmasBtn = header.querySelector("#xmasToggleBtn");
+  xmasBtn.addEventListener("click", () => {
+    if (!state.isAdmin) return;
+    const next = currentTheme === "christmas" ? "default" : "christmas";
+    set(ref(db, "neo/theme"), next).catch((err) => {
+      console.error(err);
+      alert("테마 변경에 실패했습니다. DB 규칙(neo/theme)을 확인하세요.");
+    });
+  });
+
   loginModal = document.createElement("div");
   loginModal.id = "loginModal";
   loginModal.className = "modal-backdrop";
@@ -464,11 +505,18 @@ export function mountShell({ active = "" } = {}) {
   document.body.appendChild(loginModal);
   bindLoginModal();
 
+  ensureSnowLayer();
+
   const chip = header.querySelector("#shellStatus");
   onValue(ref(db, "neo/status"), (snap) => {
     if (snap.exists()) renderStatusChip(chip, snap.val());
   });
 
+  onValue(ref(db, "neo/theme"), (snap) => {
+    applyTheme(snap.exists() ? snap.val() : "default");
+  });
+
   updateRoleBtn();
+  applyTheme(currentTheme);
   return true;
 }
