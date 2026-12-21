@@ -120,6 +120,13 @@
     .acc-detail-key { font-weight: 800; font-size: 12px; opacity: .72; }
     .acc-detail-val { word-break: break-all; }
   </style>
+  <script>
+    try {
+      if (localStorage.getItem("ne10o8_theme_v1") === "christmas") {
+        document.documentElement.classList.add("theme-christmas");
+      }
+    } catch (_) {}
+</script>
 </head>
 <body>
 
