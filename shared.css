@@ -65,6 +65,24 @@ body.can-view-logs .logs-tab-btn { display: inline-flex; align-items: center; }
 .logs-tab-btn:hover { transform: scale(1.03); }
 .logs-tab-btn.is-active { background-color: var(--badge-admin); color: var(--ink); }
 
+/* 크리스마스 테마 토글 버튼 (슈퍼 어드민 전용) */
+.xmas-toggle-btn {
+  display: none;
+  font-family: 'Orbitron', sans-serif; font-weight: 700;
+  font-size: clamp(10px, 1.25vw, 12.5px); letter-spacing: .04em;
+  color: #fff; background-color: #1B4D3E; border: 1.5px solid var(--ink);
+  border-radius: 999px; padding: 6px clamp(10px, 1.5vw, 14px);
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  transition: transform .12s ease, background-color .2s ease;
+}
+body.firebase-admin .xmas-toggle-btn { display: inline-flex; align-items: center; gap: 4px; }
+.xmas-toggle-btn:hover { transform: scale(1.04); }
+.xmas-toggle-btn.is-on {
+  background-color: #B22222;
+  color: #FFF8E7;
+  box-shadow: 0 0 0 2px #F5D21F;
+}
+
 /* 헤더 상태 칩 (neo/status 실시간) */
 .status-chip {
   font-family: 'Rajdhani', 'Orbitron', sans-serif; font-weight: 700; font-size: 14px;
@@ -158,9 +176,61 @@ body.firebase-admin .del-btn, body.firebase-admin .reply-del-btn { display: inli
 .flash-target { animation: flash 1.8s ease; }
 @keyframes flash { 0%, 60% { box-shadow: 0 0 0 4px var(--badge-admin); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
+/* ---------- 크리스마스 전체 테마 ---------- */
+body.theme-christmas {
+  --bg-header: #1B4332;
+  --bg-body: #FBF7F0;
+  --card-main: #FFFDF8;
+  --card-history: #E6C79C;
+  --card-visit: #C84B31;
+  --card-qa: #D8E2DC;
+  --badge-admin: #D4AF37;
+  --ink: #1C1917;
+}
+
+body.theme-christmas header {
+  border-bottom: 3px solid #B22222;
+  box-shadow: 0 4px 18px rgba(27, 67, 50, .25);
+}
+
+body.theme-christmas .nav-pill {
+  background-color: #FFF8E7;
+  border-color: #B22222;
+  color: #1B4332;
+}
+body.theme-christmas .nav-pill.is-active {
+  background-color: #B22222;
+  color: #FFF8E7;
+}
+
+body.theme-christmas .card,
+body.theme-christmas .dm-workspace,
+body.theme-christmas .pl-builder,
+body.theme-christmas .qa-card {
+  border: 1.5px solid rgba(27, 67, 50, .35);
+}
+
+#xmasSnowLayer {
+  position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden;
+  display: none;
+}
+body.theme-christmas #xmasSnowLayer { display: block; }
+
+.snow-flake {
+  position: absolute; top: -16px; color: #FFFFFF;
+  text-shadow: 0 0 4px rgba(0, 0, 0, .22);
+  user-select: none; animation: snowFall linear infinite;
+}
+@keyframes snowFall {
+  0% { transform: translateY(-10px) translateX(0); opacity: 0; }
+  10% { opacity: .95; }
+  90% { opacity: .85; }
+  100% { transform: translateY(105dvh) translateX(28px); opacity: 0; }
+}
+
 @media (max-width: 520px) {
   .logo-wrap { height: 36px; }
   .logo-img { height: 82px; }
-  .nav-pill, .logs-tab-btn, .role-btn { font-size: 9.5px; padding: 5px 8px; }
+  .nav-pill, .logs-tab-btn, .xmas-toggle-btn, .role-btn { font-size: 9.5px; padding: 5px 8px; }
   .status-chip { font-size: 12px; padding: 3px 8px; }
 }
