@@ -146,6 +146,13 @@
       line-height: 1.45;
     }
   </style>
+  <script>
+    try {
+      if (localStorage.getItem("ne10o8_theme_v1") === "christmas") {
+        document.documentElement.classList.add("theme-christmas");
+      }
+    } catch (_) {}
+</script>
 </head>
 <body>
   <header id="shellHeader"></header>
