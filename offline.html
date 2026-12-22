@@ -108,9 +108,9 @@
     const retryBtn = document.getElementById("retryBtn");
 
     const catImg = new Image();
-    catImg.src = "./mascot.png";
+    catImg.src = "./mascot-sm.png";
 
-    const GROUND_Y = 186;
+    const GROUND_Y = 188;
     let best = 0;
     try { best = Number(localStorage.getItem("ne10o8_offline_best") || 0); } catch (_) {}
     bestEl.textContent = best;
@@ -119,19 +119,25 @@
     let gameOver = false;
     let score = 0;
     let speed = 5.2;
+    let tick = 0;
     let obstacles = [];
+    let dust = [];
+    let groundOffset = 0;
     let spawnTimer = 0;
     let animId = null;
 
     const cat = {
       x: 56,
-      y: GROUND_Y - 56,
-      w: 56,
-      h: 56,
+      y: GROUND_Y - 58,
+      w: 58,
+      h: 58,
       vy: 0,
       gravity: 0.65,
       jumpPower: -12.8,
-      onGround: true
+      onGround: true,
+      scaleX: 1,
+      scaleY: 1,
+      rotation: 0
     };
 
     function resetGame() {
@@ -139,11 +145,16 @@
       gameOver = false;
       score = 0;
       speed = 5.2;
+      tick = 0;
       obstacles = [];
+      dust = [];
       spawnTimer = 60;
       cat.y = GROUND_Y - cat.h;
       cat.vy = 0;
       cat.onGround = true;
+      cat.scaleX = 1;
+      cat.scaleY = 1;
+      cat.rotation = 0;
       scoreEl.textContent = "0";
       if (!animId) loop();
     }
@@ -156,6 +167,23 @@
       if (cat.onGround) {
         cat.vy = cat.jumpPower;
         cat.onGround = false;
+        // 점프 순간 세로로 쭉 늘리기
+        cat.scaleX = 0.86;
+        cat.scaleY = 1.18;
+        spawnDust(cat.x + cat.w / 2, GROUND_Y, 5);
+      }
+    }
+
+    function spawnDust(x, y, count = 1) {
+      for (let i = 0; i < count; i++) {
+        dust.push({
+          x: x + (Math.random() - 0.5) * 14,
+          y: y - 2 - Math.random() * 4,
+          vx: -speed * (0.3 + Math.random() * 0.4),
+          vy: -0.5 - Math.random() * 1.4,
+          r: 2.5 + Math.random() * 3,
+          life: 1
+        });
       }
     }
 
@@ -173,14 +201,66 @@
     retryBtn.addEventListener("click", () => location.reload());
     window.addEventListener("online", () => location.reload());
 
+    function drawShadow() {
+      const height = Math.max(0, (GROUND_Y - cat.h) - cat.y);
+      const ratio = Math.max(0.35, 1 - height / 160);
+      ctx.save();
+      ctx.fillStyle = `rgba(28, 25, 23, ${0.18 * ratio})`;
+      ctx.beginPath();
+      ctx.ellipse(cat.x + cat.w / 2, GROUND_Y + 2, 22 * ratio, 5 * ratio, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     function drawCat() {
+      // 대기/달리기 시 통통 튀는 오프셋
+      const bob = running && cat.onGround
+        ? -Math.abs(Math.sin(tick * 0.24)) * 7
+        : (!running && !gameOver ? Math.sin(tick * 0.06) * 2.5 : 0);
+
+      const cx = cat.x + cat.w / 2;
+      const bottomY = cat.y + cat.h + bob;
+
+      ctx.save();
+      ctx.translate(cx, bottomY);
+      ctx.rotate(cat.rotation);
+      ctx.scale(cat.scaleX, cat.scaleY);
+
       if (catImg.complete && catImg.naturalWidth > 0) {
-        ctx.drawImage(catImg, cat.x, cat.y, cat.w, cat.h);
+        ctx.drawImage(catImg, -cat.w / 2, -cat.h, cat.w, cat.h);
       } else {
-        // 이미지 로드 전 대체 고양이 실루엣
+        // 이미지 로드 전 대체 실루엣
         ctx.fillStyle = "#1C1917";
-        ctx.fillRect(cat.x + 8, cat.y + 14, 40, 40);
+        ctx.beginPath();
+        ctx.roundRect(-20, -44, 40, 44, 10);
+        ctx.fill();
       }
+      ctx.restore();
+    }
+
+    function drawGround() {
+      ctx.strokeStyle = "#1C1917";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(canvas.width, GROUND_Y);
+      ctx.stroke();
+
+      // 움직이는 바닥 점선 (달리는 속도감)
+      ctx.fillStyle = "rgba(28, 25, 23, 0.25)";
+      for (let x = -groundOffset; x < canvas.width; x += 36) {
+        ctx.fillRect(x, GROUND_Y + 6, 12, 2);
+        ctx.fillRect(x + 18, GROUND_Y + 12, 5, 2);
+      }
+    }
+
+    function drawDust() {
+      dust.forEach((p) => {
+        ctx.fillStyle = `rgba(28, 25, 23, ${0.22 * p.life})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
     }
 
     function drawObstacles() {
@@ -193,7 +273,6 @@
         ctx.fill();
         ctx.stroke();
 
-        // 방울/포인트 디테일
         ctx.fillStyle = "#F5D21F";
         ctx.beginPath();
         ctx.arc(ob.x + ob.w / 2, ob.y + ob.h / 2, 4, 0, Math.PI * 2);
@@ -202,16 +281,51 @@
     }
 
     function update() {
-      if (!running || gameOver) return;
+      tick++;
 
+      // 대기 상태에서도 숨쉬기 애니메이션용으로 살짝만
+      if (!running) return;
+
+      groundOffset = (groundOffset + speed) % 36;
+
+      // 중력 및 착지
+      const wasInAir = !cat.onGround;
       cat.vy += cat.gravity;
       cat.y += cat.vy;
       if (cat.y >= GROUND_Y - cat.h) {
         cat.y = GROUND_Y - cat.h;
         cat.vy = 0;
         cat.onGround = true;
+        if (wasInAir) {
+          // 착지 순간 살짝 눌림
+          cat.scaleX = 1.18;
+          cat.scaleY = 0.84;
+          spawnDust(cat.x + cat.w / 2, GROUND_Y, 4);
+        }
       }
 
+      // 스케일 부드럽게 복원
+      cat.scaleX += (1 - cat.scaleX) * 0.2;
+      cat.scaleY += (1 - cat.scaleY) * 0.2;
+
+      // 회전 (달릴 땐 살짝 좌우 흔들, 점프 땐 기울기)
+      if (cat.onGround) {
+        cat.rotation = Math.sin(tick * 0.24) * 0.06;
+        if (tick % 10 === 0) spawnDust(cat.x + 12, GROUND_Y, 1);
+      } else {
+        cat.rotation = Math.max(-0.22, Math.min(0.22, cat.vy * 0.02));
+      }
+
+      // 먼지 업데이트
+      for (let i = dust.length - 1; i >= 0; i--) {
+        const p = dust[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.04;
+        if (p.life <= 0) dust.splice(i, 1);
+      }
+
+      // 장애물 생성
       spawnTimer--;
       if (spawnTimer <= 0) {
         const h = 24 + Math.random() * 20;
@@ -220,6 +334,7 @@
         spawnTimer = Math.max(46, Math.floor(85 - speed * 2.2 + Math.random() * 32));
       }
 
+      // 장애물 이동 및 충돌
       for (let i = obstacles.length - 1; i >= 0; i--) {
         const ob = obstacles[i];
         ob.x -= speed;
@@ -227,8 +342,7 @@
           obstacles.splice(i, 1);
           continue;
         }
-        // 넉넉한 히트박스 (공정하게)
-        const pad = 12;
+        const pad = 13;
         if (
           cat.x + pad < ob.x + ob.w &&
           cat.x + cat.w - pad > ob.x &&
@@ -237,6 +351,7 @@
         ) {
           gameOver = true;
           running = false;
+          cat.rotation = -0.35;
           if (score > best) {
             best = score;
             bestEl.textContent = best;
@@ -256,14 +371,9 @@
     function draw() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // 바닥 선
-      ctx.strokeStyle = "#1C1917";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, GROUND_Y);
-      ctx.lineTo(canvas.width, GROUND_Y);
-      ctx.stroke();
-
+      drawGround();
+      drawShadow();
+      drawDust();
       drawCat();
       drawObstacles();
 

@@ -235,3 +235,210 @@ textarea { width: 100%; resize: vertical; min-height: 60px; line-height: 1.45; }
   .nav-pill, .logs-tab-btn, .xmas-toggle-btn, .role-btn { font-size: 9.5px; padding: 5px 8px; }
   .status-chip { font-size: 12px; padding: 3px 8px; }
 }
+
+/* =====================================================================
+   고양이 컴패니언 (companion.js) — 인트로 / 고양이 버튼 / 챗봇 / 플레이어
+   ===================================================================== */
+
+/* 인트로가 재생될 페이지는 로딩 동안 본문을 가림 (인라인 가드 스크립트가 클래스를 붙임) */
+html.intro-pending { background: var(--bg-body, #F9F9EE); }
+html.intro-pending body { visibility: hidden; animation: neoIntroFailsafe .01s 4.5s forwards; }
+@keyframes neoIntroFailsafe { to { visibility: visible; } }
+
+/* ---------- 인트로 ---------- */
+.neo-intro {
+  position: fixed; inset: 0; z-index: 10000; visibility: visible;
+  background: var(--bg-body); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transition: opacity .45s ease; cursor: pointer;
+}
+.neo-intro.is-leaving { opacity: 0; pointer-events: none; }
+.neo-intro-stage { --S: min(92vw, 560px); position: relative; width: 100vw; height: var(--S); overflow: hidden; }
+.neo-intro-logo {
+  position: absolute; left: 50%; top: 0; width: var(--S); height: var(--S);
+  transform: translateX(-50%); opacity: 0; user-select: none;
+  animation: neoIntroLogo .7s .1s ease-out forwards;
+}
+@keyframes neoIntroLogo {
+  from { opacity: 0; transform: translateX(-50%) scale(.94); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+.neo-intro-trail, .neo-intro-runner { position: absolute; left: 0; top: calc(var(--S) * .575); }
+.neo-intro-trail { width: 100%; height: 0; }
+.neo-intro-runner { height: 0; width: clamp(88px, calc(var(--S) * .21), 128px); transform: translate3d(-240px, 0, 0); will-change: transform; }
+.neo-intro-cat { position: absolute; left: 0; bottom: 0; width: 100%; transform-origin: 50% 100%; will-change: transform; }
+.neo-intro-cat img { display: block; width: 100%; height: auto; user-select: none; pointer-events: none; }
+.neo-paw {
+  position: absolute; width: 15px; height: 15px; transform: translate(-50%, -100%);
+  opacity: 0; animation: neoPaw 1.7s ease-out forwards;
+}
+.neo-paw svg { width: 100%; height: 100%; fill: var(--ink); display: block; }
+@keyframes neoPaw { 0% { opacity: 0; } 12% { opacity: .38; } 100% { opacity: 0; } }
+.neo-intro-load {
+  position: absolute; left: 50%; bottom: 13vh; width: min(240px, 52vw); height: 8px;
+  transform: translateX(-50%); border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: #fff;
+}
+.neo-intro-load i { display: block; height: 100%; width: 0; background: var(--badge-admin); }
+.neo-intro-skip {
+  position: absolute; right: clamp(14px, 3vw, 28px); bottom: clamp(14px, 3vw, 28px);
+  font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: .06em;
+  background: transparent; color: var(--ink); border: 1.5px solid var(--ink); border-radius: 999px;
+  padding: 6px 12px; cursor: pointer;
+}
+.neo-intro.is-reduced .neo-intro-runner { display: none; }
+
+/* ---------- 고양이 버튼 + 미니 플레이어 ---------- */
+.neo-dock {
+  position: fixed; left: 12px; bottom: 16px; z-index: 80;
+  display: flex; align-items: flex-end; gap: 8px; pointer-events: none;
+}
+.neo-dock > * { pointer-events: auto; }
+body.has-neo-bar .neo-dock { bottom: 88px; }
+
+.neo-cat-btn {
+  position: relative; width: 56px; height: 56px; flex-shrink: 0; padding: 0; cursor: pointer;
+  border-radius: 50%; border: 2px solid var(--ink); background: var(--card-qa);
+  box-shadow: 0 3px 0 rgba(0,0,0,.18); transition: transform .12s ease;
+}
+.neo-cat-btn:hover { transform: translateY(-2px) rotate(-4deg); }
+.neo-cat-btn:active { transform: scale(.94); }
+.neo-cat-btn > img {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  border-radius: 50%; object-fit: cover; transform: scale(1.12); user-select: none; pointer-events: none;
+}
+.neo-dock.is-playing .neo-cat-btn > img { animation: neoBob .62s ease-in-out infinite alternate; }
+@keyframes neoBob { from { transform: scale(1.12) rotate(-6deg); } to { transform: scale(1.12) translateY(-2px) rotate(6deg); } }
+
+.neo-cat-bubble {
+  position: absolute; left: 62px; bottom: 14px; white-space: nowrap; pointer-events: none;
+  font-size: 12px; font-weight: 800; background: #fff; border: 1.5px solid var(--ink); border-radius: 12px;
+  padding: 5px 10px; opacity: 0; transform: translateX(-6px); transition: opacity .25s ease, transform .25s ease;
+}
+.neo-cat-bubble.is-on { opacity: 1; transform: translateX(0); }
+.neo-dock.chat-open .neo-cat-bubble { display: none; }
+
+.neo-mini {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  background: #fff; border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px 4px 4px;
+  width: min(232px, calc(100vw - 96px)); box-shadow: 0 3px 0 rgba(0,0,0,.15);
+}
+.neo-mini[hidden] { display: none; }
+.neo-mini-disc {
+  position: relative; width: 42px; height: 42px; flex-shrink: 0; padding: 0; cursor: pointer;
+  border-radius: 50%; border: 2px solid var(--ink); background: var(--card-qa) center/cover no-repeat;
+}
+.neo-mini-disc::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%; background: var(--bg-body); border: 1.5px solid var(--ink);
+}
+.neo-dock.is-playing .neo-mini-disc { animation: neoSpin 6s linear infinite; }
+@keyframes neoSpin { to { transform: rotate(360deg); } }
+.neo-mini-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.neo-mini-title { font-size: 12px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.neo-mini-row { display: flex; align-items: center; gap: 4px; }
+.neo-mini-btn {
+  width: 20px; height: 20px; flex-shrink: 0; padding: 0; cursor: pointer; line-height: 1;
+  font-size: 9px; color: #fff; background: #000; border: none; border-radius: 5px;
+}
+.neo-mini-btn.is-play { background: var(--badge-admin); color: var(--ink); border: 1.5px solid #000; font-size: 10px; }
+.neo-dock.needs-tap .neo-mini-btn.is-play { animation: neoPulse 1s ease-in-out infinite; }
+@keyframes neoPulse { 50% { box-shadow: 0 0 0 4px rgba(245, 210, 31, .6); } }
+.neo-mini-bar { flex: 1; height: 4px; margin-left: 4px; background: rgba(0,0,0,.15); border-radius: 2px; overflow: hidden; }
+.neo-mini-bar i { display: block; height: 100%; width: 0; background: var(--ink); }
+
+/* 재생 중 떠오르는 음표 */
+.neo-notes { position: absolute; left: 10px; top: -4px; width: 30px; height: 0; pointer-events: none; display: none; }
+.neo-dock.is-playing .neo-notes { display: block; }
+.neo-notes i {
+  position: absolute; bottom: 0; font-style: normal; font-size: 15px; font-weight: 800; opacity: 0;
+  animation: neoNote 2.4s ease-in infinite;
+}
+.neo-notes i:nth-child(2) { left: 12px; animation-delay: .8s; }
+.neo-notes i:nth-child(3) { left: 24px; animation-delay: 1.6s; }
+@keyframes neoNote {
+  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-34px) rotate(18deg); opacity: 0; }
+}
+
+/* ---------- 챗봇 패널 ---------- */
+.neo-chat {
+  position: fixed; left: 12px; bottom: 84px; z-index: 85;
+  width: min(330px, calc(100vw - 24px)); max-height: min(70vh, 460px);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg-body); border: 2px solid var(--ink); border-radius: 16px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.14);
+}
+.neo-chat[hidden] { display: none; }
+body.has-neo-bar .neo-chat { bottom: 156px; }
+.neo-chat-head {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  background: var(--bg-header); border-bottom: 2px solid var(--ink);
+}
+.neo-chat-head img { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--card-qa); object-fit: cover; }
+.neo-chat-who { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
+.neo-chat-who b { font-family: 'Orbitron', sans-serif; font-size: 13px; letter-spacing: .05em; }
+.neo-chat-who small { font-size: 11px; opacity: .65; font-weight: 700; }
+.neo-chat-x { width: 28px; height: 28px; font-size: 20px; line-height: 1; cursor: pointer; background: transparent; border: 1.5px solid var(--ink); border-radius: 8px; }
+.neo-chat-head, .neo-chat-chips, .neo-chat-form { flex-shrink: 0; }
+.neo-chat-log { flex: 1; min-height: 120px; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+.neo-msg { display: flex; flex-direction: column; gap: 5px; max-width: 86%; }
+.neo-msg.is-user { align-self: flex-end; align-items: flex-end; }
+.neo-msg.is-bot { align-self: flex-start; }
+.neo-msg-body {
+  font-size: 13px; line-height: 1.5; padding: 8px 11px; border-radius: 12px; border: 1.5px solid var(--ink);
+  background: #fff; word-break: break-word; white-space: pre-wrap;
+}
+.neo-msg.is-user .neo-msg-body { background: #000; color: #fff; border-color: #000; }
+.neo-msg-links { display: flex; flex-wrap: wrap; gap: 5px; }
+.neo-msg-link {
+  font-family: 'Orbitron', sans-serif; font-size: 10.5px; font-weight: 700; text-decoration: none; cursor: pointer;
+  color: var(--ink); background: var(--badge-admin); border: 1.5px solid var(--ink); border-radius: 999px; padding: 4px 10px;
+}
+.neo-msg.is-typing .neo-msg-body { display: flex; gap: 4px; padding: 11px 13px; }
+.neo-msg.is-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); opacity: .35; animation: neoDot 1s infinite; }
+.neo-msg.is-typing i:nth-child(2) { animation-delay: .15s; }
+.neo-msg.is-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes neoDot { 50% { opacity: 1; transform: translateY(-3px); } }
+.neo-chat-chips { display: flex; gap: 6px; overflow-x: auto; padding: 0 10px 8px; scrollbar-width: none; }
+.neo-chat-chips::-webkit-scrollbar { display: none; }
+.neo-chip {
+  flex-shrink: 0; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  background: #fff; border: 1.5px solid var(--ink); border-radius: 999px; padding: 5px 10px;
+}
+.neo-chip:hover { background: var(--card-qa); }
+.neo-chat-form { display: flex; gap: 6px; padding: 8px 10px 10px; border-top: 1.5px dashed rgba(0,0,0,.3); }
+.neo-chat-form input { flex: 1; min-width: 0; }
+
+/* ---------- 플레이리스트 탭 하단 바 ---------- */
+.neo-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+  display: flex; align-items: center; gap: 14px;
+  background: var(--bg-header); border-top: 2px solid var(--ink);
+  padding: 10px clamp(12px, 3vw, 28px);
+}
+.neo-bar[hidden] { display: none; }
+.neo-bar-cover { width: 48px; height: 48px; flex-shrink: 0; border-radius: 8px; border: 1.5px solid var(--ink); background: var(--card-qa) center/cover no-repeat; }
+.neo-bar-info { width: 150px; min-width: 0; flex-shrink: 0; }
+.neo-bar-track { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.neo-bar-pl { font-size: 11px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.neo-bar-ctrl { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.neo-bar-btn {
+  width: 32px; height: 32px; padding: 0; cursor: pointer; font-size: 13px; line-height: 1;
+  border-radius: 50%; border: 1.5px solid var(--ink); background: #fff;
+}
+.neo-bar-btn.is-play { width: 38px; height: 38px; background: var(--ink); color: #fff; font-size: 15px; }
+.neo-bar-seek { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.neo-bar-seek input[type="range"] { flex: 1; min-width: 0; accent-color: var(--ink); }
+.neo-bar-time { font-family: 'Orbitron', sans-serif; font-size: 10.5px; width: 34px; flex-shrink: 0; }
+.neo-bar-time.is-end { text-align: right; }
+
+@media (max-width: 680px) {
+  .neo-bar-info { width: 92px; }
+  .neo-bar-seek { display: none; }
+  .neo-cat-btn { width: 48px; height: 48px; }
+  .neo-mini-disc { width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .neo-dock.is-playing .neo-cat-btn > img, .neo-dock.is-playing .neo-mini-disc, .neo-notes i { animation: none; }
+}

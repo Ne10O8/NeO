@@ -7,7 +7,15 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
+import { mountCompanion, player } from "./companion.js";
+
 export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
+
+// 고양이 컴패니언(인트로·챗봇·전역 플레이어·설정값) — 각 페이지는 shared.js에서만 import하면 됩니다.
+export {
+  player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
+  onSettingsChange, playIntro, playBell
+} from "./companion.js";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -38,7 +46,8 @@ const NAV = [
   { key: "playlist", href: "./playlist.html", label: "PLAYLIST" },
   { key: "dm", href: "./dm.html", label: "DM" },
   { key: "library", href: "./library.html", label: "LIBRARY" },
-  { key: "qna", href: "./qna.html", label: "Q&A" }
+  { key: "qna", href: "./qna.html", label: "Q&A" },
+  { key: "settings", href: "./settings.html", label: "SETTINGS" }
 ];
 
 /* ---------------- 유틸 ---------------- */
@@ -116,6 +125,7 @@ export function getSession() {
     isSubAdmin: state.isSubAdmin,
     canViewLogs,
     insta: state.insta,
+    authReady: state.authReady,
     loggedIn: canViewLogs || Boolean(state.insta)
   };
 }
@@ -157,6 +167,7 @@ onAuthStateChanged(auth, (user) => {
 });
 
 export async function logout() {
+  player.stop(); // 로그아웃하면 재생 중이던 음악도 끈다
   writeInstaSession(null);
   if (state.isAdmin || state.isSubAdmin) {
     try { await signOut(auth); } catch (err) { console.error(err); }
@@ -288,14 +299,16 @@ const LOGIN_MODAL_HTML = `
     </form>
   </div>`;
 
-export function openLoginModal() {
+export function openLoginModal(tab = "insta") {
   if (!loginModal) return;
   loginModal.querySelector("#adminPwInput").value = "";
   loginModal.querySelector("#instaPwInput").value = "";
   loginModal.querySelector("#idPwInput").value = "";
-  switchAuthTab("insta");
+  const mode = tab === "id" || tab === "email" ? tab : "insta";
+  switchAuthTab(mode);
   loginModal.classList.add("open");
-  loginModal.querySelector("#instaHandleInput").focus();
+  const focusId = { insta: "#instaHandleInput", id: "#idLoginInput", email: "#adminEmailInput" }[mode];
+  loginModal.querySelector(focusId)?.focus();
 }
 
 function closeLoginModal() { loginModal?.classList.remove("open"); }
@@ -535,6 +548,17 @@ export function mountShell({ active = "" } = {}) {
 
   updateRoleBtn();
   applyTheme(currentTheme);
+
+  mountCompanion({
+    active,
+    onSessionChange,
+    openLoginModal,
+    logout,
+    getStatus: async () => {
+      const snap = await get(ref(db, "neo/status"));
+      return snap.exists() ? snap.val() : null;
+    }
+  });
   return true;
 }
 if ("serviceWorker" in navigator) {

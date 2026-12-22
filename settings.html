@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>NE10O8 | SETTINGS</title>
+  <link rel="icon" type="image/png" href="./Ne10O8%20logo.png" />
+  <link rel="apple-touch-icon" href="./Ne10O8%20logo.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="NE10O8" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#DEDEDE" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="./shared.css" />
+  <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
+  <style>
+    main {
+      flex: 1; padding: clamp(14px, 3vw, 32px); max-width: 760px; width: 100%; margin: 0 auto;
+      display: flex; flex-direction: column; gap: 16px; padding-bottom: 120px;
+    }
+    .st-card {
+      background: var(--card-main); border: 1.5px solid var(--ink); border-radius: 14px;
+      padding: clamp(16px, 2.5vw, 24px); display: flex; flex-direction: column; gap: 14px;
+    }
+    .st-title { font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .04em; }
+    .st-desc { font-size: 13px; opacity: .75; line-height: 1.55; }
+    .st-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .st-row.is-split { justify-content: space-between; }
+
+    .st-btn {
+      font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      background: #fff; color: #000; border: 1.5px solid #000; border-radius: 6px; padding: 7px 12px;
+    }
+    .st-btn.is-dark { background: #000; color: #fff; }
+    .st-btn:disabled { opacity: .5; cursor: default; }
+
+    .st-volume { display: flex; align-items: center; gap: 10px; }
+    .st-volume input[type="range"] { flex: 1; min-width: 0; accent-color: var(--ink); }
+    .st-volume-val { font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 800; width: 48px; text-align: right; }
+    .st-mute { width: 38px; height: 34px; font-size: 16px; padding: 0; }
+
+    .st-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 800; font-size: 14px; }
+    .st-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .st-switch-track {
+      width: 46px; height: 26px; border-radius: 999px; border: 1.5px solid var(--ink); background: #fff;
+      position: relative; transition: background-color .15s ease; flex-shrink: 0;
+    }
+    .st-switch-track::after {
+      content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--ink); transition: transform .15s ease;
+    }
+    .st-switch input:checked + .st-switch-track { background: var(--badge-admin); }
+    .st-switch input:checked + .st-switch-track::after { transform: translateX(20px); }
+    .st-switch input:focus-visible + .st-switch-track { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    .st-now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .st-chip {
+      font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 800; border: 1.5px solid var(--ink);
+      border-radius: 999px; padding: 4px 11px; background: var(--badge-guest);
+    }
+    .st-chip.is-admin { background: var(--badge-admin); }
+    .st-chip.is-subadmin { background: var(--badge-subadmin); }
+    .st-chip.is-insta { background: #E1306C; color: #fff; }
+
+    .st-links { display: flex; flex-direction: column; border-top: 1.5px dashed rgba(0,0,0,.25); }
+    .st-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 11px 2px; border-bottom: 1px dashed rgba(0,0,0,.25); }
+    .st-link-name { font-size: 13.5px; font-weight: 800; }
+    .st-link-sub { font-size: 12px; opacity: .65; font-weight: 600; margin-top: 2px; }
+    .st-ok { font-size: 12px; font-weight: 800; color: #137333; }
+  </style>
+  <script>
+    try {
+      if (localStorage.getItem("ne10o8_theme_v1") === "christmas") {
+        document.documentElement.classList.add("theme-christmas");
+      }
+    } catch (_) {}
+  </script>
+</head>
+<body>
+  <header id="shellHeader"></header>
+
+  <main>
+    <div class="section-title"><span>SETTINGS</span></div>
+
+    <section class="st-card">
+      <div>
+        <div class="st-title">SOUND · 볼륨</div>
+        <p class="st-desc">플레이리스트와 고양이 방울 소리 등 사이트의 모든 소리에 적용돼요. 이 기기의 브라우저에 저장됩니다.</p>
+      </div>
+      <div class="st-volume">
+        <button type="button" id="stMuteBtn" class="st-btn st-mute" aria-label="음소거">🔊</button>
+        <input type="range" id="stVolume" min="0" max="100" step="1" value="80" aria-label="볼륨" />
+        <span id="stVolumeVal" class="st-volume-val">80%</span>
+      </div>
+      <div class="st-row">
+        <button type="button" id="stBellBtn" class="st-btn">🔔 소리 테스트</button>
+        <span id="stIosNote" class="st-desc" style="display:none;">iPhone·iPad는 브라우저 볼륨 조절을 지원하지 않아요. 기기의 볼륨 버튼을 사용해 주세요.</span>
+      </div>
+    </section>
+
+    <section class="st-card">
+      <div>
+        <div class="st-title">INTRO · 인트로</div>
+        <p class="st-desc">사이트에 처음 들어올 때 고양이가 로고 위를 지나가는 인트로를 보여줘요. 한 번 본 뒤에는 브라우저를 닫기 전까지 다시 나오지 않아요.</p>
+      </div>
+      <div class="st-row is-split">
+        <label class="st-switch">
+          <input type="checkbox" id="stIntroSwitch" />
+          <span class="st-switch-track"></span>
+          <span id="stIntroLabel">인트로 사용</span>
+        </label>
+        <button type="button" id="stIntroPlayBtn" class="st-btn">인트로 다시 보기</button>
+      </div>
+    </section>
+
+    <section class="st-card">
+      <div>
+        <div class="st-title">ACCOUNT · 계정 연동</div>
+        <p class="st-desc">사용할 계정을 연동(로그인)하거나 해제(로그아웃)할 수 있어요.</p>
+      </div>
+      <div class="st-now">
+        <span class="st-desc" style="opacity:1; font-weight:700;">현재 계정</span>
+        <span id="stNowChip" class="st-chip">GUEST</span>
+      </div>
+      <div id="stLinks" class="st-links"></div>
+      <div class="st-row is-split">
+        <a href="./signup.html" class="insta-signup-link">인스타그램이 없으신가요? 회원가입</a>
+        <button type="button" id="stLogoutBtn" class="st-btn is-dark" style="display:none;">로그아웃 (연동 해제)</button>
+      </div>
+      <p id="stLogoutNote" class="st-desc" style="display:none;">로그아웃하면 재생 중인 음악도 함께 꺼져요.</p>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      mountShell, onSessionChange, logout, openLoginModal, escapeHtml,
+      getVolume, setVolume, onSettingsChange, isIntroEnabled, setIntroEnabled, playIntro, playBell
+    } from "./shared.js";
+
+    if (mountShell({ active: "settings" })) {
+      const $ = (id) => document.getElementById(id);
+      const volEl = $("stVolume");
+      const volVal = $("stVolumeVal");
+      const muteBtn = $("stMuteBtn");
+      const introSwitch = $("stIntroSwitch");
+      const linksEl = $("stLinks");
+      const logoutBtn = $("stLogoutBtn");
+      let lastVolume = 0.8;
+
+      if (/iP(hone|ad|od)/.test(navigator.userAgent)) $("stIosNote").style.display = "block";
+
+      /* ---- 볼륨 ---- */
+      function renderVolume() {
+        const v = Math.round(getVolume() * 100);
+        volEl.value = String(v);
+        volVal.textContent = `${v}%`;
+        muteBtn.textContent = v === 0 ? "🔇" : v < 50 ? "🔉" : "🔊";
+        if (v > 0) lastVolume = getVolume();
+      }
+      volEl.addEventListener("input", () => setVolume(Number(volEl.value) / 100));
+      volEl.addEventListener("change", playBell);
+      muteBtn.addEventListener("click", () => {
+        if (getVolume() > 0) setVolume(0);
+        else { setVolume(lastVolume || 0.8); playBell(); }
+      });
+      $("stBellBtn").addEventListener("click", playBell);
+
+      /* ---- 인트로 ---- */
+      function renderIntro() {
+        introSwitch.checked = isIntroEnabled();
+        $("stIntroLabel").textContent = isIntroEnabled() ? "인트로 사용 중" : "인트로 꺼짐";
+      }
+      introSwitch.addEventListener("change", () => setIntroEnabled(introSwitch.checked));
+      $("stIntroPlayBtn").addEventListener("click", () => playIntro());
+
+      onSettingsChange(() => { renderVolume(); renderIntro(); });
+      renderVolume();
+      renderIntro();
+
+      /* ---- 계정 ---- */
+      logoutBtn.addEventListener("click", () => logout());
+      linksEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-connect]");
+        if (btn) openLoginModal(btn.dataset.connect);
+      });
+
+      onSessionChange((s) => {
+        const chip = $("stNowChip");
+        chip.className = "st-chip";
+        if (s.isAdmin) { chip.textContent = "ADMIN"; chip.classList.add("is-admin"); }
+        else if (s.isSubAdmin) { chip.textContent = "ADMIN2"; chip.classList.add("is-subadmin"); }
+        else if (s.insta) {
+          chip.textContent = s.insta.authType === "signup" ? s.insta.handle : `@${s.insta.handle}`;
+          chip.classList.add("is-insta");
+        } else chip.textContent = "GUEST";
+
+        const insta = s.insta?.authType === "insta" ? s.insta : null;
+        const idAcc = s.insta?.authType === "signup" ? s.insta : null;
+        const adminLabel = s.isAdmin ? "ADMIN" : s.isSubAdmin ? "ADMIN2" : "";
+
+        const rows = [
+          { key: "insta", name: "인스타그램 계정", sub: insta ? `@${insta.handle}` : "인스타 아이디·비밀번호로 연동", on: Boolean(insta) },
+          { key: "id", name: "아이디 계정", sub: idAcc ? `${idAcc.displayName || idAcc.handle} (${idAcc.handle})` : "회원가입한 아이디로 연동", on: Boolean(idAcc) },
+          { key: "email", name: "어드민 계정", sub: adminLabel || "어드민 이메일로 연동", on: Boolean(adminLabel) }
+        ];
+        linksEl.innerHTML = rows.map((r) => `
+          <div class="st-link">
+            <div>
+              <div class="st-link-name">${r.name}</div>
+              <div class="st-link-sub">${escapeHtml(r.sub)}</div>
+            </div>
+            ${r.on
+              ? '<span class="st-ok">✓ 연동됨</span>'
+              : `<button type="button" class="st-btn" data-connect="${r.key}">연동하기</button>`}
+          </div>`).join("");
+
+        logoutBtn.style.display = s.loggedIn ? "inline-block" : "none";
+        $("stLogoutNote").style.display = s.loggedIn ? "block" : "none";
+      });
+    }
+  </script>
+</body>
+</html>

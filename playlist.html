@@ -17,6 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="./shared.css" />
+  <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     main {
       flex: 1; padding: clamp(14px, 3vw, 32px); max-width: 1180px; width: 100%; margin: 0 auto;
@@ -161,35 +162,11 @@
     .pl-track-artist { font-size: 11.5px; opacity: .7; font-weight: 600; }
     .pl-track-tag { font-size: 10.5px; font-weight: 700; opacity: .6; }
 
-    /* ---- 하단 고정 플레이어 ---- */
-    .pl-player {
-      display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
-      background: var(--bg-header); border-top: 2px solid var(--ink);
-      padding: 10px clamp(12px, 3vw, 28px); align-items: center; gap: 14px;
-    }
-    .pl-player.open { display: flex; }
-    .pl-player-cover { width: 44px; height: 44px; border-radius: 6px; border: 1.5px solid var(--ink); background: var(--card-qa) center/cover no-repeat; flex-shrink: 0; }
-    .pl-player-info { min-width: 0; flex-shrink: 0; width: 150px; }
-    .pl-player-track { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pl-player-pl { font-size: 10.5px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pl-player-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .pl-ctrl-btn {
-      width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink); background: #fff;
-      cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0;
-    }
-    .pl-ctrl-btn.is-play { width: 36px; height: 36px; background: var(--ink); color: #fff; font-size: 15px; }
-    .pl-seek-row { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .pl-time { font-family: 'Orbitron', sans-serif; font-size: 10.5px; flex-shrink: 0; width: 34px; }
-    .pl-time.is-end { text-align: right; }
-    .pl-seek { flex: 1; accent-color: var(--ink); min-width: 0; }
+    /* 하단 재생 바는 shared.css(.neo-bar)의 전역 플레이어가 그려줍니다 */
 
     @media (max-width: 820px) {
       .pl-builder-grid { grid-template-columns: 1fr; }
       .pl-manual-row { grid-template-columns: 1fr; }
-    }
-    @media (max-width: 680px) {
-      .pl-player-info { width: 90px; }
-      .pl-seek-row { display: none; }
     }
   </style>
   <script>
@@ -296,29 +273,10 @@
     </section>
   </main>
 
-  <div id="plPlayer" class="pl-player">
-    <div id="plPlayerCover" class="pl-player-cover"></div>
-    <div class="pl-player-info">
-      <div id="plPlayerTrack" class="pl-player-track">-</div>
-      <div id="plPlayerPl" class="pl-player-pl">-</div>
-    </div>
-    <div class="pl-player-controls">
-      <button type="button" id="plPrevBtn" class="pl-ctrl-btn" title="이전 곡">⏮</button>
-      <button type="button" id="plPlayBtn" class="pl-ctrl-btn is-play" title="재생/일시정지">▶</button>
-      <button type="button" id="plNextBtn" class="pl-ctrl-btn" title="다음 곡">⏭</button>
-    </div>
-    <div class="pl-seek-row">
-      <span id="plTimeNow" class="pl-time">0:00</span>
-      <input type="range" id="plSeek" class="pl-seek" min="0" max="100" value="0" />
-      <span id="plTimeEnd" class="pl-time is-end">0:00</span>
-    </div>
-  </div>
-  <audio id="plAudio" preload="metadata"></audio>
-
   <script type="module">
     import {
       db, ref, push, set, remove, onValue,
-      mountShell, onSessionChange, openLoginModal, getSession, getActorLabel, escapeHtml
+      mountShell, onSessionChange, openLoginModal, getSession, getActorLabel, escapeHtml, player
     } from "./shared.js";
 
     if (mountShell({ active: "playlist" })) {
@@ -356,15 +314,6 @@
       const plDetailTitle = $("plDetailTitle");
       const plDetailCount = $("plDetailCount");
       const plTracklist = $("plTracklist");
-      const plPlayer = $("plPlayer");
-      const plPlayerCover = $("plPlayerCover");
-      const plPlayerTrack = $("plPlayerTrack");
-      const plPlayerPl = $("plPlayerPl");
-      const plPlayBtn = $("plPlayBtn");
-      const plSeek = $("plSeek");
-      const plTimeNow = $("plTimeNow");
-      const plTimeEnd = $("plTimeEnd");
-      const plAudio = $("plAudio");
 
       let repoCovers = [];
       let repoTracks = [];
@@ -376,8 +325,6 @@
       let draftTracks = [];
 
       let currentPl = null;
-      let activePl = null;
-      let activeIdx = -1;
 
       function getCurrentOwnerKey() {
         const s = getSession();
@@ -729,6 +676,7 @@
             if (!confirm(`"${pl.title}" 플리를 삭제할까요?`)) return;
             try {
               await remove(ref(db, `neo/playlists/${pl.id}`));
+              if (player.getState().pl?.id === pl.id) player.stop();
             } catch (err) {
               console.error(err);
               alert(`플리 삭제에 실패했습니다.\n사유: ${err?.code || err?.message || "알 수 없는 오류"}\n(PERMISSION_DENIED면 ne10o8.krh@gmail.com 계정으로 로그인했는지 확인하세요)`);
@@ -772,66 +720,30 @@
         highlightPlayingRow();
       }
 
+      // 재생은 shared.js의 전역 플레이어(player)가 맡습니다. 페이지를 옮겨도 이어서 재생돼요.
       function highlightPlayingRow() {
+        const st = player.getState();
         plTracklist.querySelectorAll(".pl-track").forEach((row, idx) => {
-          row.classList.toggle("is-playing", currentPl?.id === activePl?.id && idx === activeIdx);
+          row.classList.toggle("is-playing", st.active && currentPl?.id === st.pl.id && idx === st.idx);
         });
-      }
-
-      function formatTime(sec) {
-        if (!Number.isFinite(sec)) return "0:00";
-        const m = Math.floor(sec / 60);
-        const s = Math.floor(sec % 60);
-        return `${m}:${String(s).padStart(2, "0")}`;
       }
 
       function playTrack(pl, idx) {
         const track = (pl.tracks || [])[idx];
         if (!track || !track.url) return;
-        activePl = pl;
-        activeIdx = idx;
-        plAudio.src = track.url;
-        plAudio.play().catch(() => {});
-
-        plPlayerCover.style.backgroundImage = pl.coverUrl ? `url('${pl.coverUrl}')` : "none";
-        plPlayerTrack.textContent = track.name;
-        plPlayerPl.textContent = pl.title;
-        plPlayer.classList.add("open");
-        highlightPlayingRow();
+        const st = player.getState();
+        if (st.active && st.pl.id === pl.id && st.idx === idx) {
+          player.toggle(); // 지금 재생 중인 곡을 다시 누르면 일시정지/재생
+          return;
+        }
+        player.play({ id: pl.id, title: pl.title, coverUrl: pl.coverUrl, tracks: pl.tracks }, idx);
       }
 
-      function playDelta(delta) {
-        if (!activePl) return;
-        const tracks = activePl.tracks || [];
-        const next = activeIdx + delta;
-        if (next < 0 || next >= tracks.length) return;
-        playTrack(activePl, next);
-      }
+      player.onChange((_st, kind) => { if (kind !== "time") highlightPlayingRow(); });
 
-      plPlayBtn.addEventListener("click", () => {
-        if (!activePl) return;
-        if (plAudio.paused) plAudio.play().catch(() => {});
-        else plAudio.pause();
-      });
-      $("plPrevBtn").addEventListener("click", () => playDelta(-1));
-      $("plNextBtn").addEventListener("click", () => playDelta(1));
       $("plBackBtn").addEventListener("click", () => {
         plDetail.classList.remove("open");
         currentPl = null;
-      });
-
-      plAudio.addEventListener("play", () => { plPlayBtn.textContent = "⏸"; });
-      plAudio.addEventListener("pause", () => { plPlayBtn.textContent = "▶"; });
-      plAudio.addEventListener("ended", () => playDelta(1));
-      plAudio.addEventListener("timeupdate", () => {
-        if (!plAudio.duration) return;
-        plSeek.value = String((plAudio.currentTime / plAudio.duration) * 100);
-        plTimeNow.textContent = formatTime(plAudio.currentTime);
-        plTimeEnd.textContent = formatTime(plAudio.duration);
-      });
-      plSeek.addEventListener("input", () => {
-        if (!plAudio.duration) return;
-        plAudio.currentTime = (Number(plSeek.value) / 100) * plAudio.duration;
       });
 
       onValue(ref(db, "neo/playlists"), (snap) => {
