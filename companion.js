@@ -296,7 +296,7 @@ export function playIntro() {
       <div class="neo-intro-stage">
         <img class="neo-intro-logo" src="${ASSET.LOGO}" alt="NE10O8" draggable="false" />
         <div class="neo-intro-trail"></div>
-        <div class="neo-intro-runner"><div class="neo-intro-cat" style="background-image:url('${ASSET.RUN}')"></div></div>
+        <div class="neo-intro-runner"><div class="neo-intro-cat" style="background-image:url('${ASSET.RUN}')"></div><div class="neo-intro-cat is-next" style="background-image:url('${ASSET.RUN}')"></div></div>
       </div>
       <div class="neo-intro-load"><i></i></div>
       <button type="button" class="neo-intro-skip">SKIP ›</button>`;
@@ -305,7 +305,8 @@ export function playIntro() {
     const stage = el.querySelector(".neo-intro-stage");
     const logo = el.querySelector(".neo-intro-logo");
     const runner = el.querySelector(".neo-intro-runner");
-    const cat = el.querySelector(".neo-intro-cat");
+    const cat = el.querySelector(".neo-intro-cat:not(.is-next)");
+    const catNext = el.querySelector(".neo-intro-cat.is-next");
     const trail = el.querySelector(".neo-intro-trail");
     const bar = el.querySelector(".neo-intro-load i");
 
@@ -313,7 +314,7 @@ export function playIntro() {
     const DUR = reduce ? 800 : 2100;     // 고양이가 화면을 가로지르는 시간
     const HOLD = reduce ? 100 : 750;     // 고양이가 지나간 뒤 로고를 보여주는 시간
     const FRAMES = 8;
-    const FRAME_MS = 62;                 // 프레임 간격 → 한 바퀴(8프레임) 약 0.5초
+    const FRAME_MS = 85;                 // 프레임 간격 → 한 바퀴(8프레임) 약 0.7초 (인접 프레임은 크로스페이드)
     let done = false;
     let raf = 0;
     let lastHop = -1;
@@ -369,9 +370,14 @@ export function playIntro() {
         const x = -catW + (W + catW * 2) * e;
 
         // 스프라이트 8프레임을 순서대로 재생 (착지 프레임마다 발자국)
-        const frameNo = Math.floor(t / FRAME_MS);
+        const ft = t / FRAME_MS;
+        const frameNo = Math.floor(ft);
         const fi = ((frameNo % FRAMES) + FRAMES) % FRAMES;
+        const blend = ft - frameNo;                     // 다음 프레임과 섞는 비율 (끊김 완화)
         cat.style.backgroundPositionX = `${(fi / (FRAMES - 1)) * 100}%`;
+        catNext.style.backgroundPositionX = `${(((fi + 1) % FRAMES) / (FRAMES - 1)) * 100}%`;
+        cat.style.opacity = String(1 - blend * 0.85);
+        catNext.style.opacity = String(blend);
         runner.style.transform = `translate3d(${x}px,0,0)`;
         if (frameNo !== lastHop && (fi === 0 || fi === 4)) addPaw(x + catW * 0.42, frameNo);
         lastHop = frameNo;
