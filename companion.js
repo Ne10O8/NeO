@@ -12,6 +12,7 @@ const SS = {
 const ASSET = {
   LOGO: "./Ne10O8%20logo.svg",
   CAT: "./mascot-sm.png",
+  RUN: "./mascot-run.png",   // 달리기 스프라이트 8프레임 (가로로 나열)
   FACE: "./mascot-face.png"
 };
 
@@ -295,7 +296,7 @@ export function playIntro() {
       <div class="neo-intro-stage">
         <img class="neo-intro-logo" src="${ASSET.LOGO}" alt="NE10O8" draggable="false" />
         <div class="neo-intro-trail"></div>
-        <div class="neo-intro-runner"><div class="neo-intro-cat"><img src="${ASSET.CAT}" alt="" draggable="false" /></div></div>
+        <div class="neo-intro-runner"><div class="neo-intro-cat" style="background-image:url('${ASSET.RUN}')"></div></div>
       </div>
       <div class="neo-intro-load"><i></i></div>
       <button type="button" class="neo-intro-skip">SKIP ›</button>`;
@@ -311,11 +312,18 @@ export function playIntro() {
     const DELAY = reduce ? 200 : 300;
     const DUR = reduce ? 800 : 2100;     // 고양이가 화면을 가로지르는 시간
     const HOLD = reduce ? 100 : 750;     // 고양이가 지나간 뒤 로고를 보여주는 시간
-    const STRIDE = 300;                  // 한 걸음(도약) 주기(ms)
+    const FRAMES = 8;
+    const FRAME_MS = 62;                 // 프레임 간격 → 한 바퀴(8프레임) 약 0.5초
     let done = false;
     let raf = 0;
     let lastHop = -1;
-    const t0 = performance.now();
+    let t0 = performance.now();
+    if (!reduce) {
+      const sprite = new Image();
+      sprite.src = ASSET.RUN;
+      const begin = () => { t0 = performance.now(); };
+      (sprite.decode ? sprite.decode() : Promise.resolve()).then(begin, begin);
+    }
 
     const finish = () => {
       if (done) return;
@@ -360,23 +368,15 @@ export function playIntro() {
         const e = 0.65 * p + 0.35 * (0.5 - 0.5 * Math.cos(Math.PI * p));
         const x = -catW + (W + catW * 2) * e;
 
-        const phase = t / STRIDE;
-        const n = Math.floor(phase);
-        const f = phase - n;                              // 한 번의 도약 안에서 0→1
-        const air = Math.pow(Math.sin(f * Math.PI), 0.85); // 0 착지, 1 공중 최고점
-        const lift = air * catW * 0.22;
-        // 착지 직전·직후엔 눌리고, 공중에선 길게 늘어나는 모션
-        const crouch = f < 0.16 ? (1 - f / 0.16) : (f > 0.9 ? (f - 0.9) / 0.1 : 0);
-        const sx = 1 + 0.07 * crouch - 0.05 * air;
-        const sy = 1 - 0.09 * crouch + 0.07 * air;
-        // 달리는 방향으로 기울고, 도약할 때 코가 들리고 착지할 때 내려감
-        const rot = 6 - 6 * Math.cos(f * Math.PI);
-
+        // 스프라이트 8프레임을 순서대로 재생 (착지 프레임마다 발자국)
+        const frameNo = Math.floor(t / FRAME_MS);
+        const fi = ((frameNo % FRAMES) + FRAMES) % FRAMES;
+        cat.style.backgroundPositionX = `${(fi / (FRAMES - 1)) * 100}%`;
         runner.style.transform = `translate3d(${x}px,0,0)`;
-        cat.style.transform = `translateY(${-lift}px) rotate(${rot}deg) scale(${sx},${sy})`;
+        if (frameNo !== lastHop && (fi === 0 || fi === 4)) addPaw(x + catW * 0.42, frameNo);
+        lastHop = frameNo;
 
-        reveal((x + catW * 0.35 - (W - stage.clientHeight) / 2) / stage.clientHeight);
-        if (n !== lastHop) { lastHop = n; addPaw(x + catW * 0.5, n); }
+        reveal((x + catW * 0.5 - (W - stage.clientHeight) / 2) / stage.clientHeight);
       }
 
       if (t >= DUR + HOLD) { finish(); return; }
