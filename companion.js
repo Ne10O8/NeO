@@ -302,13 +302,16 @@ export function playIntro() {
     document.body.appendChild(el);
 
     const stage = el.querySelector(".neo-intro-stage");
+    const logo = el.querySelector(".neo-intro-logo");
     const runner = el.querySelector(".neo-intro-runner");
     const cat = el.querySelector(".neo-intro-cat");
     const trail = el.querySelector(".neo-intro-trail");
     const bar = el.querySelector(".neo-intro-load i");
 
-    const DELAY = reduce ? 200 : 450;
-    const DUR = reduce ? 800 : 2300;
+    const DELAY = reduce ? 200 : 300;
+    const DUR = reduce ? 800 : 2100;     // 고양이가 화면을 가로지르는 시간
+    const HOLD = reduce ? 100 : 750;     // 고양이가 지나간 뒤 로고를 보여주는 시간
+    const STRIDE = 300;                  // 한 걸음(도약) 주기(ms)
     let done = false;
     let raf = 0;
     let lastHop = -1;
@@ -335,35 +338,54 @@ export function playIntro() {
       trail.appendChild(paw);
     };
 
+    // 로고는 고양이가 지나간 자리부터 부드럽게 드러난다
+    const reveal = (frac) => {
+      const edge = clamp01(frac) * 112;
+      const m = frac >= 1 ? "none" : `linear-gradient(to right, #000 ${edge - 12}%, transparent ${edge}%)`;
+      logo.style.webkitMaskImage = m;
+      logo.style.maskImage = m;
+    };
+    if (!reduce) reveal(0);
+
     const frame = (now) => {
       if (done) return;
       const t = now - t0 - DELAY;
       const p = clamp01(t / DUR);
-      bar.style.width = `${p * 100}%`;
+      bar.style.width = `${clamp01((t) / (DUR + HOLD)) * 100}%`;
 
       if (!reduce && t >= 0) {
         const W = stage.clientWidth;
         const catW = runner.offsetWidth;
-        const x = -catW + (W + catW * 2) * p;
-        const phase = t / 330;                       // 한 번 폴짝: 0.33초
-        const hop = Math.abs(Math.sin(phase * Math.PI));
-        const lift = hop * catW * 0.28;
-        const sx = 1.08 - 0.14 * hop;
-        const sy = 0.92 + 0.16 * hop;
-        const rot = Math.sin(phase * Math.PI * 2) * 4;
+        // 출발은 살짝 가속, 끝은 시원하게 달려 나감
+        const e = 0.65 * p + 0.35 * (0.5 - 0.5 * Math.cos(Math.PI * p));
+        const x = -catW + (W + catW * 2) * e;
+
+        const phase = t / STRIDE;
+        const n = Math.floor(phase);
+        const f = phase - n;                              // 한 번의 도약 안에서 0→1
+        const air = Math.pow(Math.sin(f * Math.PI), 0.85); // 0 착지, 1 공중 최고점
+        const lift = air * catW * 0.22;
+        // 착지 직전·직후엔 눌리고, 공중에선 길게 늘어나는 모션
+        const crouch = f < 0.16 ? (1 - f / 0.16) : (f > 0.9 ? (f - 0.9) / 0.1 : 0);
+        const sx = 1 + 0.07 * crouch - 0.05 * air;
+        const sy = 1 - 0.09 * crouch + 0.07 * air;
+        // 달리는 방향으로 기울고, 도약할 때 코가 들리고 착지할 때 내려감
+        const rot = 6 - 6 * Math.cos(f * Math.PI);
+
         runner.style.transform = `translate3d(${x}px,0,0)`;
         cat.style.transform = `translateY(${-lift}px) rotate(${rot}deg) scale(${sx},${sy})`;
-        const n = Math.floor(phase);
+
+        reveal((x + catW * 0.35 - (W - stage.clientHeight) / 2) / stage.clientHeight);
         if (n !== lastHop) { lastHop = n; addPaw(x + catW * 0.5, n); }
       }
 
-      if (p >= 1) { setTimeout(finish, reduce ? 100 : 220); return; }
+      if (t >= DUR + HOLD) { finish(); return; }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
 
     // 어떤 이유로든 멈추면 반드시 닫히도록 안전장치
-    setTimeout(finish, DELAY + DUR + 2500);
+    setTimeout(finish, DELAY + DUR + HOLD + 2500);
   });
 }
 
