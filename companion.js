@@ -12,7 +12,7 @@ const SS = {
 const ASSET = {
   LOGO: "./Ne10O8%20logo.svg",
   CAT: "./mascot-sm.png",
-  RUN: "./mascot-run.png",   // 달리기 스프라이트 16프레임 (가로로 나열)
+  RUN: "./mascot-run.png",   // 달리기 스프라이트 13프레임 (가로로 나열)
   FACE: "./mascot-face.png"
 };
 
@@ -313,8 +313,8 @@ export function playIntro() {
     const DELAY = reduce ? 200 : 300;
     const DUR = reduce ? 800 : 2100;     // 고양이가 화면을 가로지르는 시간
     const HOLD = reduce ? 100 : 750;     // 고양이가 지나간 뒤 로고를 보여주는 시간
-    const FRAMES = 16;
-    const FRAME_MS = 52;                 // 한 바퀴(16프레임) 약 0.83초
+    const FRAMES = 13;
+    const FRAME_MS = 62;                 // 한 바퀴(13프레임) 약 0.8초
     let done = false;
     let raf = 0;
     let lastHop = -1;
@@ -373,11 +373,11 @@ export function playIntro() {
         const ft = t / FRAME_MS;
         const frameNo = Math.floor(ft);
         const fi = ((frameNo % FRAMES) + FRAMES) % FRAMES;
-        // 16프레임이면 크로스페이드 없이도 충분히 부드러워서, 프레임을 그대로 보여준다
+        // 13프레임이면 크로스페이드 없이도 충분히 부드러워서, 프레임을 그대로 보여준다
         cat.style.backgroundPositionX = `${(fi / (FRAMES - 1)) * 100}%`;
         catNext.style.display = "none";
         runner.style.transform = `translate3d(${x}px,0,0)`;
-        if (frameNo !== lastHop && (fi === 0 || fi === 8)) addPaw(x + catW * 0.42, frameNo);
+        if (frameNo !== lastHop && (fi === 0 || fi === 6)) addPaw(x + catW * 0.42, frameNo);
         lastHop = frameNo;
 
         reveal((x + catW * 0.5 - (W - stage.clientHeight) / 2) / stage.clientHeight);
