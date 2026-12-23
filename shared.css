@@ -49,6 +49,9 @@ header {
   cursor: pointer; text-decoration: none; display: inline-flex; align-items: center;
   white-space: nowrap; transition: transform .12s ease, background-color .15s ease; flex-shrink: 0;
 }
+.nav-pill.nav-icon { padding: 6px 9px; }
+.nav-pill.nav-icon svg { display: block; transition: transform .35s ease; }
+.nav-pill.nav-icon:hover svg { transform: rotate(60deg); }
 .nav-pill:hover { transform: scale(1.03); background-color: var(--card-qa); }
 .nav-pill.is-active { background-color: var(--badge-admin); }
 

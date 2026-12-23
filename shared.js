@@ -42,12 +42,13 @@ export const KEYS = {
 export const ADMIN_EMAIL = "ne10o8.krh@gmail.com";
 export const SUB_ADMIN_EMAIL = "as01300108@gmail.com";
 
+const GEAR_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>`;
 const NAV = [
   { key: "playlist", href: "./playlist.html", label: "PLAYLIST" },
   { key: "dm", href: "./dm.html", label: "DM" },
   { key: "library", href: "./library.html", label: "LIBRARY" },
   { key: "qna", href: "./qna.html", label: "Q&A" },
-  { key: "settings", href: "./settings.html", label: "SETTINGS" }
+  { key: "settings", href: "./settings.html", label: "SETTINGS", icon: "gear" }
 ];
 
 /* ---------------- 유틸 ---------------- */
@@ -509,7 +510,9 @@ export function mountShell({ active = "" } = {}) {
     </a>
     <div class="header-actions">
       <a href="./index.html" id="shellStatus" class="status-chip" aria-label="현재 상태">-</a>
-      ${NAV.map((n) => `<a href="${n.href}" class="nav-pill${active === n.key ? " is-active" : ""}">${escapeHtml(n.label)}</a>`).join("")}
+      ${NAV.map((n) => n.icon === "gear"
+        ? `<a href="${n.href}" class="nav-pill nav-icon${active === n.key ? " is-active" : ""}" aria-label="${escapeHtml(n.label)}" title="${escapeHtml(n.label)}">${GEAR_SVG}</a>`
+        : `<a href="${n.href}" class="nav-pill${active === n.key ? " is-active" : ""}">${escapeHtml(n.label)}</a>`).join("")}
       <a href="./logs.html" class="logs-tab-btn${active === "logs" ? " is-active" : ""}">LOGS</a>
       <button id="xmasToggleBtn" class="xmas-toggle-btn" type="button">🎄 XMAS OFF</button>
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
