@@ -1,6 +1,6 @@
 // NE10O8 서비스워커 — 인터넷이 끊겼을 때 offline.html(마스코트 점프 게임)을 보여줍니다.
 // 페이지·스크립트는 항상 네트워크에서 가져오므로, 배포한 변경이 오래된 캐시에 막히지 않습니다.
-const CACHE = "ne10o8-offline-v1";
+const CACHE = "ne10o8-offline-v2";
 const PRECACHE = ["./offline.html", "./mascot-sm.png"];
 
 self.addEventListener("install", (event) => {

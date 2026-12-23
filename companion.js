@@ -314,7 +314,7 @@ export function playIntro() {
     const DUR = reduce ? 800 : 2100;     // 고양이가 화면을 가로지르는 시간
     const HOLD = reduce ? 100 : 750;     // 고양이가 지나간 뒤 로고를 보여주는 시간
     const FRAMES = 16;
-    const FRAME_MS = 46;                 // 프레임 간격 → 한 바퀴(16프레임) 약 0.74초 
+    const FRAME_MS = 52;                 // 한 바퀴(16프레임) 약 0.83초
     let done = false;
     let raf = 0;
     let lastHop = -1;
