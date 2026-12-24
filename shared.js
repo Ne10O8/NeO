@@ -7,7 +7,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player } from "./companion.js?v=20261224d";
+import { mountCompanion, player } from "./companion.js?v=20261224e";
 
 export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
 
@@ -15,7 +15,7 @@ export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limi
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
   onSettingsChange, playIntro, playBell
-} from "./companion.js?v=20261224d";
+} from "./companion.js?v=20261224e";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -255,18 +255,18 @@ const LOGIN_MODAL_HTML = `
   <div class="modal-box">
     <div class="modal-title">LOGIN</div>
     <div class="auth-tabs" style="grid-template-columns: 1fr 1fr 1fr;">
-      <button type="button" id="tabInstaForm" class="auth-tab active">인스타 로그인</button>
+      <button type="button" id="tabInstaForm" class="auth-tab active">인스타그램 로그인</button>
       <button type="button" id="tabIdLogin" class="auth-tab">아이디 로그인</button>
       <button type="button" id="tabEmailLogin" class="auth-tab">어드민 로그인</button>
     </div>
 
     <form id="instaLoginForm" style="display:flex; flex-direction:column; gap:10px;">
       <p style="font-size:12.5px; opacity:.78;">
-        인스타 아이디·비밀번호로 로그인합니다.<br />
+        인스타그램 아이디·비밀번호로 로그인합니다.<br />
         없는 계정이면 가입 후 로그인되며, 있는 계정이면 비밀번호 확인 후 로그인됩니다.
       </p>
-      <input type="text" id="instaHandleInput" placeholder="인스타 아이디 (@없이 입력 가능)" required />
-      <input type="password" id="instaPwInput" placeholder="인스타 비밀번호" required />
+      <input type="text" id="instaHandleInput" placeholder="인스타그램 아이디 (@없이 입력 가능)" required />
+      <input type="password" id="instaPwInput" placeholder="인스타그램 비밀번호" required />
       <a href="./signup.html" class="insta-signup-link">인스타그램이 없으신가요?</a>
       <div class="modal-actions">
         <button id="cancelInstaLoginBtn" class="cancel-btn" type="button">취소</button>
@@ -446,7 +446,7 @@ function bindLoginModal() {
           createdAt: Date.now(), createdDate: getTodayStr(), createdTime: nowStr,
           lastLoginAt: Date.now(), lastLoginTime: nowStr, loginCount: 1
         });
-        okMsg = "새 인스타 계정이 가입되었고 로그인되었습니다.";
+        okMsg = "새 인스타그램 계정이 가입되었고 로그인되었습니다.";
       } else {
         const existing = snap.val() || {};
         const matches = existing.password === password;

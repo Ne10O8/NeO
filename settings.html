@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="./shared.css?v=20261224d" />
+  <link rel="stylesheet" href="./shared.css?v=20261224e" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     main {
@@ -142,7 +142,7 @@
     import {
       mountShell, onSessionChange, logout, openLoginModal, escapeHtml,
       getVolume, setVolume, onSettingsChange, isIntroEnabled, setIntroEnabled, playIntro, playBell
-    } from "./shared.js?v=20261224d";
+    } from "./shared.js?v=20261224e";
 
     if (mountShell({ active: "settings" })) {
       const $ = (id) => document.getElementById(id);
@@ -213,7 +213,7 @@
         const adminLabel = s.isAdmin ? "ADMIN" : s.isSubAdmin ? "ADMIN2" : "";
 
         const rows = [
-          { key: "insta", name: "인스타그램 계정", sub: insta ? `@${insta.handle}` : "인스타 아이디·비밀번호로 연동", on: Boolean(insta) },
+          { key: "insta", name: "인스타그램 계정", sub: insta ? `@${insta.handle}` : "인스타그램 아이디·비밀번호로 연동", on: Boolean(insta) },
           { key: "id", name: "아이디 계정", sub: idAcc ? `${idAcc.displayName || idAcc.handle} (${idAcc.handle})` : "회원가입한 아이디로 연동", on: Boolean(idAcc) },
           { key: "email", name: "어드민 계정", sub: adminLabel || "어드민 이메일로 연동", on: Boolean(adminLabel) }
         ];

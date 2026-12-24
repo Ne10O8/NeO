@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="./shared.css?v=20261224d" />
+  <link rel="stylesheet" href="./shared.css?v=20261224e" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     main {
@@ -137,7 +137,7 @@
     <section class="gate-card">
       <div style="font-family:'Orbitron', sans-serif; font-weight:800; font-size:18px;">ADMIN ONLY · ACCESS LOGS</div>
       <p id="gateMsg" style="font-size:13.5px; opacity:.8; line-height:1.5;">
-        접속 로그(지도·IP), 인스타 계정, 에러 제보는 관리자만 열람할 수 있습니다.
+        접속 로그(지도·IP), 인스타그램 계정, 에러 제보는 관리자만 열람할 수 있습니다.
       </p>
       <button type="button" id="openLogsLoginBtn" class="action-btn">어드민 로그인</button>
     </section>
@@ -165,7 +165,7 @@
                 <th>TIME</th>
                 <th>IP</th>
                 <th>LOCATION</th>
-                <th>ACCOUNT / INSTA</th>
+                <th>ACCOUNT / INSTAGRAM</th>
                 <th>연동</th>
                 <th>DEVICE</th>
                 <th></th>
@@ -177,7 +177,7 @@
       </div>
 
       <div class="sub-block">
-        <div class="sub-block-head"><span>INSTA ACCOUNTS</span><span id="instaCountLabel">0</span></div>
+        <div class="sub-block-head"><span>INSTAGRAM ACCOUNTS</span><span id="instaCountLabel">0</span></div>
         <div class="table-wrap">
           <table class="log-table">
             <thead>
@@ -235,7 +235,7 @@
     import {
       db, ref, remove, onValue, query, limitToLast,
       mountShell, onSessionChange, openLoginModal, escapeHtml
-    } from "./shared.js?v=20261224d";
+    } from "./shared.js?v=20261224e";
 
     if (mountShell({ active: "logs" })) {
       let accessLogs = [];
@@ -516,7 +516,7 @@
               <td>${Number(row.loginCount) || 1}회</td>
               <td style="white-space:nowrap;">${escapeHtml(row.lastLoginTime || row.createdTime || "")}</td>
               <td style="text-align:right;"><button type="button" class="del-btn" data-del-insta="${escapeHtml(row.id)}">삭제</button></td>
-            </tr>`).join("") : '<tr><td colspan="5" style="opacity:.65;">등록된 인스타 계정이 없습니다.</td></tr>';
+            </tr>`).join("") : '<tr><td colspan="5" style="opacity:.65;">등록된 인스타그램 계정이 없습니다.</td></tr>';
 
         signupLogBody.innerHTML = signups.length ? signups.map((row) => `
             <tr class="acc-row" data-acc-id="${escapeHtml(row.id)}" title="클릭하면 전체 정보를 볼 수 있습니다">
@@ -552,7 +552,7 @@
       function formatFieldValue(key, val) {
         if (val === undefined || val === null || val === "") return "-";
         if (key === "gender") return GENDER_LABEL[val] || String(val);
-        if (key === "authType") return val === "signup" ? "일반 회원가입 (signup)" : val === "insta" ? "인스타 로그인 (insta)" : String(val);
+        if (key === "authType") return val === "signup" ? "일반 회원가입 (signup)" : val === "insta" ? "인스타그램 로그인 (insta)" : String(val);
         if (key === "loginCount") return `${val}회`;
         if ((key === "createdAt" || key === "lastLoginAt") && Number(val)) {
           return `${new Date(Number(val)).toLocaleString("ko-KR")} (${val})`;
@@ -690,8 +690,8 @@
         } else {
           unsubscribeAdminLogs();
           gateMsg.textContent = loggedIn
-            ? "이 페이지는 관리자 전용입니다. 인스타 계정으로는 열람할 수 없습니다."
-            : "접속 로그(지도·IP), 인스타 계정, 에러 제보는 관리자만 열람할 수 있습니다.";
+            ? "이 페이지는 관리자 전용입니다. 인스타그램 계정으로는 열람할 수 없습니다."
+            : "접속 로그(지도·IP), 인스타그램 계정, 에러 제보는 관리자만 열람할 수 있습니다.";
           openLogsLoginBtn.textContent = "어드민 로그인";
         }
       });
