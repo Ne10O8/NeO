@@ -181,7 +181,7 @@
 
   <script type="module">
     import {
-      db, ref, set, push, update, remove, onValue, onDisconnect, query, limitToLast,
+      db, ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast,
       mountShell, onSessionChange, openLoginModal,
       escapeHtml, formatTime, normalizeHandleKey
     } from "./shared.js?v=20261224a";
@@ -476,7 +476,11 @@
         if (!currentSession.isAdmin || !activeThreadKey) return;
         if (!confirm(`@${activeThreadHandle} 대화 내용을 모두 지울까요?`)) return;
         try {
-          await remove(ref(db, `neo/dmThreads/${activeThreadKey}/messages`));
+          // 규칙이 메시지 단위 쓰기만 허용하므로, messages 전체가 아니라 메시지를 하나씩 지웁니다.
+          const snap = await get(ref(db, `neo/dmThreads/${activeThreadKey}/messages`));
+          const ids = [];
+          snap.forEach((c) => { ids.push(c.key); });
+          await Promise.all(ids.map((id) => remove(ref(db, `neo/dmThreads/${activeThreadKey}/messages/${id}`))));
           await update(ref(db, `neo/dmThreads/${activeThreadKey}/meta`), {
             handle: activeThreadHandle,
             lastMessage: "",
