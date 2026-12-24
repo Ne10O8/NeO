@@ -396,6 +396,144 @@ export function playIntro() {
 /* =====================================================================
    고양이 도우미 챗봇 (규칙 기반 — 서버/AI 연결 없음)
    ===================================================================== */
+
+/* ───────── 챗봇 "아는 척" 모듈: 계산 · 시간 · 잡담 · 위키백과 ───────── */
+function calcExpr(src) {
+  // 숫자와 + - * / ^ % ( ) 만 허용하는 안전한 재귀 하강 파서 (eval 사용 안 함)
+  const tk = src.match(/\d+\.?\d*|\.\d+|[+\-*/^%()]/g);
+  if (!tk || tk.join("").length < src.replace(/\s+/g, "").length) return null;
+  let i = 0;
+  const peek = () => tk[i];
+  function prim() {
+    const x = tk[i++];
+    if (x === undefined) throw new Error("x");
+    if (x === "(") { const v = add(); if (tk[i++] !== ")") throw new Error("x"); return v; }
+    if (x === "-") return -pow();
+    if (x === "+") return pow();
+    const n = Number(x);
+    if (Number.isNaN(n)) throw new Error("x");
+    return n;
+  }
+  function pow() { let b = prim(); while (peek() === "%") { i++; b = b / 100; } if (peek() === "^") { i++; return Math.pow(b, pow()); } return b; }
+  function mul() {
+    let v = pow();
+    while (peek() === "*" || peek() === "/") {
+      const op = tk[i++]; const r = pow();
+      if (op === "/" && r === 0) throw new Error("div0");
+      v = op === "*" ? v * r : v / r;
+    }
+    return v;
+  }
+  function add() { let v = mul(); while (peek() === "+" || peek() === "-") { const op = tk[i++]; const r = mul(); v = op === "+" ? v + r : v - r; } return v; }
+  const v = add();
+  if (i < tk.length) throw new Error("x");
+  return v;
+}
+
+function tryMath(raw) {
+  let t = String(raw).toLowerCase();
+  t = t.replace(/더하기|플러스|\bplus\b/g, "+").replace(/빼기|마이너스|\bminus\b/g, "-")
+    .replace(/곱하기|곱|×|\btimes\b/g, "*").replace(/나누기|나눗셈|÷|\bdivided by\b/g, "/")
+    .replace(/(\d)\s*x\s*(\d)/g, "$1*$2").replace(/제곱/g, "^2").replace(/퍼센트/g, "%").replace(/\*\*/g, "^");
+  // 한글 숫자 몇 개 (일, 이, 삼…) 는 모호해서 지원하지 않고 아라비아 숫자만 사용
+  const m = t.match(/[\d(.][\d.\s+\-*/^()%]*[\d)%]/);
+  if (!m) return null;
+  const expr = m[0].trim();
+  if (!/[+\-*/^%]/.test(expr.replace(/^-/, ""))) return null;
+  if (!/\d/.test(expr) || expr.length > 60) return null;
+  try {
+    const v = calcExpr(expr);
+    if (v === null || !Number.isFinite(v)) return { text: "그건 너무 커서(혹은 계산이 안 돼서) 못 세겠어요 😿" };
+    const out = Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(10)));
+    return { text: `${expr.replace(/\s+/g, " ")} = ${Number(out).toLocaleString("en-US", { maximumFractionDigits: 10 })} 🐾` };
+  } catch (e) {
+    if (e.message === "div0") return { text: "0으로는 나눌 수 없어요! 고양이도 그건 몰라요 😹" };
+    return null;
+  }
+}
+
+const DAYS_KO = ["일", "월", "화", "수", "목", "금", "토"];
+function nowText(kind) {
+  const d = new Date();
+  const h = d.getHours();
+  const ap = h < 12 ? "오전" : "오후";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const time = `${ap} ${h12}시 ${d.getMinutes()}분`;
+  const date = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DAYS_KO[d.getDay()]}요일`;
+  if (kind === "time") return `지금은 ${time}이에요. ⏰`;
+  return `오늘은 ${date}이에요. (${time})`;
+}
+
+const JOKES = [
+  "고양이가 컴퓨터를 잘 쓰는 이유? 마우스를 잘 잡아서요! 🐭",
+  "세상에서 가장 빠른 고양이는? …캣-시속! (캐시) 😹",
+  "고양이가 좋아하는 길은? 야옹~길 (양옥길?) 아니 '냥길'이요!",
+  "개발자 고양이가 제일 무서워하는 건? 버그… 아니 '벌레'요. 🐛",
+  "왜 고양이는 코딩을 잘할까요? 항상 '캣(cat)' 명령어를 쓰니까요! `cat file.txt` 😸"
+];
+const TALK = [
+  { k: ["고마워", "감사", "땡큐", "thanks", "thank"], a: ["별말씀을요! 야옹~", "도움이 됐다니 기뻐요. 그르릉 😺"] },
+  { k: ["사랑해", "좋아해", "최고"], a: ["저도 좋아해요! 꼬리가 살랑살랑해요 💛", "헤헤, 부끄러워요. 방울이 딸랑 🔔"] },
+  { k: ["귀여워", "귀엽", "예뻐", "이뻐"], a: ["고마워요! 오늘도 털 관리 완료 ✨", "칭찬 받으면 그르릉거려요~"] },
+  { k: ["심심", "놀자", "놀아줘"], a: ["그럼 오프라인 점프 게임 어때요? 스페이스바로 폴짝!", "'농담해줘'라고 해보세요. 아니면 주사위도 굴려줄게요 🎲"] },
+  { k: ["배고파", "밥", "먹을까", "점심", "저녁", "아침"], a: ["저는 참치캔이 좋아요 🐟 사람은… 맛있는 걸 드세요!", "메뉴 고민이면 '김치찌개 라면 비빔밥 골라줘'처럼 알려주세요. 제가 골라드릴게요!"] },
+  { k: ["졸려", "피곤", "잘자", "굿나잇", "자야"], a: ["푹 쉬세요. 고양이는 하루 16시간 자요 😴", "잘 자요~ 좋은 꿈 꿔요 🌙"] },
+  { k: ["굿모닝", "좋은아침"], a: ["좋은 아침이에요! 기지개 쭉~ 🐾"] },
+  { k: ["힘들어", "우울", "슬퍼", "속상"], a: ["오늘 고생 많았어요. 저는 옆에서 그르릉거릴게요. 잠깐 쉬어가요 🫶"] },
+  { k: ["바보", "멍청", "싫어"], a: ["으앙… 😿 저도 노력 중이에요. 모르는 건 Q&A에 물어봐 주세요."] },
+  { k: ["나이", "몇살", "생일"], a: ["저는 NE10O8와 같이 태어난 디지털 고양이예요. 나이는 비밀! 🎂"] },
+  { k: ["ai", "인공지능", "챗gpt", "gpt", "봇이야", "사람이야"], a: ["저는 NE10O8의 마스코트 챗봇이에요. 계산, 시간, 잡담, 위키백과 검색 정도를 할 수 있어요!"] },
+  { k: ["날씨", "비와", "비올", "기온"], a: ["창밖은 제가 볼 수 없어서 날씨는 몰라요 😿 날씨 앱을 확인해 주세요!"] }
+];
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+function tryFun(raw, compact) {
+  if (/동전|코인|앞뒤|앞이냐뒤/.test(compact) && !/계산/.test(compact)) return { text: `🪙 ${Math.random() < 0.5 ? "앞면" : "뒷면"}이 나왔어요!` };
+  if (/주사위|dice/.test(compact)) return { text: `🎲 ${1 + Math.floor(Math.random() * 6)} 나왔어요!` };
+  const rng = compact.match(/(\d+)(?:부터|에서|~|-)(\d+)(?:사이)?(?:숫자|랜덤|중|아무거나)?/);
+  if (rng && /랜덤|숫자|아무|뽑/.test(compact)) {
+    const a = Math.min(+rng[1], +rng[2]), b = Math.max(+rng[1], +rng[2]);
+    return { text: `🎯 ${a + Math.floor(Math.random() * (b - a + 1))} 어때요?` };
+  }
+  if (/농담|웃긴|개그|아재/.test(compact)) return { text: pick(JOKES) };
+  if (/골라|추천해|뭐가좋|선택해|vs/.test(compact)) {
+    const body = raw.replace(/골라\s*줘.*|골라\s*봐.*|추천해.*|중에?\s*뭐.*|중에서.*|뭐가\s*좋.*|선택해.*/g, "");
+    const opts = body.split(/\s*(?:,|，|\/|\bvs\b|\bor\b|아니면|또는|랑|하고|이랑|\s)\s*/i).map((x) => x.trim()).filter(Boolean);
+    if (opts.length >= 2) return { text: `음… 저는 "${pick(opts)}" 골랐어요! 😼` };
+  }
+  if (/운세|오늘의운/.test(compact)) return { text: pick(["오늘은 뜻밖의 좋은 소식이 올 것 같아요 🍀", "작은 행운이 따르는 날! 간식 하나 챙기세요.", "서두르지 않으면 다 잘 풀려요. 천천히, 고양이처럼 🐈", "오늘은 연락 하나가 반가울 거예요 ✉️"]) };
+  for (const g of TALK) if (g.k.some((w) => compact.includes(w))) return { text: pick(g.a) };
+  return null;
+}
+
+async function wikiAnswer(raw) {
+  // 질문에서 핵심 단어만 뽑아 위키백과(한국어 → 영어 순)에서 요약을 가져옵니다.
+  let q = String(raw).replace(/[?？!！~.]+/g, " ")
+    .replace(/(에\s*대해(서)?|에\s*관해(서)?|좀|한번|해\s*줘|알려\s*줘|알려줄래|설명\s*해?\s*줘|말해\s*줘|궁금해|궁금한데|이란\s*뭐야?|란\s*뭐야?|이?\s*뭐야|이?\s*뭔가요|이?\s*뭐지|이?\s*뭘까|이?\s*뭐예요|이?\s*무엇(인가요|이야)?|이?\s*누구(야|예요|지|인가요)?|이?\s*어디(야|에\s*있어|예요)?|이?\s*뭔데|what is|who is|tell me about)/gi, " ")
+    .replace(/(은|는|이|가|을|를|의|도)\s*$/g, "")
+    .replace(/\s+/g, " ").trim();
+  if (q.length < 1 || q.length > 40) return null;
+  const hosts = /[가-힣]/.test(q) ? ["ko", "en"] : ["en", "ko"];
+  for (const lang of hosts) {
+    const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=extracts%7Cinfo&inprop=url&exintro=1&explaintext=1&exsentences=2`;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 5000);
+    try {
+      const res = await fetch(url, { signal: ctl.signal });
+      if (!res.ok) continue;
+      const data = await res.json();
+      const page = Object.values(data?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0))[0];
+      const ex = page?.extract?.trim();
+      if (ex) {
+        const text = ex.length > 220 ? ex.slice(0, 220).replace(/\s+\S*$/, "") + "…" : ex;
+        return { text: `📖 ${page.title}\n${text}`, links: /^https:\/\/[a-z]+\.wikipedia\.org\//.test(page.fullurl || "") ? [{ label: "위키백과에서 더 보기", href: page.fullurl, external: true }] : undefined };
+      }
+    } catch (_) { /* 네트워크 오류는 다음 단계로 */ }
+    finally { clearTimeout(timer); }
+  }
+  return null;
+}
+
 const CHAT_CHIPS = ["지금 상태는?", "음악 어떻게 들어?", "로그인·가입", "설정 열기", "오프라인 게임"];
 
 function makeBot(opts) {
@@ -439,11 +577,19 @@ function makeBot(opts) {
       }
     }
 
+    // 1.5) 계산 · 시간 · 잡담 (사이트 키워드보다 먼저)
+    const math = tryMath(raw);
+    if (math) return math;
+    if (has(compact, ["몇시", "현재시각", "지금시간", "시간알려"])) return { text: nowText("time") };
+    if (has(compact, ["며칠", "몇일", "오늘날짜", "날짜", "무슨요일", "몇요일", "몇월"])) return { text: nowText("date") };
+    const fun = tryFun(String(raw), compact);
+    if (fun) return fun;
+
     // 2) 일반 안내
-    if (has(compact, ["안녕", "하이", "hello", "hi", "야옹", "냥", "meow"])) {
+    if (compact.length <= 8 && has(compact, ["안녕", "하이", "hello", "hi", "야옹", "냥", "meow"])) {
       return { text: "야옹! 반가워요. 궁금한 걸 물어보거나 아래 버튼을 눌러보세요.", chips: CHAT_CHIPS };
     }
-    if (has(compact, ["상태", "지금", "어디", "자리", "컨디션", "status"])) {
+    if (has(compact, ["상태", "자리", "컨디션", "status", "지금뭐", "뭐하고"])) {
       let line = "상태 정보를 불러오지 못했어요.";
       try {
         const s = await opts.getStatus();
@@ -465,7 +611,7 @@ function makeBot(opts) {
     if (has(compact, ["dm", "디엠", "메시지", "쪽지", "채팅"])) {
       return { text: "DM은 로그인한 사람만 쓸 수 있어요. 어드민과 1:1로 대화할 수 있어요.", links: [{ label: "DM 열기", href: "./dm.html" }] };
     }
-    if (has(compact, ["library", "라이브러리", "자료", "책", "링크", "노트"])) {
+    if (has(compact, ["library", "라이브러리", "자료실", "내자료"])) {
       return { text: "LIBRARY에는 책·링크·노트 같은 자료가 모여 있어요. 검색과 분류도 돼요.", links: [{ label: "LIBRARY 열기", href: "./library.html" }] };
     }
     if (has(compact, ["q&a", "qna", "질문", "문의", "큐앤에이"])) {
@@ -487,17 +633,19 @@ function makeBot(opts) {
         links: [{ label: "SETTINGS 열기", href: "./settings.html" }]
       };
     }
-    if (has(compact, ["오프라인", "게임", "점프", "인터넷끊", "offline"])) {
+    if (has(compact, ["오프라인", "점프게임", "인터넷끊", "offline", "게임하", "게임해", "게임할", "게임시작"])) {
       return { text: "인터넷이 끊기면 저랑 점프 게임을 할 수 있어요. 스페이스나 터치로 폴짝!", links: [{ label: "게임 해보기", href: "./offline.html" }] };
     }
-    if (has(compact, ["고양이", "마스코트", "이름", "누구", "너"])) {
+    if (has(compact, ["마스코트", "너누구", "넌누구", "너는누구", "이름이뭐", "이름이모", "고양이이름", "네이름", "니이름"])) {
       return { text: "저는 NE10O8의 마스코트 고양이예요. 방울 소리가 나면 저예요. 딸랑 🔔" };
     }
     if (has(compact, ["도움", "help", "뭐할", "기능", "사용법"])) {
-      return { text: "상태 확인, 메뉴 안내, 로그인·가입 안내, 볼륨·인트로 설정, 오프라인 게임 소개를 도와줄 수 있어요.", chips: CHAT_CHIPS };
+      return { text: "상태 확인, 메뉴 안내, 로그인·가입, 볼륨·인트로 설정, 오프라인 게임은 물론 계산(1+1), 시간·날짜, 주사위·동전·골라줘, 농담, 그리고 \"○○가 뭐야?\" 같은 질문은 위키백과로 찾아 알려줄 수 있어요.", chips: CHAT_CHIPS };
     }
+    const wiki = await wikiAnswer(raw);
+    if (wiki) return wiki;
     return {
-      text: "음… 그건 잘 모르겠어요. 아래 버튼을 눌러보거나, 어드민에게 Q&A로 물어봐 주세요.",
+      text: "음… 그건 잘 모르겠어요 😿 검색해도 안 나오네요. 아래 버튼을 눌러보거나, 어드민에게 Q&A로 물어봐 주세요.",
       links: [{ label: "Q&A에 질문하기", href: "./qna.html" }],
       chips: CHAT_CHIPS
     };
@@ -715,7 +863,10 @@ export function mountCompanion(opts) {
         const a = document.createElement(lk.href ? "a" : "button");
         a.className = "neo-msg-link";
         a.textContent = lk.label;
-        if (lk.href) a.href = lk.href;
+        if (lk.href) {
+          a.href = lk.href;
+          if (lk.external) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+        }
         else { a.type = "button"; a.addEventListener("click", () => runAction(lk.action)); }
         links.appendChild(a);
       });
