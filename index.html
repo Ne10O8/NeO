@@ -825,10 +825,14 @@
     });
 
     let previousStatusCode = "";
+    let hasStatusBaseline = false;
     onValue(ref(db, "neo/status"), (snap) => {
       if (snap.exists()) currentStatus = { ...currentStatus, ...snap.val() };
       const nextCode = String(currentStatus.code || "").trim();
-      if (previousStatusCode && previousStatusCode !== nextCode && nextCode === "200 OK") {
+      if (!hasStatusBaseline) {
+        hasStatusBaseline = true;
+        window.dispatchEvent(new CustomEvent("ne10o8:status", { detail: currentStatus }));
+      } else if (previousStatusCode && previousStatusCode !== nextCode && nextCode === "200 OK") {
         window.dispatchEvent(new CustomEvent("ne10o8:status", { detail: currentStatus }));
         if (statusNotifyEnabled && "Notification" in window && Notification.permission === "granted") {
           try { new Notification("NE10O8 상태 알림", { body: "자리에 돌아왔어요! 현재 상태가 200 OK입니다.", icon: "./Ne10O8%20logo.png" }); } catch (_) {}
