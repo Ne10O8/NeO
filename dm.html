@@ -164,7 +164,7 @@
             </div>
             <div id="chatSub" class="chat-sub"></div>
           </div>
-          <button type="button" id="deleteThreadBtn" class="del-btn" style="display:none;">대화 비우기</button>
+          <button type="button" id="deleteThreadBtn" class="del-btn" style="display:none;">채팅방 삭제</button>
         </div>
 
         <div id="chatMessages" class="chat-messages">
@@ -335,7 +335,10 @@
           });
         });
 
-        return [...map.values()].sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+        // 어드민이 삭제(숨김)한 채팅방은 목록에서 제외 — 상대가 새 메시지를 보내면 hidden=false 로 돌아옵니다.
+        return [...map.values()]
+          .filter((r) => threadsData?.[r.key]?.meta?.hidden !== true)
+          .sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
       }
 
       function renderThreadList() {
@@ -459,6 +462,7 @@
             lastTime: nowStr,
             lastAt: nowTs,
             lastSenderRole: senderRole,
+            hidden: false,
             unreadForAdmin: currentSession.isAdmin ? 0 : (Number(currentMeta.unreadForAdmin) || 0) + 1,
             unreadForUser: currentSession.isAdmin ? (Number(currentMeta.unreadForUser) || 0) + 1 : 0
           });
@@ -474,7 +478,7 @@
 
       deleteThreadBtn.addEventListener("click", async () => {
         if (!currentSession.isAdmin || !activeThreadKey) return;
-        if (!confirm(`@${activeThreadHandle} 대화 내용을 모두 지울까요?`)) return;
+        if (!confirm(`@${activeThreadHandle} 채팅방을 삭제할까요?\n대화 내용이 모두 지워지고 목록에서 사라져요. 상대가 다시 메시지를 보내면 목록에 다시 나타나요.`)) return;
         try {
           // 규칙이 메시지 단위 쓰기만 허용하므로, messages 전체가 아니라 메시지를 하나씩 지웁니다.
           const snap = await get(ref(db, `neo/dmThreads/${activeThreadKey}/messages`));
@@ -487,12 +491,22 @@
             lastTime: "",
             lastAt: 0,
             unreadForAdmin: 0,
-            unreadForUser: 0
+            unreadForUser: 0,
+            hidden: true
           });
+          clearMessageSub();
+          activeThreadKey = "";
+          activeThreadHandle = "";
+          chatTarget.textContent = "채팅방 선택";
+          chatSub.textContent = "왼쪽에서 인스타 계정을 눌러 대화를 이어가세요.";
+          deleteThreadBtn.style.display = "none";
+          chatMessages.innerHTML = '<div class="chat-empty">채팅방을 삭제했어요.<br />좌측에서 다른 계정을 선택하세요.</div>';
+          setComposerEnabled(false, "먼저 왼쪽에서 채팅방을 선택하세요");
+          renderThreadList();
         } catch (err) {
           console.error(err);
           const why = err?.code || err?.message || "알 수 없는 오류";
-          alert(`대화 삭제에 실패했습니다.\n사유: ${why}`);
+          alert(`채팅방 삭제에 실패했습니다.\n사유: ${why}`);
         }
       });
 
