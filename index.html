@@ -731,6 +731,7 @@
       localStorage.setItem(KEYS.TERMS, "agreed");
       termsModal.classList.remove("open");
       verifyGpsAndRecordAccess();
+      showNotifySetupIfNeeded();
     });
     $("rejectTermsBtn").addEventListener("click", () => {
       localStorage.removeItem(KEYS.TERMS);
