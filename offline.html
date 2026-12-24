@@ -83,6 +83,8 @@
       cursor: pointer;
     }
     .btn:active { transform: scale(.97); }
+    .hud-btns { display: inline-flex; gap: 8px; align-items: center; }
+    a.btn { text-decoration: none; display: inline-block; }
   </style>
 </head>
 <body>
@@ -96,7 +98,10 @@
     <canvas id="gameCanvas" width="640" height="220"></canvas>
     <div class="hud">
       <div>SCORE: <span id="scoreEl">0</span> &nbsp;|&nbsp; BEST: <span id="bestEl">0</span></div>
-      <button id="retryBtn" class="btn" type="button">다시 연결 시도</button>
+      <span class="hud-btns">
+        <a href="./index.html" class="btn btn-home">← 홈으로</a>
+        <button id="retryBtn" class="btn" type="button">다시 연결 시도</button>
+      </span>
     </div>
   </div>
 
@@ -198,7 +203,7 @@
       jump();
     });
 
-    retryBtn.addEventListener("click", () => location.reload());
+    retryBtn.addEventListener("click", () => { if (navigator.onLine) location.href = "./index.html"; else location.reload(); });
     window.addEventListener("online", () => location.reload());
 
     function drawShadow() {
