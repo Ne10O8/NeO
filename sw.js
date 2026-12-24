@@ -1,7 +1,6 @@
-// NE10O8 서비스워커 — 인터넷이 끊겼을 때 offline.html(마스코트 점프 게임)을 보여줍니다.
-// 페이지·스크립트는 항상 네트워크에서 가져오므로, 배포한 변경이 오래된 캐시에 막히지 않습니다.
-const CACHE = "ne10o8-offline-v3";
-const PRECACHE = ["./offline.html", "./mascot-sm.png"];
+// NE10O8 서비스워커 — 앱 셸 오프라인 캐시 및 푸시 이벤트 수신 기반.
+const CACHE = "ne10o8-app-v4";
+const PRECACHE = ["./", "./index.html", "./offline.html", "./library.html", "./playlist.html", "./qna.html", "./settings.html", "./shared.css", "./shared.js", "./companion.js", "./manifest.json", "./Ne10O8%20logo.svg", "./Ne10O8%20logo.png", "./mascot-sm.png", "./mascot-face.png", "./mascot-run.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -21,17 +20,36 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
 
-  // 페이지 이동만 가로채서, 네트워크 실패 시 오프라인 페이지로 대체
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
   if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req).catch(() => caches.match("./offline.html").then((res) => res || Response.error()))
-    );
+    event.respondWith(fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((cache) => cache.put(req, copy)); }
+      return res;
+    }).catch(async () => (await caches.match(req)) || (await caches.match("./offline.html")) || Response.error()));
     return;
   }
+  event.respondWith(caches.match(req).then((cached) => cached || fetch(req).then((res) => {
+    if (res.ok && (req.destination === "script" || req.destination === "style" || req.destination === "image" || url.pathname.endsWith(".json"))) {
+      const copy = res.clone(); caches.open(CACHE).then((cache) => cache.put(req, copy));
+    }
+    return res;
+  })));
+});
 
-  // 오프라인 페이지가 쓰는 마스코트 이미지는 캐시 우선
-  const url = new URL(req.url);
-  if (url.origin === location.origin && url.pathname.endsWith("/mascot-sm.png")) {
-    event.respondWith(caches.match(req).then((res) => res || fetch(req)));
-  }
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data?.text() || "" }; }
+  event.waitUntil(self.registration.showNotification(data.title || "NE10O8", {
+    body: data.body || "상태가 변경되었습니다.", icon: "./Ne10O8%20logo.png", badge: "./Ne10O8%20logo.png",
+    data: { url: data.url || "./index.html" }
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "./index.html", self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    const existing = clients.find((client) => client.url === target);
+    return existing ? existing.focus() : self.clients.openWindow(target);
+  }));
 });
