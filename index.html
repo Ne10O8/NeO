@@ -40,6 +40,9 @@
     }
     .status-sub { margin-top: 14px; font-size: clamp(14px, 1.5vw, 17px); font-weight: 600; color: rgba(0,0,0,.72); word-break: keep-all; }
     .status-sub:empty { display: none; }
+    .home-tools { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+    .home-tool-btn { border:1.5px solid #000; border-radius:8px; background:#fff; color:#000; padding:8px 12px; font-weight:800; font-size:12px; cursor:pointer; }
+    .home-tool-note { width:100%; font-size:11px; opacity:.65; text-align:center; }
 
     .admin-status-panel {
       display: none; width: 100%; background: rgba(255,255,255,.9); border: 1.5px solid #000;
@@ -181,6 +184,11 @@
       <div class="status-display-wrap">
         <div id="statusText" class="status-display">-</div>
         <div id="statusSub" class="status-sub"></div>
+        <div class="home-tools">
+          <button type="button" id="statusNotifyBtn" class="home-tool-btn">🔔 자리에 돌아오면 알려줘</button>
+          <button type="button" id="installAppBtn" class="home-tool-btn" hidden>앱 설치하기</button>
+          <div id="homeToolsNote" class="home-tool-note">상태 알림은 이 브라우저가 열려 있을 때 동작합니다. iPhone은 홈 화면에 추가해 주세요.</div>
+        </div>
       </div>
 
       <div class="admin-status-panel">
@@ -794,9 +802,64 @@
       });
     }
 
+    const STATUS_SUB_KEY = "ne10o8_status_notify_v1";
+    const statusNotifyBtn = $("statusNotifyBtn");
+    const homeToolsNote = $("homeToolsNote");
+    let statusNotifyEnabled = false;
+    try { statusNotifyEnabled = localStorage.getItem(STATUS_SUB_KEY) === "1"; } catch (_) {}
+    function renderNotifyButton() {
+      statusNotifyBtn.textContent = statusNotifyEnabled ? "✓ 상태 알림 구독 중" : "🔔 자리에 돌아오면 알려줘";
+      statusNotifyBtn.setAttribute("aria-pressed", String(statusNotifyEnabled));
+    }
+    renderNotifyButton();
+    statusNotifyBtn.addEventListener("click", async () => {
+      if (!("Notification" in window)) { homeToolsNote.textContent = "이 브라우저는 알림을 지원하지 않습니다."; return; }
+      if (!statusNotifyEnabled) {
+        const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+        if (permission !== "granted") { homeToolsNote.textContent = "브라우저 알림 권한을 허용해야 알림을 받을 수 있어요."; return; }
+        statusNotifyEnabled = true;
+      } else statusNotifyEnabled = false;
+      try { localStorage.setItem(STATUS_SUB_KEY, statusNotifyEnabled ? "1" : "0"); } catch (_) {}
+      renderNotifyButton();
+      homeToolsNote.textContent = statusNotifyEnabled ? "알림이 설정됐어요. 이 브라우저가 열려 있을 때 200 OK 변경을 알려드려요." : "상태 알림을 해제했어요.";
+    });
+
+    let previousStatusCode = "";
     onValue(ref(db, "neo/status"), (snap) => {
       if (snap.exists()) currentStatus = { ...currentStatus, ...snap.val() };
+      const nextCode = String(currentStatus.code || "").trim();
+      if (previousStatusCode && previousStatusCode !== nextCode && nextCode === "200 OK") {
+        window.dispatchEvent(new CustomEvent("ne10o8:status", { detail: currentStatus }));
+        if (statusNotifyEnabled && "Notification" in window && Notification.permission === "granted") {
+          try { new Notification("NE10O8 상태 알림", { body: "자리에 돌아왔어요! 현재 상태가 200 OK입니다.", icon: "./Ne10O8%20logo.png" }); } catch (_) {}
+        }
+      }
+      previousStatusCode = nextCode;
       renderStatus();
+    });
+
+    let deferredInstallPrompt = null;
+    const installAppBtn = $("installAppBtn");
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installAppBtn.hidden = false;
+    });
+    installAppBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) {
+        homeToolsNote.textContent = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+          ? "Safari 공유 버튼을 누른 뒤 ‘홈 화면에 추가’를 선택해 주세요."
+          : "브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택해 주세요.";
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installAppBtn.hidden = true;
+    });
+    window.addEventListener("appinstalled", () => {
+      installAppBtn.hidden = true;
+      homeToolsNote.textContent = "NE10O8 앱이 설치되었습니다.";
     });
 
     const toArr = (snap) => { const a = []; snap.forEach((c) => a.push({ id: c.key, ...c.val() })); return a; };
