@@ -5,10 +5,10 @@
 const LS = { VOLUME: "ne10o8_volume_v1", INTRO: "ne10o8_intro_v1" };
 const SS = {
   INTRO_SEEN: "ne10o8_intro_seen_v1",
-  PLAYER: "ne10o8_player_v1",
   CHAT: "ne10o8_chat_v1",
   GREETED: "ne10o8_cat_greeted_v1"
 };
+const PLAYER_KEYS = { STATE: "ne10o8_player_v2", SHUFFLE: "ne10o8_shuffle_v1", REPEAT: "ne10o8_repeat_v1" };
 const ASSET = {
   LOGO: "./Ne10O8%20logo.svg",
   CAT: "./mascot-sm.png",
@@ -93,6 +93,8 @@ export function playBell() {
    ===================================================================== */
 let pl = null;          // { id, title, coverUrl, tracks: [{ name, url }] }
 let idx = -1;
+let shuffle = safeGet(localStorage, PLAYER_KEYS.SHUFFLE) === "1";
+let repeat = safeGet(localStorage, PLAYER_KEYS.REPEAT) || "off";
 let needsTap = false;   // 브라우저가 자동 재생을 막았을 때
 let errStreak = 0;
 let lastPersist = 0;
@@ -124,13 +126,14 @@ function getState() {
     idx: active ? idx : -1,
     track: active ? pl.tracks[idx] : null,
     time: audio.currentTime || 0,
-    duration: Number.isFinite(audio.duration) ? audio.duration : 0
+    duration: Number.isFinite(audio.duration) ? audio.duration : 0,
+    shuffle, repeat
   };
 }
 
 function persist() {
-  if (!pl) { safeDel(sessionStorage, SS.PLAYER); return; }
-  safeSet(sessionStorage, SS.PLAYER, JSON.stringify({
+  if (!pl) { safeDel(localStorage, PLAYER_KEYS.STATE); return; }
+  safeSet(localStorage, PLAYER_KEYS.STATE, JSON.stringify({
     pl, idx,
     time: audio.currentTime || 0,
     playing: !audio.paused && !audio.ended,
@@ -212,9 +215,30 @@ export const player = {
     }
   },
   next(auto = false) {
-    const i = findPlayable(idx + 1, 1);
+    if (!pl) return;
+    if (auto && repeat === "one") { audio.currentTime = 0; tryPlay(); persist(); return; }
+    let i = -1;
+    if (shuffle) {
+      const playable = pl.tracks.map((t, n) => hasUrl(t) ? n : -1).filter((n) => n >= 0);
+      const candidates = playable.filter((n) => n !== idx);
+      const pool = candidates.length ? candidates : playable;
+      if (pool.length) i = pool[Math.floor(Math.random() * pool.length)];
+    } else {
+      i = findPlayable(idx + 1, 1);
+    }
+    if (i < 0 && repeat === "all") i = findPlayable(0, 1);
     if (i >= 0) { loadTrack(i); return; }
-    if (auto) { audio.pause(); persist(); emitPlayer(); } // 마지막 곡이면 정지
+    if (auto) { audio.pause(); persist(); emitPlayer(); }
+  },
+  setShuffle(value) {
+    shuffle = Boolean(value);
+    safeSet(localStorage, PLAYER_KEYS.SHUFFLE, shuffle ? "1" : "0");
+    emitPlayer();
+  },
+  setRepeat(mode) {
+    repeat = ["off", "all", "one"].includes(mode) ? mode : "off";
+    safeSet(localStorage, PLAYER_KEYS.REPEAT, repeat);
+    emitPlayer();
   },
   prev() {
     if (!pl) return;
@@ -236,7 +260,7 @@ export const player = {
     needsTap = false;
     errStreak = 0;
     if (had) { audio.removeAttribute("src"); audio.load(); }
-    safeDel(sessionStorage, SS.PLAYER);
+    safeDel(localStorage, PLAYER_KEYS.STATE);
     emitPlayer();
   },
   getState,
@@ -266,7 +290,7 @@ window.addEventListener("pagehide", persist);
 document.addEventListener("visibilitychange", () => { if (document.hidden) persist(); });
 
 function restorePlayer() {
-  const raw = safeGet(sessionStorage, SS.PLAYER);
+  const raw = safeGet(localStorage, PLAYER_KEYS.STATE);
   if (!raw) return;
   try {
     const saved = JSON.parse(raw);
@@ -275,7 +299,7 @@ function restorePlayer() {
     if (!hasUrl(restored.tracks[i])) return;
     pl = restored;
     loadTrack(i, { time: Number(saved.time) || 0, autoplay: Boolean(saved.playing) });
-  } catch (_) { safeDel(sessionStorage, SS.PLAYER); }
+  } catch (_) { safeDel(localStorage, PLAYER_KEYS.STATE); }
 }
 
 /* =====================================================================
@@ -736,6 +760,8 @@ export function mountCompanion(opts) {
         <div id="neoBarPl" class="neo-bar-pl">-</div>
       </div>
       <div class="neo-bar-ctrl">
+        <button type="button" id="neoBarShuffle" class="neo-bar-btn" title="셔플" aria-label="셔플">🔀</button>
+        <button type="button" id="neoBarRepeat" class="neo-bar-btn" title="반복 재생" aria-label="반복 재생">↻</button>
         <button type="button" id="neoBarPrev" class="neo-bar-btn" title="이전 곡">⏮</button>
         <button type="button" id="neoBarPlay" class="neo-bar-btn is-play" title="재생/일시정지">▶</button>
         <button type="button" id="neoBarNext" class="neo-bar-btn" title="다음 곡">⏭</button>
@@ -783,6 +809,9 @@ export function mountCompanion(opts) {
         $(bar, "#neoBarPl").textContent = st.pl?.title || "";
         $(bar, "#neoBarCover").style.backgroundImage = st.pl?.coverUrl ? cssUrl(st.pl.coverUrl) : "none";
         $(bar, "#neoBarPlay").textContent = glyph;
+        $(bar, "#neoBarShuffle").classList.toggle("is-active", st.shuffle);
+        $(bar, "#neoBarRepeat").classList.toggle("is-active", st.repeat !== "off");
+        $(bar, "#neoBarRepeat").textContent = st.repeat === "one" ? "↻¹" : "↻";
       }
     }
     uiTick(st);
@@ -808,6 +837,12 @@ export function mountCompanion(opts) {
     $(bar, "#neoBarPlay").addEventListener("click", togglePlay);
     $(bar, "#neoBarPrev").addEventListener("click", () => player.prev());
     $(bar, "#neoBarNext").addEventListener("click", () => player.next());
+    $(bar, "#neoBarShuffle").addEventListener("click", () => player.setShuffle(!player.getState().shuffle));
+    $(bar, "#neoBarRepeat").addEventListener("click", () => {
+      const modes = ["off", "all", "one"];
+      const current = player.getState().repeat || "off";
+      player.setRepeat(modes[(modes.indexOf(current) + 1) % modes.length]);
+    });
     const seek = $(bar, "#neoBarSeek");
     seek.addEventListener("pointerdown", () => { seeking = true; });
     seek.addEventListener("pointerup", () => { seeking = false; });
@@ -928,7 +963,15 @@ export function mountCompanion(opts) {
   }
 
   if (!history.length) {
-    history.push({ role: "bot", text: "야옹! 나는 NE10O8 마스코트 고양이예요. 사이트 구경하다 궁금한 게 있으면 물어보세요." });
+    const now = new Date();
+    const theme = safeGet(localStorage, "ne10o8_theme_v1");
+    const greeting = theme === "christmas" || (now.getMonth() === 11 && now.getDate() === 24)
+      ? "메리 크리스마스! 눈송이가 살짝 내려앉은 NEKO예요. 따뜻하게 둘러봐요! 🎄❄️"
+      : now.getHours() < 6 ? "아직 이른 시간이네요. 조용조용 안내할게요. 야옹… 🌙"
+      : now.getHours() < 12 ? "좋은 아침이에요! 오늘도 NE10O8을 함께 둘러봐요. ☀️"
+      : now.getHours() < 18 ? "안녕하세요! 필요한 자료나 기능이 있으면 물어봐요. 🐾"
+      : "좋은 저녁이에요. 편하게 쉬면서 둘러봐요. 🌙";
+    history.push({ role: "bot", text: `${greeting} 저는 NE10O8 마스코트 고양이예요.` });
     saveHistory();
   }
   history.forEach(renderMsg);
@@ -944,6 +987,19 @@ export function mountCompanion(opts) {
     send(inputEl.value);
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !chat.hidden) closeChat(); });
+
+  /* ---- 상태 변경 시 고양이 말풍선 알림 ---- */
+  let previousStatusCode = "";
+  window.addEventListener("ne10o8:status", (event) => {
+    const nextCode = String(event.detail?.code || "").trim();
+    if (previousStatusCode && previousStatusCode !== nextCode && nextCode === "200 OK") {
+      bubble.textContent = "돌아오셨어요! 상태가 200 OK로 바뀌었어요. 🐾";
+      bubble.classList.add("is-on");
+      setTimeout(() => bubble.classList.remove("is-on"), 6000);
+      if (!chat.hidden) send("상태가 200 OK로 바뀌었어요!");
+    }
+    previousStatusCode = nextCode;
+  });
 
   /* ---- 첫 인사 말풍선 (세션당 1회) ---- */
   if (!safeGet(sessionStorage, SS.GREETED)) {
