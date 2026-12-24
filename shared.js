@@ -7,7 +7,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player } from "./companion.js?v=20261224a";
+import { mountCompanion, player } from "./companion.js?v=20261224c";
 
 export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
 
@@ -15,7 +15,7 @@ export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limi
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
   onSettingsChange, playIntro, playBell
-} from "./companion.js?v=20261224a";
+} from "./companion.js?v=20261224c";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -551,6 +551,16 @@ export function mountShell({ active = "" } = {}) {
 
   updateRoleBtn();
   applyTheme(currentTheme);
+
+  // 모바일: 메뉴가 옆으로 밀리는 상단 바에서 현재 페이지 탭이 보이도록 가운데로 맞춤
+  requestAnimationFrame(() => {
+    const box = document.querySelector(".header-actions");
+    const cur = box?.querySelector(".nav-pill.is-active");
+    if (box && cur && box.scrollWidth > box.clientWidth) {
+      const overflow = cur.offsetLeft + cur.offsetWidth - box.clientWidth + 10;
+      if (overflow > 0) box.scrollLeft = overflow;   // 가려질 때만 최소한으로 밀기
+    }
+  });
 
   mountCompanion({
     active,
