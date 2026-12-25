@@ -473,3 +473,9 @@ body.has-neo-bar .neo-chat { bottom: 156px; }
   header { min-height: 44px; padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; }
   .logo-wrap { height: 32px; }
 }
+
+.auto-login-row { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 12.5px; font-weight: 800; align-self: flex-start; position: relative; }
+.auto-login-row input { position: absolute; opacity: 0; width: 0; height: 0; }
+.auto-login-row .box { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid #000; background: #fff; display: grid; place-items: center; color: transparent; }
+.auto-login-row input:checked + .box { background: #000; color: #fff; }
+.auto-login-row input:focus-visible + .box { outline: 2px solid #000; outline-offset: 2px; }

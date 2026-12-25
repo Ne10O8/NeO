@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="./shared.css?v=20261225c" />
+  <link rel="stylesheet" href="./shared.css?v=20261225d" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     /* 메인 화면은 큰 상태 표시가 있으므로 헤더 상태 칩은 숨김 */
@@ -368,7 +368,7 @@
       db, ref, set, push, remove, onValue, query, limitToLast,
       KEYS, mountShell, onSessionChange, getSession, getActorLabel,
       escapeHtml, getTodayStr, formatTime, getReplyCount
-    } from "./shared.js?v=20261225c";
+    } from "./shared.js?v=20261225d";
 
     mountShell({ active: "home" });
 
@@ -774,11 +774,14 @@
     $("agreeTermsBtn").addEventListener("click", () => {
       localStorage.setItem(KEYS.TERMS, "agreed");
       termsModal.classList.remove("open");
-      // 알림 동의에 체크돼 있으면 클릭 안에서 바로 권한 요청 → 상태·DM 알림 기본 켜짐
+      // 순서: 약관 동의 → 알림 설정(브라우저 알림 허용) → 위치 확인.
+      // 알림 허용창은 이 클릭 안에서 바로 요청해야 사파리 등에서도 뜬다.
       const wantsNotify = $("termsNotifyChk").checked;
-      if (wantsNotify) pushMod.then((m) => m && m.enableDefaults(getSession()).then((r) => { statusNotifyEnabled = r.ok || r.reason === "unsupported"; }));
-      else pushMod.then((m) => m && m.declineDefaults());
-      verifyGpsAndRecordAccess();
+      let step;
+      if (pushApi && wantsNotify) step = pushApi.enableDefaults(getSession()).then((r) => { statusNotifyEnabled = r.ok || r.reason === "unsupported"; });
+      else if (pushApi) { pushApi.declineDefaults(); step = Promise.resolve(); }
+      else step = pushMod.then((m) => m && (wantsNotify ? m.enableDefaults(getSession()) : m.declineDefaults())).catch(() => {});
+      Promise.resolve(step).catch(() => {}).then(() => verifyGpsAndRecordAccess());
     });
     $("rejectTermsBtn").addEventListener("click", () => {
       localStorage.removeItem(KEYS.TERMS);
@@ -869,7 +872,8 @@
     }
 
     const STATUS_SUB_KEY = "ne10o8_status_notify_v1";
-    const pushMod = import("./push.js?v=20261225c").catch((err) => { console.warn(err); return null; });
+    let pushApi = null;
+    const pushMod = import("./push.js?v=20261225d").then((m) => (pushApi = m)).catch((err) => { console.warn(err); return null; });
     const pushActive = () => { try { return localStorage.getItem("ne10o8_push_active_v1") === "1"; } catch (_) { return false; } };
     /** 상태가 바뀐 직후 Worker에 알려 즉시 푸시가 나가게 함 */
     const pingStatusPush = () => { pushMod.then((m) => m && m.pingStatus()); };

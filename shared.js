@@ -4,10 +4,10 @@ import {
   getDatabase, ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import {
-  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player } from "./companion.js?v=20261225c";
+import { mountCompanion, player } from "./companion.js?v=20261225d";
 
 export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
 
@@ -15,7 +15,7 @@ export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limi
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
   onSettingsChange, playIntro, playBell
-} from "./companion.js?v=20261225c";
+} from "./companion.js?v=20261225d";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -36,6 +36,7 @@ export const auth = getAuth(app);
 export const KEYS = {
   TERMS: "ne10o8_terms_agreed_v1",
   INSTA: "ne10o8_insta_session_v1",
+  AUTO: "ne10o8_auto_login_v1",
   THEME: "ne10o8_theme_v1"
 };
 
@@ -94,19 +95,50 @@ export function focusHashTarget() {
 }
 
 /* ---------------- 세션 ---------------- */
-function readInstaSession() {
+const AUTO_LOGIN_DAYS = 30;
+/** 자동 로그인: 기본 켜짐. 켜 두면 브라우저를 닫아도 로그인이 유지돼요(30일). */
+export function isAutoLogin() {
+  try { return localStorage.getItem(KEYS.AUTO) !== "0"; } catch (_) { return true; }
+}
+export function setAutoLogin(on) {
+  try { localStorage.setItem(KEYS.AUTO, on ? "1" : "0"); } catch (_) {}
   try {
-    const raw = sessionStorage.getItem(KEYS.INSTA);
+    if (on) { const cur = sessionStorage.getItem(KEYS.INSTA); if (cur) localStorage.setItem(KEYS.INSTA, cur); }
+    else localStorage.removeItem(KEYS.INSTA);
+  } catch (_) {}
+}
+function parseInsta(raw) {
+  try {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && parsed.handle ? parsed : null;
   } catch (_) { return null; }
 }
+function readInstaSession() {
+  try {
+    const cur = parseInsta(sessionStorage.getItem(KEYS.INSTA));
+    if (cur) return cur;
+    if (!isAutoLogin()) return null;
+    const saved = parseInsta(localStorage.getItem(KEYS.INSTA));
+    if (saved && Date.now() - Number(saved.loggedInAt || 0) < AUTO_LOGIN_DAYS * 86400000) {
+      sessionStorage.setItem(KEYS.INSTA, JSON.stringify(saved));
+      return saved;
+    }
+    localStorage.removeItem(KEYS.INSTA);
+  } catch (_) {}
+  return null;
+}
 
 export function writeInstaSession(session) {
   try {
-    if (session) sessionStorage.setItem(KEYS.INSTA, JSON.stringify(session));
-    else sessionStorage.removeItem(KEYS.INSTA);
+    if (session) {
+      const raw = JSON.stringify(session);
+      sessionStorage.setItem(KEYS.INSTA, raw);
+      if (isAutoLogin()) localStorage.setItem(KEYS.INSTA, raw); else localStorage.removeItem(KEYS.INSTA);
+    } else {
+      sessionStorage.removeItem(KEYS.INSTA);
+      localStorage.removeItem(KEYS.INSTA);
+    }
   } catch (_) {}
   state.insta = session;
 }
@@ -169,7 +201,7 @@ onAuthStateChanged(auth, (user) => {
 
 export async function logout() {
   player.stop(); // 로그아웃하면 재생 중이던 음악도 끈다
-  try { await import("./push.js?v=20261225c").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
+  try { await import("./push.js?v=20261225d").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
   writeInstaSession(null);
   if (state.isAdmin || state.isSubAdmin) {
     try { await signOut(auth); } catch (err) { console.error(err); }
@@ -260,6 +292,7 @@ const LOGIN_MODAL_HTML = `
       <button type="button" id="tabIdLogin" class="auth-tab">아이디 로그인</button>
       <button type="button" id="tabEmailLogin" class="auth-tab">어드민 로그인</button>
     </div>
+    <label class="auto-login-row"><input type="checkbox" id="autoLoginChk" /><span class="box"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span><span>자동 로그인</span></label>
 
     <form id="instaLoginForm" style="display:flex; flex-direction:column; gap:10px;">
       <p style="font-size:12.5px; opacity:.78;">
@@ -362,6 +395,7 @@ function bindLoginModal() {
     if (!email || !pw) return;
     confirmBtn.disabled = true;
     try {
+      try { await setPersistence(auth, isAutoLogin() ? browserLocalPersistence : browserSessionPersistence); } catch (_) {}
       await signInWithEmailAndPassword(auth, email, pw);
       closeLoginModal();
       $("#adminPwInput").value = "";
@@ -519,7 +553,7 @@ export function mountShell({ active = "" } = {}) {
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>`;
 
-  onSessionChange((sess) => { import("./push.js?v=20261225c").then((m) => m.autoSync(sess)).catch(() => {}); });
+  onSessionChange((sess) => { import("./push.js?v=20261225d").then((m) => m.autoSync(sess)).catch(() => {}); });
   roleBtn = header.querySelector("#roleBtn");
   roleBtn.addEventListener("click", () => {
     if (hasAnyLogin()) logout();
@@ -550,6 +584,10 @@ export function mountShell({ active = "" } = {}) {
   onValue(ref(db, "neo/status"), (snap) => {
     if (snap.exists()) renderStatusChip(chip, snap.val());
   });
+
+  const autoChk = loginModal.querySelector("#autoLoginChk");
+  autoChk.checked = isAutoLogin();
+  autoChk.addEventListener("change", () => setAutoLogin(autoChk.checked));
 
   updateRoleBtn();
   applyTheme(currentTheme);
