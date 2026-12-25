@@ -1,0 +1,14 @@
+name = "ne10o8-status-push"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+
+[[kv_namespaces]]
+binding = "PUSH_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[vars]
+RTDB_URL = "https://ne10o8-5c600-default-rtdb.firebaseio.com"
+ALLOWED_ORIGIN = "https://YOUR_SITE_ORIGIN"
+
+[triggers]
+crons = ["* * * * *"]
