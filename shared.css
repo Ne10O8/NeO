@@ -306,6 +306,9 @@ body.has-neo-bar .neo-dock { bottom: calc(88px + env(safe-area-inset-bottom)); }
   font-size: 18px; font-weight: 900; line-height: 1; box-shadow: 0 3px 0 rgba(0,0,0,.18);
 }
 .neo-dock.chat-open .neo-report-btn { display: none; }
+.neo-report-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 800; text-align: left; }
+.neo-report-field :is(input, select, textarea) { width: 100%; font-size: 16px; }
+.neo-report-field select { font-family: inherit; padding: 8px 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: #fff; color: #000; }
 
 .neo-cat-btn {
   position: relative; width: 56px; height: 56px; flex-shrink: 0; padding: 0; cursor: pointer;

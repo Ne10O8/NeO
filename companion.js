@@ -741,7 +741,17 @@ export function mountCompanion(opts) {
   report.innerHTML = `
     <form class="modal-box" id="neoReportForm">
       <div class="modal-title">에러 제보</div>
-      <textarea id="neoReportInput" maxlength="1000" rows="5" placeholder="어떤 화면에서 무엇이 이상했는지 적어 주세요." required></textarea>
+      <label class="neo-report-field">작성자 이름
+        <input type="text" id="neoReportName" maxlength="30" placeholder="예: 홍길동" required />
+      </label>
+      <label class="neo-report-field">문제가 난 화면
+        <select id="neoReportScreen" required>
+          <option>홈</option><option>플레이리스트</option><option>DM</option><option>라이브러리</option><option>Q&amp;A</option><option>설정</option><option>기타</option>
+        </select>
+      </label>
+      <label class="neo-report-field">어떤 문제인가요?
+        <textarea id="neoReportInput" maxlength="1000" rows="4" placeholder="예: 적용을 눌러도 히스토리에 안 떠요" required></textarea>
+      </label>
       <div id="neoReportMsg" role="status" style="font-size:12px; font-weight:700; min-height:16px;"></div>
       <div class="modal-actions">
         <button type="button" id="neoReportCancel" class="cancel-btn">닫기</button>
@@ -753,22 +763,31 @@ export function mountCompanion(opts) {
   const reportInput = $(report, "#neoReportInput");
   const reportMsg = $(report, "#neoReportMsg");
   const reportSend = $(report, "#neoReportSend");
+  const reportName = $(report, "#neoReportName");
+  const reportScreen = $(report, "#neoReportScreen");
+  const SCREENS = { home: "홈", playlist: "플레이리스트", dm: "DM", library: "라이브러리", qna: "Q&A", settings: "설정" };
   const closeReport = () => report.classList.remove("open");
   reportBtn.addEventListener("click", () => {
     reportMsg.textContent = "";
+    reportScreen.value = document.body.classList.contains("is-home") ? "홈" : (SCREENS[opts.active] && opts.active !== "home" ? SCREENS[opts.active] : "기타");
+    if (!reportName.value) reportName.value = opts.getReporterName();
     report.classList.add("open");
-    reportInput.focus();
+    (reportName.value ? reportInput : reportName).focus();
   });
   $(report, "#neoReportCancel").addEventListener("click", closeReport);
   report.addEventListener("click", (e) => { if (e.target === report) closeReport(); });
   $(report, "#neoReportForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    const name = reportName.value.trim();
     const message = reportInput.value.trim();
-    if (!message) return;
+    if (!name || !message) {
+      reportMsg.textContent = "이름과 문제 내용을 적어 주세요.";
+      return;
+    }
     reportSend.disabled = true;
     reportMsg.textContent = "보내는 중...";
     try {
-      await opts.reportError(message);
+      await opts.reportError({ name, screen: reportScreen.value, message });
       reportInput.value = "";
       reportMsg.textContent = "제보가 접수됐어요. 고마워요!";
     } catch (err) {

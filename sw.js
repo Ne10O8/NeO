@@ -1,5 +1,5 @@
 // NE10O8 서비스워커 — 앱 셸 오프라인 캐시 및 푸시 이벤트 수신 기반.
-const CACHE = "ne10o8-app-v10";
+const CACHE = "ne10o8-app-v11";
 const PRECACHE = ["./", "./index.html", "./offline.html", "./library.html", "./playlist.html", "./qna.html", "./settings.html", "./shared.css", "./shared.js", "./companion.js", "./manifest.json", "./Ne10O8%20logo.svg", "./Ne10O8%20logo.png", "./mascot-sm.png", "./mascot-face.png", "./mascot-run.png"];
 
 self.addEventListener("install", (event) => {
