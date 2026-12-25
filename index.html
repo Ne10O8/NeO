@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="./shared.css?v=20261225b" />
+  <link rel="stylesheet" href="./shared.css?v=20261225c" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     /* 메인 화면은 큰 상태 표시가 있으므로 헤더 상태 칩은 숨김 */
@@ -165,6 +165,12 @@
       .status-input-row { flex-direction: column; }
       .list-area { max-height: 180px; }
     }
+  
+    .ig-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; text-align: left; }
+    .ig-steps li { display: flex; gap: 12px; align-items: center; font-weight: 700; line-height: 1.45; }
+    .ig-num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink, #111); color: var(--bg, #fff); display: grid; place-items: center; font-size: 13px; font-weight: 800; }
+    .ig-ico { display: inline-flex; vertical-align: -5px; margin: 0 2px; }
+    .ig-note { margin: 12px 0 0; font-size: 13px; opacity: .75; text-align: left; }
   </style>
   <script>
     try {
@@ -271,6 +277,16 @@
     </div>
   </div>
 
+  <div id="installGuideModal" class="modal-backdrop terms-backdrop">
+    <div class="modal-box terms-modal-box">
+      <div class="modal-title" style="text-align:center;font-size:18px;">앱으로 설치하기</div>
+      <div id="installGuideBody" class="terms-preview-box"></div>
+      <div class="terms-btn-row">
+        <button id="installGuideClose" class="terms-agree-btn" type="button" style="flex:1;">확인</button>
+      </div>
+    </div>
+  </div>
+
   <div id="blockedScreen" class="blocked-screen">
     <div class="blocked-card">
       <div class="blocked-code">403</div>
@@ -327,7 +343,7 @@
       db, ref, set, push, remove, onValue, query, limitToLast,
       KEYS, mountShell, onSessionChange, getSession, getActorLabel,
       escapeHtml, getTodayStr, formatTime, getReplyCount
-    } from "./shared.js?v=20261225b";
+    } from "./shared.js?v=20261225c";
 
     mountShell({ active: "home" });
 
@@ -822,7 +838,7 @@
     }
 
     const STATUS_SUB_KEY = "ne10o8_status_notify_v1";
-    const pushMod = import("./push.js?v=20261225b").catch((err) => { console.warn(err); return null; });
+    const pushMod = import("./push.js?v=20261225c").catch((err) => { console.warn(err); return null; });
     const pushActive = () => { try { return localStorage.getItem("ne10o8_push_active_v1") === "1"; } catch (_) { return false; } };
     /** 상태가 바뀐 직후 Worker에 알려 즉시 푸시가 나가게 함 */
     const pingStatusPush = () => { pushMod.then((m) => m && m.pingStatus()); };
@@ -886,6 +902,31 @@
       renderStatus();
     });
 
+    const installGuideModal = $("installGuideModal");
+    const SHARE_SVG = '<span class="ig-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg></span>';
+    const PLUS_SVG = '<span class="ig-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>';
+    const steps = (list, note) => `<ol class="ig-steps">${list.map((t, n) => `<li><span class="ig-num">${n + 1}</span><span>${t}</span></li>`).join("")}</ol>${note ? `<p class="ig-note">${note}</p>` : ""}`;
+    function openInstallGuide() {
+      const ua = navigator.userAgent;
+      const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+      let html;
+      if (standalone) html = "<p style='margin:0;text-align:center;font-weight:700;'>이미 앱으로 실행 중이에요.</p>";
+      else if (ios) {
+        const safari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Instagram|KAKAOTALK|FBAN|FBAV|NAVER|Line\//i.test(ua);
+        html = safari
+          ? steps(["화면 아래(또는 위)의 공유 버튼 " + SHARE_SVG + " 을 눌러요.", "메뉴를 아래로 내려 <b>홈 화면에 추가</b> " + PLUS_SVG + " 를 선택해요.", "오른쪽 위 <b>추가</b>를 누르면 홈 화면에 NE10O8 앱이 생겨요."], "홈 화면의 앱으로 열면 푸시 알림도 받을 수 있어요.")
+          : steps(["지금 보고 있는 브라우저에서는 설치가 안 돼요. 이 주소를 복사해 <b>Safari</b>에서 열어 주세요.", "Safari에서 공유 버튼 " + SHARE_SVG + " → <b>홈 화면에 추가</b> 순서로 눌러요."], "카카오톡·인스타그램 등 앱 안의 브라우저에서는 보이지 않을 수 있어요.");
+      } else if (/Android/i.test(ua)) {
+        html = steps(["브라우저 오른쪽 위 메뉴(⋮)를 눌러요.", "<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 선택해요.", "<b>설치</b>를 누르면 끝!"]);
+      } else {
+        html = steps(["주소창 오른쪽의 설치 아이콘을 누르거나, 브라우저 메뉴에서 <b>앱 설치</b>(Chrome·Edge)를 선택해요.", "<b>설치</b>를 누르면 별도 창의 앱으로 열려요."], "Safari(Mac)는 파일 → Dock에 추가를 사용해 주세요.");
+      }
+      $("installGuideBody").innerHTML = html;
+      installGuideModal.classList.add("open");
+    }
+    $("installGuideClose").addEventListener("click", () => installGuideModal.classList.remove("open"));
+    installGuideModal.addEventListener("click", (e) => { if (e.target === installGuideModal) installGuideModal.classList.remove("open"); });
     let deferredInstallPrompt = null;
     const installAppBtn = $("installAppBtn");
     window.addEventListener("beforeinstallprompt", (event) => {
@@ -894,9 +935,7 @@
     });
     installAppBtn?.addEventListener("click", async () => {
       if (!deferredInstallPrompt) {
-        alert(/iPhone|iPad|iPod/i.test(navigator.userAgent)
-          ? "Safari 공유 버튼을 누른 뒤 ‘홈 화면에 추가’를 선택해 주세요."
-          : "브라우저 메뉴에서 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택해 주세요.");
+        openInstallGuide();
         return;
       }
       deferredInstallPrompt.prompt();
