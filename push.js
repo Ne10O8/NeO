@@ -1,5 +1,5 @@
 // 푸시 알림 클라이언트 (Cloudflare Worker: neo-status-push)
-import { auth } from "./shared.js?v=20261225d";
+import { auth } from "./shared.js?v=20261225e";
 
 export const PUSH_API = "https://neo-status-push.ne10o8-krh.workers.dev";
 const ACTIVE_KEY = "ne10o8_push_active_v1";

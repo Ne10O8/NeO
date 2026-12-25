@@ -1,6 +1,6 @@
 // NE10O8 서비스워커 — 앱 셸 오프라인 캐시 및 푸시 이벤트 수신 기반.
-const CACHE = "ne10o8-app-v8";
-const PRECACHE = ["./", "./index.html", "./offline.html", "./library.html", "./playlist.html", "./qna.html", "./settings.html", "./shared.css", "./shared.js", "./companion.js", "./manifest.json", "./Ne10O8%20logo.svg", "./Ne10O8%20logo.png", "./mascot-sm.png", "./mascot-face.png", "./mascot-run.png"];
+const CACHE = "ne10o8-app-v9";
+const PRECACHE = ["./", "./index.html", "./offline.html", "./library.html", "./playlist.html", "./qna.html", "./settings.html", "./shared.css", "./shared.js", "./companion.js", "./keeper.js", "./manifest.json", "./Ne10O8%20logo.svg", "./Ne10O8%20logo.png", "./mascot-sm.png", "./mascot-face.png", "./mascot-run.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -49,7 +49,7 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = new URL(event.notification.data?.url || "./index.html", self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-    const existing = clients.find((client) => client.url === target);
+    const existing = clients.find((client) => client.frameType !== "nested" && client.url === target);
     return existing ? existing.focus() : self.clients.openWindow(target);
   }));
 });

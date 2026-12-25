@@ -1,13 +1,14 @@
 // NE10O8 공통 모듈 — Firebase, 세션, 헤더(네비), 로그인 모달, 테마를 모든 페이지가 공유합니다.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
-  getDatabase, ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast
+  getDatabase, ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast, goOffline
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player } from "./companion.js?v=20261225d";
+import { mountKeeper } from "./keeper.js?v=20261225e";
+import { mountCompanion, player } from "./companion.js?v=20261225e";
 
 export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
 
@@ -15,7 +16,7 @@ export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limi
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
   onSettingsChange, playIntro, playBell
-} from "./companion.js?v=20261225d";
+} from "./companion.js?v=20261225e";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -201,7 +202,7 @@ onAuthStateChanged(auth, (user) => {
 
 export async function logout() {
   player.stop(); // 로그아웃하면 재생 중이던 음악도 끈다
-  try { await import("./push.js?v=20261225d").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
+  try { await import("./push.js?v=20261225e").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
   writeInstaSession(null);
   if (state.isAdmin || state.isSubAdmin) {
     try { await signOut(auth); } catch (err) { console.error(err); }
@@ -553,7 +554,7 @@ export function mountShell({ active = "" } = {}) {
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>`;
 
-  onSessionChange((sess) => { import("./push.js?v=20261225d").then((m) => m.autoSync(sess)).catch(() => {}); });
+  onSessionChange((sess) => { import("./push.js?v=20261225e").then((m) => m.autoSync(sess)).catch(() => {}); });
   roleBtn = header.querySelector("#roleBtn");
   roleBtn.addEventListener("click", () => {
     if (hasAnyLogin()) logout();
@@ -612,6 +613,7 @@ export function mountShell({ active = "" } = {}) {
       return snap.exists() ? snap.val() : null;
     }
   });
+  mountKeeper({ player, onKept: () => goOffline(db) });
   return true;
 }
 if ("serviceWorker" in navigator) {

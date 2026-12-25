@@ -2,6 +2,11 @@
 // shared.js의 mountShell()이 불러오며, 이 파일은 shared.js를 import하지 않습니다(순환 방지).
 // 필요한 기능(세션·로그인·상태 조회)은 mountCompanion(opts)로 주입받습니다.
 
+import { getHost } from "./keeper.js?v=20261225e";
+
+// 프레임 안에서 열린 페이지라면 바깥 창의 플레이어를 그대로 씁니다(소리는 바깥에서만 남).
+const host = getHost();
+
 const LS = { VOLUME: "ne10o8_volume_v1", INTRO: "ne10o8_intro_v1" };
 const SS = {
   INTRO_SEEN: "ne10o8_intro_seen_v1",
@@ -45,6 +50,7 @@ export function setVolume(v) {
   volume = clamp01(Number(v));
   safeSet(localStorage, LS.VOLUME, String(volume));
   audio.volume = volume;
+  host?.setVolume(volume);
   notifySettings();
 }
 
@@ -132,6 +138,7 @@ function getState() {
 }
 
 function persist() {
+  if (host) return; // 저장은 실제로 재생 중인 바깥 창이 담당
   if (!pl) { safeDel(localStorage, PLAYER_KEYS.STATE); return; }
   safeSet(localStorage, PLAYER_KEYS.STATE, JSON.stringify({
     pl, idx,
@@ -197,7 +204,7 @@ function findPlayable(from, step) {
   return -1;
 }
 
-export const player = {
+const localPlayer = {
   play(newPl, i = 0) {
     const next = normalizePl(newPl);
     if (!hasUrl(next.tracks[i])) return false;
@@ -269,6 +276,30 @@ export const player = {
     return () => playerSubs.delete(cb);
   }
 };
+
+function remotePlayer(remote) {
+  const offs = new Set();
+  // 이 페이지가 사라질 때 바깥 플레이어에 등록한 콜백도 함께 해제
+  window.addEventListener("pagehide", () => { offs.forEach((off) => off()); offs.clear(); });
+  return {
+    play: (p, i) => remote.play(p, i),
+    toggle: () => remote.toggle(),
+    next: () => remote.next(),
+    prev: () => remote.prev(),
+    seek: (r) => remote.seek(r),
+    stop: () => remote.stop(),
+    setShuffle: (v) => remote.setShuffle(v),
+    setRepeat: (m) => remote.setRepeat(m),
+    getState: () => remote.getState(),
+    onChange(cb) {
+      const off = remote.onChange(cb);
+      offs.add(off);
+      return () => { offs.delete(off); off(); };
+    }
+  };
+}
+
+export const player = host ? remotePlayer(host.player) : localPlayer;
 
 audio.addEventListener("play", () => { needsTap = false; persist(); emitPlayer(); });
 audio.addEventListener("playing", () => { errStreak = 0; });
@@ -853,12 +884,12 @@ export function mountCompanion(opts) {
   // 자동 재생이 막힌 경우: 페이지의 첫 터치/클릭에 이어서 재생
   const resumeOnGesture = () => {
     const st = player.getState();
-    if (st.active && st.needsTap && !st.playing) tryPlay();
+    if (st.active && st.needsTap && !st.playing) player.toggle();
   };
   document.addEventListener("pointerdown", resumeOnGesture, { passive: true });
   document.addEventListener("keydown", resumeOnGesture);
 
-  if ("mediaSession" in navigator) {
+  if (!host && "mediaSession" in navigator) {
     try {
       navigator.mediaSession.setActionHandler("play", () => player.toggle());
       navigator.mediaSession.setActionHandler("pause", () => player.toggle());
@@ -1015,12 +1046,18 @@ export function mountCompanion(opts) {
   }
 
   /* ---- 이전 페이지에서 재생 중이던 곡 이어서 재생 ---- */
-  restorePlayer();
-  uiRefresh(getState());
+  if (host) {
+    player.onChange((st, kind) => (kind === "time" ? uiTick(st) : uiRefresh(st)));
+  } else {
+    window.__neoHost = { player: localPlayer, setVolume, kept: false };
+    restorePlayer();
+  }
+  uiRefresh(player.getState());
 
   /* ---- 로그아웃하면 음악 종료 ---- */
   opts.onSessionChange((s) => {
     // authReady 전에는 어드민이 아직 "로그아웃"처럼 보이므로 건드리지 않는다
-    if (s.authReady && !s.loggedIn) player.stop();
+    // 뒤에 남은 페이지의 로그인 정보는 오래된 것이라, 그때의 로그아웃 처리는 프레임 안 페이지가 맡음
+    if (s.authReady && !s.loggedIn && !window.__neoHost?.kept) player.stop();
   });
 }
