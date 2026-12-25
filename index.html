@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="./shared.css?v=20261224e" />
+  <link rel="stylesheet" href="./shared.css?v=20261225a" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     /* 메인 화면은 큰 상태 표시가 있으므로 헤더 상태 칩은 숨김 */
@@ -327,7 +327,7 @@
       db, ref, set, push, remove, onValue, query, limitToLast,
       KEYS, mountShell, onSessionChange, getSession, getActorLabel,
       escapeHtml, getTodayStr, formatTime, getReplyCount
-    } from "./shared.js?v=20261224e";
+    } from "./shared.js?v=20261225a";
 
     mountShell({ active: "home" });
 
@@ -822,6 +822,37 @@
     }
 
     const STATUS_SUB_KEY = "ne10o8_status_notify_v1";
+    const PUSH_ACTIVE_KEY = "ne10o8_push_active_v1";
+    const PUSH_API = "https://neo-status-push.ne10o8-krh.workers.dev";   // Cloudflare Worker (상태 푸시)
+    const urlB64ToBytes = (b64) => {
+      const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+      const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+      return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+    };
+    /** 브라우저 푸시 구독을 만들고 Cloudflare Worker에 등록 → 사이트를 닫아도 알림이 옵니다. */
+    async function registerPush() {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) return false;
+      try {
+        // 서비스 워커가 준비되지 않으면 무한 대기하지 않도록 8초 제한
+        const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, rej) => setTimeout(() => rej(new Error("service worker timeout")), 8000))]);
+        const keyRes = await fetch(`${PUSH_API}/api/key`);
+        const { publicKey } = await keyRes.json();
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToBytes(publicKey) });
+        const res = await fetch(`${PUSH_API}/api/subscribe`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ subscription: sub.toJSON() })
+        });
+        if (!res.ok) return false;
+        try { localStorage.setItem(PUSH_ACTIVE_KEY, "1"); } catch (_) {}
+        return true;
+      } catch (err) {
+        console.warn("푸시 등록 실패:", err);
+        try { localStorage.removeItem(PUSH_ACTIVE_KEY); } catch (_) {}
+        return false;
+      }
+    }
+    const pushActive = () => { try { return localStorage.getItem(PUSH_ACTIVE_KEY) === "1"; } catch (_) { return false; } };
     const notifySetupModal = $("notifySetupModal");
     const notifySetupText = $("notifySetupText");
     let statusNotifyEnabled = false;
@@ -846,11 +877,23 @@
       if (permission === "granted") {
         statusNotifyEnabled = true;
         try { localStorage.setItem(STATUS_SUB_KEY, "1"); } catch (_) {}
+        const pushed = await registerPush();
+        if (!pushed) {
+          // 푸시를 쓸 수 없는 환경: 사이트가 열려 있을 때만 알림이 뜹니다
+          notifySetupText.textContent = "알림은 켰지만 이 브라우저에서는 백그라운드 푸시를 쓸 수 없어요. 사이트가 열려 있는 동안에만 알려드려요.";
+          return;
+        }
         notifySetupModal.classList.remove("open");
       } else {
         notifySetupText.textContent = "알림 권한이 허용되지 않았어요. 브라우저 설정에서 알림을 허용할 수 있습니다.";
       }
     });
+
+    // 이미 알림을 켜 둔 기기는 세션마다 한 번 구독 정보를 다시 등록(구독 갱신 대비)
+    if (statusNotifyEnabled && "Notification" in window && Notification.permission === "granted" && !sessionStorage.getItem("ne10o8_push_synced_v1")) {
+      sessionStorage.setItem("ne10o8_push_synced_v1", "1");
+      registerPush();
+    }
 
     let previousStatusCode = "";
     let hasStatusBaseline = false;
@@ -862,7 +905,7 @@
         window.dispatchEvent(new CustomEvent("ne10o8:status", { detail: currentStatus }));
       } else if (previousStatusCode && previousStatusCode !== nextCode && nextCode === "200 OK") {
         window.dispatchEvent(new CustomEvent("ne10o8:status", { detail: currentStatus }));
-        if (statusNotifyEnabled && "Notification" in window && Notification.permission === "granted") {
+        if (statusNotifyEnabled && !pushActive() && "Notification" in window && Notification.permission === "granted") {
           try { new Notification("NE10O8 상태 알림", { body: "자리에 돌아왔어요! 현재 상태가 200 OK입니다.", icon: "./Ne10O8%20logo.png" }); } catch (_) {}
         }
       }

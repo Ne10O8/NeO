@@ -7,7 +7,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player } from "./companion.js?v=20261224e";
+import { mountCompanion, player } from "./companion.js?v=20261225a";
 
 export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
 
@@ -15,7 +15,7 @@ export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limi
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
   onSettingsChange, playIntro, playBell
-} from "./companion.js?v=20261224e";
+} from "./companion.js?v=20261225a";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
