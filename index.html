@@ -878,11 +878,54 @@
       });
     }
 
+    // Worker 배포 후 아래 주소를 실제 *.workers.dev 주소로 설정합니다.
+    const PUSH_API_URL = "";
     const STATUS_SUB_KEY = "ne10o8_status_notify_v1";
     const notifySetupModal = $("notifySetupModal");
     const notifySetupText = $("notifySetupText");
     let statusNotifyEnabled = false;
     try { statusNotifyEnabled = localStorage.getItem(STATUS_SUB_KEY) === "1"; } catch (_) {}
+    function urlBase64ToUint8Array(value) {
+      const padding = "=".repeat((4 - value.length % 4) % 4);
+      const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(base64);
+      return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+    }
+
+    async function registerBackgroundStatusPush() {
+      if (!PUSH_API_URL) return false;
+      if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+        throw new Error("이 브라우저는 백그라운드 푸시를 지원하지 않습니다.");
+      }
+      const isAppleTouchDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+      if (isAppleTouchDevice && !isStandalone) {
+        throw new Error("iPhone/iPad에서는 Safari의 공유 메뉴에서 홈 화면에 추가한 뒤 앱 아이콘으로 실행해 주세요.");
+      }
+
+      const registration = await navigator.serviceWorker.ready;
+      const keyResponse = await fetch(`${PUSH_API_URL}/vapid-public-key`);
+      if (!keyResponse.ok) throw new Error("푸시 서버의 공개 키를 불러오지 못했습니다.");
+      const { publicKey } = await keyResponse.json();
+      if (!publicKey) throw new Error("푸시 서버에 VAPID 공개 키가 설정되지 않았습니다.");
+
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey)
+        });
+      }
+      const saved = await fetch(`${PUSH_API_URL}/subscribe`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(subscription.toJSON())
+      });
+      if (!saved.ok) throw new Error("푸시 구독을 서버에 저장하지 못했습니다.");
+      return true;
+    }
+
     function showNotifySetupIfNeeded() {
       if (statusNotifyEnabled || sessionStorage.getItem("ne10o8_notify_prompt_dismissed_v1") === "1") return;
       if (!("Notification" in window)) notifySetupText.textContent = "이 브라우저는 웹 알림을 지원하지 않습니다. iPhone에서는 Safari로 접속해 홈 화면에 추가한 뒤 알림 설정을 확인해 주세요.";
@@ -904,6 +947,18 @@
         statusNotifyEnabled = true;
         try { localStorage.setItem(STATUS_SUB_KEY, "1"); } catch (_) {}
         bindDmNotifications(getSession());
+        if (PUSH_API_URL) {
+          try {
+            await registerBackgroundStatusPush();
+            notifySetupText.textContent = "상태 알림이 설정되었습니다. 앱을 닫아도 상태 변경 푸시를 받을 수 있어요.";
+          } catch (error) {
+            notifySetupText.textContent = `브라우저 알림은 허용됐지만 백그라운드 푸시 설정에 실패했습니다. ${error.message}`;
+            console.warn("[NE10O8 push]", error);
+            return;
+          }
+        } else {
+          notifySetupText.textContent = "브라우저 알림은 켜졌어요. 백그라운드 푸시는 Worker 배포와 PUSH_API_URL 연결 후 사용할 수 있으며, 현재는 페이지가 열려 있을 때 알림을 받을 수 있습니다.";
+        }
         notifySetupModal.classList.remove("open");
       } else {
         notifySetupText.textContent = "알림 권한이 허용되지 않았어요. 브라우저 설정에서 알림을 허용할 수 있습니다.";
@@ -918,7 +973,9 @@
             if (registration.showNotification) {
               return registration.showNotification(title, {
                 body, icon: "./Ne10O8%20logo.png", badge: "./Ne10O8%20logo.png",
-                data: { url }
+                data: { url },
+                tag: "ne10o8-status",
+                renotify: false
               });
             }
             new Notification(title, { body, icon: "./Ne10O8%20logo.png" });
@@ -929,6 +986,10 @@
           new Notification(title, { body, icon: "./Ne10O8%20logo.png" });
         }
       } catch (_) {}
+    }
+
+    if (statusNotifyEnabled && PUSH_API_URL && "Notification" in window && Notification.permission === "granted") {
+      registerBackgroundStatusPush().catch((error) => console.warn("[NE10O8 background push]", error));
     }
 
     let previousStatusCode = "";
