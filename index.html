@@ -887,7 +887,7 @@
       if (statusNotifyEnabled || sessionStorage.getItem("ne10o8_notify_prompt_dismissed_v1") === "1") return;
       if (!("Notification" in window)) notifySetupText.textContent = "이 브라우저는 웹 알림을 지원하지 않습니다. iPhone에서는 Safari로 접속해 홈 화면에 추가한 뒤 알림 설정을 확인해 주세요.";
       else if (Notification.permission === "denied") notifySetupText.textContent = "브라우저 알림이 차단되어 있어요. 브라우저 사이트 설정에서 알림을 허용한 뒤 다시 방문해 주세요.";
-      else notifySetupText.textContent = "자리에 돌아오면 알려드릴까요? 알림 설정을 누르면 이 브라우저에서 상태가 200 OK로 바뀔 때 알려드려요.";
+      else notifySetupText.textContent = "알림을 허용하면 상태 코드가 바뀌거나 로그인한 계정으로 새 DM이 도착할 때 알려드려요.";
       notifySetupModal.classList.add("open");
     }
     $("notifyLaterBtn").addEventListener("click", () => {
@@ -909,6 +909,27 @@
       }
     });
 
+    function sendBrowserNotification(title, body, url = "./index.html") {
+      if (!statusNotifyEnabled || !("Notification" in window) || Notification.permission !== "granted") return;
+      try {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.ready.then((registration) => {
+            if (registration.showNotification) {
+              return registration.showNotification(title, {
+                body, icon: "./Ne10O8%20logo.png", badge: "./Ne10O8%20logo.png",
+                data: { url }
+              });
+            }
+            new Notification(title, { body, icon: "./Ne10O8%20logo.png" });
+          }).catch(() => {
+            try { new Notification(title, { body, icon: "./Ne10O8%20logo.png" }); } catch (_) {}
+          });
+        } else {
+          new Notification(title, { body, icon: "./Ne10O8%20logo.png" });
+        }
+      } catch (_) {}
+    }
+
     let previousStatusCode = "";
     let hasStatusBaseline = false;
     onValue(ref(db, "neo/status"), (snap) => {
@@ -917,14 +938,71 @@
       if (!hasStatusBaseline) {
         hasStatusBaseline = true;
         window.dispatchEvent(new CustomEvent("ne10o8:status", { detail: currentStatus }));
-      } else if (previousStatusCode && previousStatusCode !== nextCode && nextCode === "200 OK") {
+      } else if (previousStatusCode !== nextCode) {
         window.dispatchEvent(new CustomEvent("ne10o8:status", { detail: currentStatus }));
-        if (statusNotifyEnabled && "Notification" in window && Notification.permission === "granted") {
-          try { new Notification("NE10O8 상태 알림", { body: "자리에 돌아왔어요! 현재 상태가 200 OK입니다.", icon: "./Ne10O8%20logo.png" }); } catch (_) {}
-        }
+        sendBrowserNotification("NE10O8 상태 변경", `상태가 ${previousStatusCode || "알 수 없음"}에서 ${nextCode || "알 수 없음"}(으)로 변경되었습니다.`);
       }
       previousStatusCode = nextCode;
       renderStatus();
+    });
+
+    // DM 알림은 로그인한 계정의 대화방만 감시하고, 처음 불러온 기존 메시지는 알림하지 않습니다.
+    let dmNotifySessionKey = "";
+    let dmNotifyUnsubscribe = null;
+    let dmNotifyBaselineReady = false;
+    let dmNotifyLastAt = 0;
+    onSessionChange((session) => {
+      if (typeof dmNotifyUnsubscribe === "function") dmNotifyUnsubscribe();
+      dmNotifyUnsubscribe = null;
+      dmNotifySessionKey = "";
+      dmNotifyBaselineReady = false;
+      dmNotifyLastAt = 0;
+      if (!statusNotifyEnabled) return;
+
+      const isAdmin = Boolean(session.isAdmin);
+      const isSubAdmin = Boolean(session.isSubAdmin);
+      const accountKey = session.insta?.accountKey || normalizeHandleKey(session.insta?.handle || "");
+      if (!isAdmin && !isSubAdmin && !accountKey) return;
+
+      dmNotifySessionKey = isAdmin ? "ADMIN_ALL" : isSubAdmin ? "admin2" : accountKey;
+      const dmRef = isAdmin
+        ? ref(db, "neo/dmThreads")
+        : ref(db, `neo/dmThreads/${isSubAdmin ? "admin2" : accountKey}/meta`);
+
+      dmNotifyUnsubscribe = onValue(dmRef, (snap) => {
+        if (isAdmin) {
+          const rooms = snap.val() || {};
+          const newestIncoming = Object.entries(rooms).reduce((latest, [key, room]) => {
+            const meta = room?.meta || {};
+            const at = Number(meta.lastAt || 0);
+            if (meta.lastSenderRole === "user" && at > latest.at) return { at, key, handle: meta.handle || key, preview: meta.lastMessage || "" };
+            return latest;
+          }, { at: 0 });
+          if (!dmNotifyBaselineReady) {
+            dmNotifyLastAt = newestIncoming.at;
+            dmNotifyBaselineReady = true;
+            return;
+          }
+          if (newestIncoming.at > dmNotifyLastAt) {
+            dmNotifyLastAt = newestIncoming.at;
+            sendBrowserNotification("새 DM 도착", `@${newestIncoming.handle}: ${newestIncoming.preview || "새 메시지를 보냈습니다."}`, "./dm.html");
+          }
+          return;
+        }
+
+        const meta = snap.val() || {};
+        const at = Number(meta.lastAt || 0);
+        const incomingFromAdmin = meta.lastSenderRole === "admin";
+        if (!dmNotifyBaselineReady) {
+          dmNotifyLastAt = at;
+          dmNotifyBaselineReady = true;
+          return;
+        }
+        if (incomingFromAdmin && at > dmNotifyLastAt) {
+          sendBrowserNotification("새 DM 도착", meta.lastMessage || "새 메시지가 도착했습니다.", "./dm.html");
+        }
+        dmNotifyLastAt = Math.max(dmNotifyLastAt, at);
+      });
     });
 
     let deferredInstallPrompt = null;
