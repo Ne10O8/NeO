@@ -1,5 +1,5 @@
 // NE10O8 서비스워커 — 앱 셸 오프라인 캐시 및 푸시 이벤트 수신 기반.
-const CACHE = "ne10o8-app-v5";
+const CACHE = "ne10o8-app-v6";
 const PRECACHE = ["./", "./index.html", "./offline.html", "./library.html", "./playlist.html", "./qna.html", "./settings.html", "./shared.css", "./shared.js", "./companion.js", "./manifest.json", "./Ne10O8%20logo.svg", "./Ne10O8%20logo.png", "./mascot-sm.png", "./mascot-face.png", "./mascot-run.png"];
 
 self.addEventListener("install", (event) => {
@@ -40,14 +40,14 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data?.text() || "" }; }
-  event.waitUntil(self.registration.showNotification(data.title || "NE10O8 상태 알림", {
-    body: data.body || "자리에 돌아왔어요! 현재 상태가 200 OK입니다.", tag: "ne10o8-status", renotify: true, icon: "./Ne10O8%20logo.png", badge: "./Ne10O8%20logo.png",
+  event.waitUntil(self.registration.showNotification(data.title || "NE10O8 알림", {
+    body: data.body || "새 소식이 있어요.", tag: data.tag || "ne10o8-status", renotify: true, icon: "./Ne10O8%20logo.png", badge: "./Ne10O8%20logo.png",
     data: { url: data.url || "./index.html" }
   }));
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "./index.html", self.location.origin).href;
+  const target = new URL(event.notification.data?.url || "./index.html", self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
     const existing = clients.find((client) => client.url === target);
     return existing ? existing.focus() : self.clients.openWindow(target);

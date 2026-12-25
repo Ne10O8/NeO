@@ -7,7 +7,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player } from "./companion.js?v=20261225a";
+import { mountCompanion, player } from "./companion.js?v=20261225b";
 
 export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
 
@@ -15,7 +15,7 @@ export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limi
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
   onSettingsChange, playIntro, playBell
-} from "./companion.js?v=20261225a";
+} from "./companion.js?v=20261225b";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -169,6 +169,7 @@ onAuthStateChanged(auth, (user) => {
 
 export async function logout() {
   player.stop(); // 로그아웃하면 재생 중이던 음악도 끈다
+  try { await import("./push.js?v=20261225b").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
   writeInstaSession(null);
   if (state.isAdmin || state.isSubAdmin) {
     try { await signOut(auth); } catch (err) { console.error(err); }

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="./shared.css?v=20261225a" />
+  <link rel="stylesheet" href="./shared.css?v=20261225b" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     main {
@@ -122,6 +122,20 @@
 
     <section class="st-card">
       <div>
+        <div class="st-title">ALERT · 푸시 알림</div>
+        <p class="st-desc">사이트를 닫아 둬도 알림이 와요. 알림 내용에는 DM 본문이 들어가지 않아요.</p>
+      </div>
+      <div class="st-row">
+        <label class="st-switch"><input type="checkbox" id="stStatusSwitch" /><span class="st-switch-track"></span><span>상태가 바뀔 때</span></label>
+      </div>
+      <div class="st-row">
+        <label class="st-switch"><input type="checkbox" id="stDmSwitch" /><span class="st-switch-track"></span><span id="stDmLabel">DM이 도착할 때</span></label>
+      </div>
+      <p id="stAlertNote" class="st-desc"></p>
+    </section>
+
+    <section class="st-card">
+      <div>
         <div class="st-title">ACCOUNT · 계정 연동</div>
         <p class="st-desc">사용할 계정을 연동(로그인)하거나 해제(로그아웃)할 수 있어요.</p>
       </div>
@@ -142,7 +156,7 @@
     import {
       mountShell, onSessionChange, logout, openLoginModal, escapeHtml,
       getVolume, setVolume, onSettingsChange, isIntroEnabled, setIntroEnabled, playIntro, playBell
-    } from "./shared.js?v=20261225a";
+    } from "./shared.js?v=20261225b";
 
     if (mountShell({ active: "settings" })) {
       const $ = (id) => document.getElementById(id);
@@ -190,6 +204,33 @@
       onSettingsChange(() => { renderVolume(); renderIntro(); });
       renderVolume();
       renderIntro();
+
+      /* ---- 푸시 알림 ---- */
+      const pushP = import("./push.js?v=20261225b");
+      const stSw = $("stStatusSwitch"), dmSw = $("stDmSwitch"), alertNote = $("stAlertNote");
+      let nowSession = null;
+      const note = (t) => { alertNote.textContent = t || ""; };
+      async function renderAlerts() {
+        const m = await pushP;
+        stSw.checked = m.statusAlertOn() && Notification.permission === "granted";
+        dmSw.checked = m.dmAlertOn() && Notification.permission === "granted";
+        if (!m.pushSupported()) note(/iP(hone|ad|od)/.test(navigator.userAgent) ? "iPhone·iPad는 Safari에서 ‘홈 화면에 추가’한 앱으로 열어야 알림을 받을 수 있어요." : "이 브라우저는 푸시 알림을 지원하지 않아요.");
+        else if (Notification.permission === "denied") note("브라우저에서 알림이 차단되어 있어요. 사이트 설정에서 허용해 주세요.");
+      }
+      async function toggleAlert(what, sw) {
+        const m = await pushP;
+        note("");
+        if (!sw.checked) { await m.disableAlerts(what); return; }
+        const r = await m.enableAlerts(what, nowSession);
+        if (!r.ok) {
+          sw.checked = false;
+          note(r.reason === "login" ? "DM 알림은 로그인 후에 켤 수 있어요." : r.reason === "denied" ? "알림 권한이 허용되지 않았어요." : r.reason === "unsupported" ? "이 브라우저는 푸시 알림을 지원하지 않아요." : "알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+        }
+      }
+      stSw.addEventListener("change", () => toggleAlert("status", stSw));
+      dmSw.addEventListener("change", () => toggleAlert("dm", dmSw));
+      onSessionChange((s) => { nowSession = s; renderAlerts().catch(() => {}); });
+      renderAlerts().catch(() => {});
 
       /* ---- 계정 ---- */
       logoutBtn.addEventListener("click", () => logout());
