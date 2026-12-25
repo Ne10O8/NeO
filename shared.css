@@ -300,6 +300,13 @@ html.intro-pending body { visibility: hidden; animation: neoIntroFailsafe .01s 4
 .neo-dock > * { pointer-events: auto; }
 body.has-neo-bar .neo-dock { bottom: calc(88px + env(safe-area-inset-bottom)); }
 
+.neo-report-btn {
+  position: absolute; left: 10px; bottom: calc(100% + 10px); width: 36px; height: 36px; padding: 0; cursor: pointer;
+  border-radius: 50%; border: 2px solid var(--ink); background: var(--bg-body); color: var(--ink);
+  font-size: 18px; font-weight: 900; line-height: 1; box-shadow: 0 3px 0 rgba(0,0,0,.18);
+}
+.neo-dock.chat-open .neo-report-btn { display: none; }
+
 .neo-cat-btn {
   position: relative; width: 56px; height: 56px; flex-shrink: 0; padding: 0; cursor: pointer;
   border-radius: 50%; border: 2px solid var(--ink); background: var(--card-qa);

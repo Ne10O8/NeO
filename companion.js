@@ -725,6 +725,60 @@ export function mountCompanion(opts) {
     </div>`;
   document.body.appendChild(dock);
 
+  /* ---- 에러 제보 (고양이 버튼 바로 위) ---- */
+  const reportBtn = document.createElement("button");
+  reportBtn.type = "button";
+  reportBtn.id = "neoReportBtn";
+  reportBtn.className = "neo-report-btn";
+  reportBtn.textContent = "!";
+  reportBtn.title = "에러 제보";
+  reportBtn.setAttribute("aria-label", "에러 제보");
+  dock.appendChild(reportBtn);
+
+  const report = document.createElement("div");
+  report.id = "neoReportModal";
+  report.className = "modal-backdrop";
+  report.innerHTML = `
+    <form class="modal-box" id="neoReportForm">
+      <div class="modal-title">에러 제보</div>
+      <textarea id="neoReportInput" maxlength="1000" rows="5" placeholder="어떤 화면에서 무엇이 이상했는지 적어 주세요." required></textarea>
+      <div id="neoReportMsg" role="status" style="font-size:12px; font-weight:700; min-height:16px;"></div>
+      <div class="modal-actions">
+        <button type="button" id="neoReportCancel" class="cancel-btn">닫기</button>
+        <button type="submit" id="neoReportSend" class="action-btn">보내기</button>
+      </div>
+    </form>`;
+  document.body.appendChild(report);
+
+  const reportInput = $(report, "#neoReportInput");
+  const reportMsg = $(report, "#neoReportMsg");
+  const reportSend = $(report, "#neoReportSend");
+  const closeReport = () => report.classList.remove("open");
+  reportBtn.addEventListener("click", () => {
+    reportMsg.textContent = "";
+    report.classList.add("open");
+    reportInput.focus();
+  });
+  $(report, "#neoReportCancel").addEventListener("click", closeReport);
+  report.addEventListener("click", (e) => { if (e.target === report) closeReport(); });
+  $(report, "#neoReportForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const message = reportInput.value.trim();
+    if (!message) return;
+    reportSend.disabled = true;
+    reportMsg.textContent = "보내는 중...";
+    try {
+      await opts.reportError(message);
+      reportInput.value = "";
+      reportMsg.textContent = "제보가 접수됐어요. 고마워요!";
+    } catch (err) {
+      console.error(err);
+      reportMsg.textContent = "전송에 실패했어요. 잠시 후 다시 시도해 주세요.";
+    } finally {
+      reportSend.disabled = false;
+    }
+  });
+
   /* ---- 챗봇 패널 ---- */
   const chat = document.createElement("section");
   chat.id = "neoChat";

@@ -7,7 +7,7 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player } from "./companion.js?v=20261225d";
+import { mountCompanion, player } from "./companion.js?v=20261225f";
 
 export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
 
@@ -15,7 +15,7 @@ export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limi
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
   onSettingsChange, playIntro, playBell
-} from "./companion.js?v=20261225d";
+} from "./companion.js?v=20261225f";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -201,7 +201,7 @@ onAuthStateChanged(auth, (user) => {
 
 export async function logout() {
   player.stop(); // 로그아웃하면 재생 중이던 음악도 끈다
-  try { await import("./push.js?v=20261225d").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
+  try { await import("./push.js?v=20261225f").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
   writeInstaSession(null);
   if (state.isAdmin || state.isSubAdmin) {
     try { await signOut(auth); } catch (err) { console.error(err); }
@@ -532,6 +532,13 @@ function renderStatusChip(chip, status) {
   chip.title = (status?.sub || "").trim() || "현재 상태";
 }
 
+function deviceLabel() {
+  const ua = navigator.userAgent || "";
+  const os = /iPhone|iPad|iPod/i.test(ua) ? "iOS" : /Android/i.test(ua) ? "Android"
+    : /Mac OS X/i.test(ua) ? "macOS" : /Windows/i.test(ua) ? "Windows" : "Other";
+  return `${/Mobi|iPhone|Android/i.test(ua) ? "Mobile" : "Desktop"}  ${os}`;
+}
+
 export function mountShell({ active = "" } = {}) {
   if (active !== "home" && !hasAgreedTerms()) {
     location.replace("./index.html");
@@ -553,7 +560,7 @@ export function mountShell({ active = "" } = {}) {
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>`;
 
-  onSessionChange((sess) => { import("./push.js?v=20261225d").then((m) => m.autoSync(sess)).catch(() => {}); });
+  onSessionChange((sess) => { import("./push.js?v=20261225f").then((m) => m.autoSync(sess)).catch(() => {}); });
   roleBtn = header.querySelector("#roleBtn");
   roleBtn.addEventListener("click", () => {
     if (hasAnyLogin()) logout();
@@ -607,6 +614,16 @@ export function mountShell({ active = "" } = {}) {
     onSessionChange,
     openLoginModal,
     logout,
+    reportError: (message) => push(ref(db, "neo/errorReports"), {
+      reason: `제보:${active || "site"}`,
+      message,
+      deviceLabel: deviceLabel(),
+      accuracy: null,
+      userAgent: navigator.userAgent || "",
+      time: formatTime(),
+      date: getTodayStr(),
+      createdAt: Date.now()
+    }),
     getStatus: async () => {
       const snap = await get(ref(db, "neo/status"));
       return snap.exists() ? snap.val() : null;
