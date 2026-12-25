@@ -83,6 +83,8 @@
     .inline-form { margin-top: 12px; display: flex; gap: 6px; }
     .inline-form input { flex: 1; font-size: 15px; }
     .history-form { display: none; }
+    .history-diag { display: none; font-size: 11.5px; font-weight: 700; white-space: pre-line; word-break: break-all; }
+    body.firebase-admin .history-diag { display: block; }
     body.firebase-admin .history-form { display: flex; }
 
     .best-qa-strip { margin-top: 12px; padding-top: 10px; border-top: 1.5px dashed rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 6px; }
@@ -242,6 +244,7 @@
           <button id="openCalBtn" class="cal-open-btn" type="button">CALENDAR</button>
         </div>
         <div id="historyList" class="list-area"></div>
+        <div id="historyDiag" class="history-diag" role="status"></div>
         <form id="historyForm" class="inline-form history-form">
           <input type="text" id="historyInput" placeholder="관리자 메모 남기기..." required />
           <button type="submit" class="action-btn">등록</button>
@@ -972,13 +975,22 @@
 
     const toArr = (snap) => { const a = []; snap.forEach((c) => a.push({ id: c.key, ...c.val() })); return a; };
 
+    // 어드민 진단: 히스토리 읽기/쓰기가 서버에서 실제로 성공했는지 화면에 표시
+    const diag = { read: "확인 중", write: "이번 접속에서 기록한 적 없음" };
+    const showDiag = () => { $("historyDiag").textContent = `읽기: ${diag.read}\n저장: ${diag.write}`; };
+    showDiag();
+
     // DB 키 순서가 아니라 기록 시각 기준으로 최신 100개를 보여줌
     onValue(ref(db, "neo/history"), (snap) => {
       historyItems = toArr(snap).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)).slice(0, 100);
+      diag.read = `성공 (${snap.exists() ? Object.keys(snap.val()).length : 0}건)`;
+      showDiag();
       renderHistory();
       if (calendarModal.classList.contains("open")) renderCalendar();
     }, (err) => {
       console.error(err);
+      diag.read = `실패 (${err.code || err.message})`;
+      showDiag();
       historyList.innerHTML = `<div style="font-size:12px; opacity:.7;">히스토리를 불러오지 못했어요. (${escapeHtml(err.code || err.message)})</div>`;
     });
     onValue(query(ref(db, "neo/visits"), limitToLast(100)), (snap) => {
@@ -1001,8 +1013,14 @@
     });
 
     function pushHistoryLog(text) {
-      push(ref(db, "neo/history"), { text, time: formatTime(), date: getTodayStr(), createdAt: Date.now() })
+      const at = formatTime();
+      diag.write = `${at} 서버 응답 대기 중…`;
+      showDiag();
+      push(ref(db, "neo/history"), { text, time: at, date: getTodayStr(), createdAt: Date.now() })
+        .then(() => { diag.write = `${at} 성공`; showDiag(); })
         .catch((err) => {
+          diag.write = `${at} 실패 (${err.code || err.message})`;
+          showDiag();
           alert(`기록 저장에 실패했습니다. 관리자 로그인 상태를 확인하세요.\n(${err.code || err.message})`);
           console.error(err);
         });
