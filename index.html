@@ -382,7 +382,7 @@
   <script type="module">
     import {
       db, ref, set, push, remove, onValue, query, limitToLast,
-      KEYS, mountShell, onSessionChange, getSession, getActorLabel,
+      KEYS, mountShell, onSessionChange, getSession, getActorLabel, normalizeHandleKey,
       escapeHtml, getTodayStr, formatTime, getReplyCount
     } from "./shared.js?v=20261224e";
 
@@ -903,6 +903,7 @@
       if (permission === "granted") {
         statusNotifyEnabled = true;
         try { localStorage.setItem(STATUS_SUB_KEY, "1"); } catch (_) {}
+        bindDmNotifications(getSession());
         notifySetupModal.classList.remove("open");
       } else {
         notifySetupText.textContent = "알림 권한이 허용되지 않았어요. 브라우저 설정에서 알림을 허용할 수 있습니다.";
@@ -951,7 +952,7 @@
     let dmNotifyUnsubscribe = null;
     let dmNotifyBaselineReady = false;
     let dmNotifyLastAt = 0;
-    onSessionChange((session) => {
+    function bindDmNotifications(session) {
       if (typeof dmNotifyUnsubscribe === "function") dmNotifyUnsubscribe();
       dmNotifyUnsubscribe = null;
       dmNotifySessionKey = "";
@@ -1003,7 +1004,8 @@
         }
         dmNotifyLastAt = Math.max(dmNotifyLastAt, at);
       });
-    });
+    }
+    onSessionChange(bindDmNotifications);
 
     let deferredInstallPrompt = null;
     const installAppBtn = $("installAppBtn");
