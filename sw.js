@@ -42,12 +42,14 @@ self.addEventListener("push", (event) => {
   try { data = event.data ? event.data.json() : {}; } catch (_) { data = { body: event.data?.text() || "" }; }
   event.waitUntil(self.registration.showNotification(data.title || "NE10O8", {
     body: data.body || "상태가 변경되었습니다.", icon: "./Ne10O8%20logo.png", badge: "./Ne10O8%20logo.png",
-    data: { url: data.url || "./index.html" }
+    data: { url: data.url || "./index.html" },
+    tag: data.tag || "ne10o8-push",
+    renotify: false
   }));
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "./index.html", self.location.origin).href;
+  const target = new URL(event.notification.data?.url || "./index.html", self.location.href).href;
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
     const existing = clients.find((client) => client.url === target);
     return existing ? existing.focus() : self.clients.openWindow(target);
