@@ -46,6 +46,23 @@
     .st-btn-ico { display: inline-flex; align-items: center; gap: 7px; }
     .st-btn-ico svg, .st-mute svg { display: block; }
 
+
+    .st-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .st-perm { white-space: nowrap; }
+    .st-perm.is-on { background: var(--badge-admin); }
+    .st-perm.is-off { background: #D4D4D0; }
+    .st-alert-list { display: grid; gap: 10px; }
+    .st-alert-item {
+      display: flex; align-items: center; gap: 12px; cursor: pointer;
+      background: rgba(255,255,255,.55); border: 1.5px solid var(--ink); border-radius: 12px; padding: 12px 14px;
+    }
+    .st-alert-ico { flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--ink); color: #fff; display: grid; place-items: center; }
+    .st-alert-ico svg { display: block; }
+    .st-alert-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+    .st-alert-txt b { font-size: 14.5px; }
+    .st-alert-txt span { font-size: 12.5px; opacity: .72; line-height: 1.4; }
+    .st-alert-note:empty { display: none; }
+    .st-alert-note { font-weight: 700; opacity: 1; }
     .st-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 800; font-size: 14px; }
     .st-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
     .st-switch-track {
@@ -121,17 +138,29 @@
     </section>
 
     <section class="st-card">
-      <div>
-        <div class="st-title">ALERT · 푸시 알림</div>
-        <p class="st-desc">사이트를 닫아 둬도 알림이 와요. 알림 내용에는 DM 본문이 들어가지 않아요.</p>
+      <div class="st-head">
+        <div>
+          <div class="st-title">ALERT · 푸시 알림</div>
+          <p class="st-desc">사이트를 닫아 둬도 이 기기로 알림이 와요. DM 본문은 알림에 담기지 않아요.</p>
+        </div>
+        <span id="stPermChip" class="st-chip st-perm">확인 중</span>
+      </div>
+      <div class="st-alert-list">
+        <label class="st-alert-item">
+          <span class="st-alert-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>
+          <span class="st-alert-txt"><b>상태 변경</b><span>자리 상태나 메모가 바뀌면 알려줘요.</span></span>
+          <span class="st-switch"><input type="checkbox" id="stStatusSwitch" /><span class="st-switch-track"></span></span>
+        </label>
+        <label class="st-alert-item">
+          <span class="st-alert-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg></span>
+          <span class="st-alert-txt"><b>DM 도착</b><span id="stDmSub">DM이 오면 알려줘요. 로그인하면 적용돼요.</span></span>
+          <span class="st-switch"><input type="checkbox" id="stDmSwitch" /><span class="st-switch-track"></span></span>
+        </label>
       </div>
       <div class="st-row">
-        <label class="st-switch"><input type="checkbox" id="stStatusSwitch" /><span class="st-switch-track"></span><span>상태가 바뀔 때</span></label>
+        <button type="button" id="stTestBtn" class="st-btn st-btn-ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>테스트 알림 보내기</span></button>
       </div>
-      <div class="st-row">
-        <label class="st-switch"><input type="checkbox" id="stDmSwitch" /><span class="st-switch-track"></span><span id="stDmLabel">DM이 도착할 때</span></label>
-      </div>
-      <p id="stAlertNote" class="st-desc"></p>
+      <p id="stAlertNote" class="st-desc st-alert-note"></p>
     </section>
 
     <section class="st-card">
@@ -207,28 +236,41 @@
 
       /* ---- 푸시 알림 ---- */
       const pushP = import("./push.js?v=20261225c");
-      const stSw = $("stStatusSwitch"), dmSw = $("stDmSwitch"), alertNote = $("stAlertNote");
+      const stSw = $("stStatusSwitch"), dmSw = $("stDmSwitch"), alertNote = $("stAlertNote"), permChip = $("stPermChip");
       let nowSession = null;
       const note = (t) => { alertNote.textContent = t || ""; };
+      const loggedIn = () => Boolean(nowSession && (nowSession.isAdmin || nowSession.insta?.accountKey));
       async function renderAlerts() {
         const m = await pushP;
-        stSw.checked = m.statusAlertOn() && Notification.permission === "granted";
-        dmSw.checked = m.dmAlertOn() && Notification.permission === "granted";
-        if (!m.pushSupported()) note(/iP(hone|ad|od)/.test(navigator.userAgent) ? "iPhone·iPad는 Safari에서 ‘홈 화면에 추가’한 앱으로 열어야 알림을 받을 수 있어요." : "이 브라우저는 푸시 알림을 지원하지 않아요.");
-        else if (Notification.permission === "denied") note("브라우저에서 알림이 차단되어 있어요. 사이트 설정에서 허용해 주세요.");
+        const perm = m.permissionState();
+        const granted = perm === "granted";
+        stSw.checked = m.statusAlertOn() && granted;
+        dmSw.checked = m.dmAlertOn() && granted;
+        $("stDmSub").textContent = loggedIn() ? "DM이 오면 알려줘요." : "DM이 오면 알려줘요. 로그인하면 적용돼요.";
+        permChip.textContent = perm === "unsupported" ? "미지원" : granted ? "허용됨" : perm === "denied" ? "차단됨" : "미설정";
+        permChip.className = "st-chip st-perm " + (granted ? "is-on" : "is-off");
+        $("stTestBtn").disabled = !granted;
+        if (perm === "unsupported") note(/iP(hone|ad|od)/.test(navigator.userAgent) ? "iPhone·iPad는 Safari에서 ‘홈 화면에 추가’한 앱으로 열어야 알림을 받을 수 있어요." : "이 브라우저는 푸시 알림을 지원하지 않아요.");
+        else if (perm === "denied") note("브라우저에서 알림이 차단되어 있어요. 주소창 왼쪽 자물쇠(사이트 설정)에서 알림을 허용해 주세요.");
       }
       async function toggleAlert(what, sw) {
         const m = await pushP;
         note("");
-        if (!sw.checked) { await m.disableAlerts(what); return; }
+        m.markNotifyAnswered();
+        if (!sw.checked) { await m.disableAlerts(what); await renderAlerts(); return; }
         const r = await m.enableAlerts(what, nowSession);
         if (!r.ok) {
           sw.checked = false;
-          note(r.reason === "login" ? "DM 알림은 로그인 후에 켤 수 있어요." : r.reason === "denied" ? "알림 권한이 허용되지 않았어요." : r.reason === "unsupported" ? "이 브라우저는 푸시 알림을 지원하지 않아요." : "알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+          note(r.reason === "denied" ? "알림 권한이 허용되지 않았어요. 브라우저 사이트 설정에서 허용할 수 있어요." : r.reason === "unsupported" ? "이 브라우저는 푸시 알림을 지원하지 않아요." : "알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요.");
         }
+        await renderAlerts();
       }
       stSw.addEventListener("change", () => toggleAlert("status", stSw));
       dmSw.addEventListener("change", () => toggleAlert("dm", dmSw));
+      $("stTestBtn").addEventListener("click", async () => {
+        const m = await pushP;
+        try { await m.sendTestNotification(); note("테스트 알림을 보냈어요."); } catch (_) { note("테스트 알림을 보내지 못했어요."); }
+      });
       onSessionChange((s) => { nowSession = s; renderAlerts().catch(() => {}); });
       renderAlerts().catch(() => {});
 

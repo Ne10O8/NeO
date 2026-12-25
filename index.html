@@ -111,6 +111,21 @@
       border: 1.2px solid #000; border-radius: 999px; padding: 5px 12px; cursor: pointer;
     }
     .terms-dl-btn:hover { background: var(--card-history); }
+
+    .alert-hero { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; background: #000; color: #fff; }
+    .alert-list { display: grid; gap: 8px; text-align: left; }
+    .alert-item { display: flex; gap: 12px; align-items: center; background: var(--card-main); border: 1.5px solid #000; border-radius: 12px; padding: 10px 12px; }
+    .alert-item-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--card-history, #fff); border: 1.5px solid #000; display: grid; place-items: center; }
+    .alert-item b { display: block; font-size: 13.5px; }
+    .alert-item span.s { display: block; font-size: 12px; opacity: .72; line-height: 1.4; }
+    .alert-msg { font-size: 12.5px; font-weight: 700; line-height: 1.5; min-height: 1.5em; }
+    .terms-consent { display: flex; gap: 12px; align-items: center; text-align: left; background: var(--card-main); border: 1.5px solid #000; border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+    .terms-consent input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .terms-consent .box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid #000; background: #fff; display: grid; place-items: center; color: transparent; transition: background-color .12s ease; }
+    .terms-consent input:checked + .box { background: #000; color: #fff; }
+    .terms-consent input:focus-visible + .box { outline: 2px solid #000; outline-offset: 2px; }
+    .terms-consent b { display: block; font-size: 13px; }
+    .terms-consent span.s { display: block; font-size: 11.5px; opacity: .72; line-height: 1.4; }
     .terms-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px; }
     .terms-reject-btn { background: #D4D4D0; color: #4A4A48; border: 1.5px solid #9E9E9A; border-radius: 9px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
     .terms-reject-btn:hover { background: #C6C6C2; }
@@ -259,6 +274,11 @@
       <div class="terms-dl-wrap">
         <button id="downloadTermsBtn" class="terms-dl-btn" type="button">이용약관 다운로드</button>
       </div>
+      <label class="terms-consent">
+        <input type="checkbox" id="termsNotifyChk" checked />
+        <span class="box"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+        <span><b>알림 수신에 동의합니다 (제7조)</b><span class="s">상태가 바뀌거나 DM이 도착하면 알려드려요. 설정에서 언제든 끌 수 있어요.</span></span>
+      </label>
       <div class="terms-btn-row">
         <button id="rejectTermsBtn" class="terms-reject-btn" type="button">거부</button>
         <button id="agreeTermsBtn" class="terms-agree-btn" type="button">동의</button>
@@ -268,11 +288,16 @@
 
   <div id="notifySetupModal" class="modal-backdrop terms-backdrop">
     <div class="modal-box terms-modal-box">
-      <div class="modal-title" style="text-align:center;font-size:18px;">🔔 상태 알림 설정</div>
-      <div id="notifySetupText" class="terms-preview-box" style="text-align:center;">상태가 바뀌면 알려드릴까요? 알림을 허용하면 이 브라우저에서 상태 변경 알림을 받을 수 있어요.</div>
+      <div class="alert-hero"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+      <div class="modal-title" style="text-align:center;font-size:18px;">알림 받기</div>
+      <div class="alert-list">
+        <div class="alert-item"><span class="alert-item-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><span><b>상태 변경</b><span class="s">자리 상태나 메모가 바뀌면 알려드려요.</span></span></div>
+        <div class="alert-item"><span class="alert-item-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg></span><span><b>DM 도착</b><span class="s">DM이 오면 알려드려요. 메시지 내용은 알림에 담기지 않아요.</span></span></div>
+      </div>
+      <div id="notifySetupText" class="alert-msg">사이트를 닫아 둬도 받을 수 있어요. 설정에서 언제든 끌 수 있어요.</div>
       <div class="terms-btn-row">
         <button id="notifyLaterBtn" class="terms-reject-btn" type="button">나중에</button>
-        <button id="notifyEnableBtn" class="terms-agree-btn" type="button">알림 설정</button>
+        <button id="notifyEnableBtn" class="terms-agree-btn" type="button">알림 켜기</button>
       </div>
     </div>
   </div>
@@ -389,7 +414,10 @@
 3. 운영자는 위 제1항을 위반하거나 부적절하다고 판단되는 게시물을 사전 통보 없이 즉시 삭제할 수 있으며, 관계 기관의 적법한 요청이 있을 경우 수집된 접속 로그(IP, 접속 일시 등)를 제공할 수 있습니다.
 
 부칙
-본 약관은 2026년 12월 15일부터 시행합니다.`;
+제7조 (알림 발송)
+서비스는 이용자가 동의한 경우 상태 변경 및 DM 도착을 알리는 웹 푸시 알림을 이용자의 기기로 발송합니다. 알림에는 DM 본문이 포함되지 않으며, 알림 발송을 위해 브라우저 푸시 구독 정보(엔드포인트 및 암호화 키)와 DM 알림을 위한 계정 식별값이 보관됩니다. 이용자는 설정 화면에서 언제든 알림을 끄거나 브라우저에서 권한을 해제할 수 있으며, 알림에 동의하지 않아도 서비스를 이용할 수 있습니다.
+
+본 약관은 2026년 12월 15일부터 시행합니다. 제7조는 2026년 12월 25일부터 시행합니다.`;
 
     let accessTrackedInSession = false;
     let currentBlockedReason = "terms";
@@ -746,8 +774,11 @@
     $("agreeTermsBtn").addEventListener("click", () => {
       localStorage.setItem(KEYS.TERMS, "agreed");
       termsModal.classList.remove("open");
+      // 알림 동의에 체크돼 있으면 클릭 안에서 바로 권한 요청 → 상태·DM 알림 기본 켜짐
+      const wantsNotify = $("termsNotifyChk").checked;
+      if (wantsNotify) pushMod.then((m) => m && m.enableDefaults(getSession()).then((r) => { statusNotifyEnabled = r.ok || r.reason === "unsupported"; }));
+      else pushMod.then((m) => m && m.declineDefaults());
       verifyGpsAndRecordAccess();
-      showNotifySetupIfNeeded();
     });
     $("rejectTermsBtn").addEventListener("click", () => {
       localStorage.removeItem(KEYS.TERMS);
@@ -846,11 +877,12 @@
     const notifySetupText = $("notifySetupText");
     let statusNotifyEnabled = false;
     try { statusNotifyEnabled = localStorage.getItem(STATUS_SUB_KEY) === "1"; } catch (_) {}
-    function showNotifySetupIfNeeded() {
-      if (statusNotifyEnabled || sessionStorage.getItem("ne10o8_notify_prompt_dismissed_v1") === "1") return;
-      if (!("Notification" in window)) notifySetupText.textContent = "이 브라우저는 웹 알림을 지원하지 않습니다. iPhone에서는 Safari로 접속해 홈 화면에 추가한 뒤 알림 설정을 확인해 주세요.";
-      else if (Notification.permission === "denied") notifySetupText.textContent = "브라우저 알림이 차단되어 있어요. 브라우저 사이트 설정에서 알림을 허용한 뒤 다시 방문해 주세요.";
-      else notifySetupText.textContent = "상태가 바뀌면 알려드릴까요? 알림 설정을 누르면 이 브라우저에서 상태가 바뀔 때마다 알려드려요.";
+    /** 약관 동의 이전에 쓰던 기기(알림 선택을 한 적 없음)에게만 한 번 안내 */
+    async function showNotifySetupIfNeeded() {
+      const m = await pushMod;
+      if (!m || m.notifyAnswered() || sessionStorage.getItem("ne10o8_notify_prompt_dismissed_v1") === "1") return;
+      if (!m.pushSupported()) { m.markNotifyAnswered(); return; }
+      if (Notification.permission === "denied") notifySetupText.textContent = "브라우저에서 알림이 차단되어 있어요. 사이트 설정에서 알림을 허용한 뒤 다시 켜 주세요.";
       notifySetupModal.classList.add("open");
     }
     $("notifyLaterBtn").addEventListener("click", () => {
@@ -858,31 +890,15 @@
       notifySetupModal.classList.remove("open");
     });
     $("notifyEnableBtn").addEventListener("click", async () => {
-      if (!("Notification" in window)) {
-        notifySetupText.textContent = "이 브라우저는 웹 알림을 지원하지 않습니다. iPhone에서는 홈 화면에 추가된 웹 앱으로 이용해 주세요.";
-        return;
-      }
-      const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-      if (permission === "granted") {
-        statusNotifyEnabled = true;
-        try { localStorage.setItem(STATUS_SUB_KEY, "1"); } catch (_) {}
-        const pushed = await (await pushMod)?.enableAlerts("status", null).then((r) => r.ok);
-        if (!pushed) {
-          // 푸시를 쓸 수 없는 환경: 사이트가 열려 있을 때만 알림이 뜹니다
-          notifySetupText.textContent = "알림은 켰지만 이 브라우저에서는 백그라운드 푸시를 쓸 수 없어요. 사이트가 열려 있는 동안에만 알려드려요.";
-          return;
-        }
-        notifySetupModal.classList.remove("open");
-      } else {
-        notifySetupText.textContent = "알림 권한이 허용되지 않았어요. 브라우저 설정에서 알림을 허용할 수 있습니다.";
-      }
+      const m = await pushMod;
+      const r = await m.enableDefaults(getSession());
+      if (r.ok) { statusNotifyEnabled = true; notifySetupModal.classList.remove("open"); return; }
+      notifySetupText.textContent = r.reason === "denied"
+        ? "알림 권한이 허용되지 않았어요. 브라우저 사이트 설정에서 허용할 수 있어요."
+        : r.reason === "unsupported"
+          ? "이 브라우저는 푸시 알림을 지원하지 않아요. iPhone은 홈 화면에 추가한 앱으로 열어 주세요."
+          : "알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요.";
     });
-
-    // 이미 알림을 켜 둔 기기는 세션마다 한 번 구독 정보를 다시 등록(구독 갱신 대비)
-    if (statusNotifyEnabled && "Notification" in window && Notification.permission === "granted" && !sessionStorage.getItem("ne10o8_push_synced_v1")) {
-      sessionStorage.setItem("ne10o8_push_synced_v1", "1");
-      pushMod.then((m) => m && m.syncPush(getSession()));
-    }
 
     let previousStatusCode = "";
     let hasStatusBaseline = false;

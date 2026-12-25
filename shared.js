@@ -519,6 +519,7 @@ export function mountShell({ active = "" } = {}) {
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>`;
 
+  onSessionChange((sess) => { import("./push.js?v=20261225c").then((m) => m.autoSync(sess)).catch(() => {}); });
   roleBtn = header.querySelector("#roleBtn");
   roleBtn.addEventListener("click", () => {
     if (hasAnyLogin()) logout();
