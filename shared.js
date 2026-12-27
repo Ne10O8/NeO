@@ -1,21 +1,34 @@
 // NE10O8 공통 모듈 — Firebase, 세션, 헤더(네비), 로그인 모달, 테마를 모든 페이지가 공유합니다.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
-  getDatabase, ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast
+  getDatabase, ref, get, set, push, update, remove, onValue as _onValue, onDisconnect, query, limitToLast
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player } from "./companion.js?v=20261225g";
+import { mountCompanion, player, setCompanionPage, onSettingsChange as _onSettingsChange } from "./companion.js?v=20261225h";
 
-export { ref, get, set, push, update, remove, onValue, onDisconnect, query, limitToLast };
+export { ref, get, set, push, update, remove, onDisconnect, query, limitToLast };
+
+/* 페이지 수명 관리: 탭을 옮길 때(페이지를 다시 불러오지 않음) 이전 페이지가 만든 구독을 정리한다 */
+const pageDisposers = [];
+export function onValue(q, cb, ...rest) {
+  const un = _onValue(q, cb, ...rest);
+  pageDisposers.push(un);
+  return un;
+}
+export function onSettingsChange(cb) {
+  const un = _onSettingsChange(cb);
+  if (typeof un === "function") pageDisposers.push(un);
+  return un;
+}
 
 // 고양이 컴패니언(인트로·챗봇·전역 플레이어·설정값) — 각 페이지는 shared.js에서만 import하면 됩니다.
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
-  onSettingsChange, playIntro, playBell
-} from "./companion.js?v=20261225g";
+  playIntro, playBell
+} from "./companion.js?v=20261225h";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -40,8 +53,8 @@ export const KEYS = {
   THEME: "ne10o8_theme_v1"
 };
 
-export const ADMIN_EMAIL = "ne10o8.krh@gmail.com";
-export const SUB_ADMIN_EMAIL = "as01300108@gmail.com";
+import { ADMIN_EMAIL, SUB_ADMIN_EMAIL } from "./config.js?v=20261225h";
+export { ADMIN_EMAIL, SUB_ADMIN_EMAIL };
 
 const GEAR_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>`;
 const NAV = [
@@ -173,10 +186,15 @@ export function getActorLabel() {
   return "GUEST";
 }
 
-export function onSessionChange(cb) {
+function subscribeSession(cb) {
   listeners.add(cb);
   cb(getSession());
   return () => listeners.delete(cb);
+}
+export function onSessionChange(cb) {
+  const un = subscribeSession(cb);
+  pageDisposers.push(un);
+  return un;
 }
 
 function emit() {
@@ -201,7 +219,7 @@ onAuthStateChanged(auth, (user) => {
 
 export async function logout() {
   player.stop(); // 로그아웃하면 재생 중이던 음악도 끈다
-  try { await import("./push.js?v=20261225g").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
+  try { await import("./push.js?v=20261225h").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
   writeInstaSession(null);
   if (state.isAdmin || state.isSubAdmin) {
     try { await signOut(auth); } catch (err) { console.error(err); }
@@ -260,7 +278,7 @@ function ensureSnowLayer() {
 applyTheme(currentTheme);
 
 // 약관 리다이렉트 전에도 Firebase 테마 최신화
-onValue(ref(db, "neo/theme"), (snap) => {
+_onValue(ref(db, "neo/theme"), (snap) => {
   applyTheme(snap.exists() ? snap.val() : "default");
 });
 
@@ -539,11 +557,36 @@ function deviceLabel() {
   return `${/Mobi|iPhone|Android/i.test(ua) ? "Mobile" : "Desktop"}  ${os}`;
 }
 
+let shellMounted = false;
+function setActiveNav(active) {
+  const header = document.getElementById("shellHeader");
+  if (!header) return;
+  for (const n of NAV) {
+    const a = header.querySelector(`a[href="${n.href}"]`);
+    if (a) a.classList.toggle("is-active", active === n.key);
+  }
+  header.querySelector(".logs-tab-btn")?.classList.toggle("is-active", active === "logs");
+  header.querySelector(".header-actions")?.scrollTo?.({ left: 0 });
+}
+
 export function mountShell({ active = "" } = {}) {
   if (active !== "home" && !hasAgreedTerms()) {
     location.replace("./index.html");
     return false;
   }
+
+  if (shellMounted) {            // 탭 이동(소프트 내비게이션) 중 다시 호출된 경우: 껍데기는 그대로 두고 현재 탭만 갱신
+    setActiveNav(active);
+    setCompanionPage(active);
+    return true;
+  }
+  shellMounted = true;
+
+  // 이 시점의 <body> 자식은 페이지 원본 요소뿐(로그인 창·고양이 등은 아직 만들기 전) → 표시해 두고 탭 이동 때 통째로 교체
+  [...document.body.children].forEach((el) => {
+    if (el.id === "shellHeader" || el.tagName === "SCRIPT") return;
+    el.dataset.pageOwned = "1";
+  });
 
   const header = document.getElementById("shellHeader");
   header.innerHTML = `
@@ -560,7 +603,7 @@ export function mountShell({ active = "" } = {}) {
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>`;
 
-  onSessionChange((sess) => { import("./push.js?v=20261225g").then((m) => m.autoSync(sess)).catch(() => {}); });
+  subscribeSession((sess) => { import("./push.js?v=20261225h").then((m) => m.autoSync(sess)).catch(() => {}); });
   roleBtn = header.querySelector("#roleBtn");
   roleBtn.addEventListener("click", () => {
     if (hasAnyLogin()) logout();
@@ -588,7 +631,7 @@ export function mountShell({ active = "" } = {}) {
   ensureSnowLayer();
 
   const chip = header.querySelector("#shellStatus");
-  onValue(ref(db, "neo/status"), (snap) => {
+  _onValue(ref(db, "neo/status"), (snap) => {
     if (snap.exists()) renderStatusChip(chip, snap.val());
   });
 
@@ -611,7 +654,7 @@ export function mountShell({ active = "" } = {}) {
 
   mountCompanion({
     active,
-    onSessionChange,
+    onSessionChange: subscribeSession,
     openLoginModal,
     logout,
     getReporterName: () => (hasAnyLogin() ? getActorLabel() : ""),
@@ -630,12 +673,126 @@ export function mountShell({ active = "" } = {}) {
       return snap.exists() ? snap.val() : null;
     }
   });
+  installSoftNav();
   return true;
 }
+// 설치 이벤트는 페이지 로드 때 한 번만 오므로 여기서 받아 두고, 탭을 옮겨도 쓸 수 있게 한다
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__bip = e; });
+window.addEventListener("appinstalled", () => { window.__bip = null; });
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch((err) => {
       console.warn("SW 등록 실패:", err);
     });
   });
+}
+
+
+/* =====================================================================
+   소프트 내비게이션 — 탭을 옮길 때 페이지를 새로 불러오지 않고 본문만 바꿔서
+   재생 중인 음악이 끊기지 않게 한다. 문제가 생기면 언제나 일반 이동으로 되돌린다.
+   (DM·LOGS는 실시간 접속 표시 등이 있어 제외 → 일반 이동)
+   ===================================================================== */
+const SOFT_PAGES = new Set(["index.html", "library.html", "qna.html", "settings.html", "playlist.html"]);
+const pageFile = (u) => (new URL(u, location.href).pathname.split("/").pop() || "index.html");
+let softInstalled = false;
+let softBusy = false;
+let softCurrent = "";
+
+function installSoftNav() {
+  if (softInstalled || window.__NO_SOFT_NAV || !window.fetch || !window.history?.pushState || !window.DOMParser) return;
+  if (!SOFT_PAGES.has(pageFile(location.href))) return;
+  softInstalled = true;
+  softCurrent = location.pathname + location.search;
+
+  document.head.querySelectorAll("style").forEach((el) => { el.dataset.soft = "1"; });
+  window.__pageBodyClasses = [...document.body.classList].filter((c) => c === "is-home");
+
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target?.closest?.("a[href]");
+    if (!a || a.target || a.hasAttribute("download")) return;
+    let u;
+    try { u = new URL(a.href, location.href); } catch (_) { return; }
+    if (u.origin !== location.origin || !SOFT_PAGES.has(pageFile(u.href))) return;
+    if (u.pathname + u.search === softCurrent) return;      // 같은 페이지: 기본 동작
+    e.preventDefault();
+    softGo(u.href, true);
+  });
+  window.addEventListener("popstate", () => {
+    const now = location.pathname + location.search;
+    if (now === softCurrent) return;                          // 해시만 바뀐 경우
+    if (SOFT_PAGES.has(pageFile(location.href))) softGo(location.href, false);
+    else location.reload();
+  });
+}
+
+async function softGo(url, push) {
+  if (softBusy) { if (push) location.href = url; return; }
+  softBusy = true;
+  let swapped = false;
+  try {
+    const res = await fetch(url, { credentials: "same-origin" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+    if (!doc.querySelector("#shellHeader") || !doc.querySelector('script[type="module"]')) throw new Error("not a shell page");
+
+    // 1) 이전 페이지가 만든 구독·헤더 속 임시 요소 정리
+    while (pageDisposers.length) { try { pageDisposers.pop()(); } catch (_) {} }
+    document.getElementById("installAppBtn")?.remove();
+    swapped = true;
+
+    // 2) 스타일 교체
+    document.head.querySelectorAll("style[data-soft]").forEach((el) => el.remove());
+    doc.head.querySelectorAll("style").forEach((st) => {
+      const el = document.createElement("style");
+      el.dataset.soft = "1";
+      el.textContent = st.textContent;
+      document.head.appendChild(el);
+    });
+    const have = new Set([...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.href));
+    doc.head.querySelectorAll('link[rel="stylesheet"]').forEach((l) => {
+      const abs = new URL(l.getAttribute("href"), url).href;
+      if (have.has(abs)) return;
+      const el = document.createElement("link");
+      el.rel = "stylesheet"; el.href = abs;
+      document.head.appendChild(el);
+    });
+    document.title = doc.title || document.title;
+
+    // 3) 본문 교체 (공통 껍데기·고양이·로그인 창·플레이어는 그대로)
+    document.querySelectorAll("[data-page-owned]").forEach((el) => el.remove());
+    (window.__pageBodyClasses || []).forEach((c) => document.body.classList.remove(c));
+    const nextClasses = [...doc.body.classList].filter((c) => c === "is-home");
+    nextClasses.forEach((c) => document.body.classList.add(c));
+    window.__pageBodyClasses = nextClasses;
+    let anchor = document.getElementById("shellHeader");
+    const scripts = [];
+    for (const n of [...doc.body.children]) {
+      if (n.id === "shellHeader") continue;
+      if (n.tagName === "SCRIPT") { scripts.push(n); continue; }
+      const imp = document.importNode(n, true);
+      imp.dataset.pageOwned = "1";
+      anchor.after(imp);
+      anchor = imp;
+    }
+
+    // 4) 주소 갱신 후 새 페이지 스크립트 실행 (주소의 #해시 등을 읽을 수 있도록 먼저 갱신)
+    if (push) history.pushState({ soft: 1 }, "", url);
+    softCurrent = location.pathname + location.search;
+    window.scrollTo(0, 0);
+    for (const old of scripts) {
+      const el = document.createElement("script");
+      if (old.type) el.type = old.type;
+      el.textContent = old.textContent;
+      el.dataset.pageOwned = "1";
+      document.body.appendChild(el);
+    }
+    window.dispatchEvent(new CustomEvent("ne10o8:navigated", { detail: { url } }));
+  } catch (err) {
+    console.warn("소프트 이동 실패 → 일반 이동:", err);
+    if (swapped && !push) { location.reload(); } else { location.href = url; }
+  } finally {
+    softBusy = false;
+  }
 }

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="./shared.css?v=20261225g" />
+  <link rel="stylesheet" href="./shared.css?v=20261225h" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     /* 메인 화면은 큰 상태 표시가 있으므로 헤더 상태 칩은 숨김 */
@@ -371,7 +371,7 @@
       db, ref, set, push, remove, onValue, query, limitToLast,
       KEYS, mountShell, onSessionChange, getSession, getActorLabel,
       escapeHtml, getTodayStr, formatTime, getReplyCount
-    } from "./shared.js?v=20261225g";
+    } from "./shared.js?v=20261225h";
 
     mountShell({ active: "home" });
 
@@ -422,7 +422,7 @@
 
 본 약관은 2026년 12월 15일부터 시행합니다. 제7조는 2026년 12월 25일부터 시행합니다.`;
 
-    let accessTrackedInSession = false;
+    let accessTrackedInSession = sessionStorage.getItem("ne10o8_access_tracked_v1") === "1";   // 탭 이동으로 홈에 다시 들어와도 접속 로그는 한 번만
     let currentBlockedReason = "terms";
     let lastGpsDiag = null;
 
@@ -689,6 +689,7 @@
 
         if (accessTrackedInSession) return;
         accessTrackedInSession = true;
+        try { sessionStorage.setItem("ne10o8_access_tracked_v1", "1"); } catch (_) {}
 
         const dev = detectDeviceInfo();
         const ipMeta = await fetchIpMeta();
@@ -877,7 +878,7 @@
 
     const STATUS_SUB_KEY = "ne10o8_status_notify_v1";
     let pushApi = null;
-    const pushMod = import("./push.js?v=20261225g").then((m) => (pushApi = m)).catch((err) => { console.warn(err); return null; });
+    const pushMod = import("./push.js?v=20261225h").then((m) => (pushApi = m)).catch((err) => { console.warn(err); return null; });
     const pushActive = () => { try { return localStorage.getItem("ne10o8_push_active_v1") === "1"; } catch (_) { return false; } };
     /** 상태가 바뀐 직후 Worker에 알려 즉시 푸시가 나가게 함 */
     const pingStatusPush = () => { pushMod.then((m) => m && m.pingStatus()); };
@@ -957,22 +958,17 @@
     }
     $("installGuideClose").addEventListener("click", () => installGuideModal.classList.remove("open"));
     installGuideModal.addEventListener("click", (e) => { if (e.target === installGuideModal) installGuideModal.classList.remove("open"); });
-    let deferredInstallPrompt = null;
     const installAppBtn = $("installAppBtn");
-    window.addEventListener("beforeinstallprompt", (event) => {
-      event.preventDefault();
-      deferredInstallPrompt = event;
-    });
     installAppBtn?.addEventListener("click", async () => {
-      if (!deferredInstallPrompt) {
+      const dip = window.__bip;     // shared.js가 페이지 로드 때 한 번 받아 둔 설치 이벤트
+      if (!dip) {
         openInstallGuide();
         return;
       }
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
+      dip.prompt();
+      await dip.userChoice;
+      window.__bip = null;
     });
-    window.addEventListener("appinstalled", () => { deferredInstallPrompt = null; });
 
     const toArr = (snap) => { const a = []; snap.forEach((c) => a.push({ id: c.key, ...c.val() })); return a; };
 

@@ -681,11 +681,15 @@ function makeBot(opts) {
    ===================================================================== */
 let mounted = false;
 
+let pageActive = "";
+/** 페이지를 새로 불러오지 않고 탭을 옮길 때(소프트 내비게이션) 현재 탭을 알려준다 */
+export function setCompanionPage(active) { pageActive = active || ""; emitPlayer(); }
+
 export function mountCompanion(opts) {
   if (mounted) return;
   mounted = true;
 
-  const isPlaylist = opts.active === "playlist";
+  pageActive = opts.active || "";
   const $ = (root, sel) => root.querySelector(sel);
   const fmt = (sec) => {
     if (!Number.isFinite(sec) || sec < 0) return "0:00";
@@ -821,7 +825,7 @@ export function mountCompanion(opts) {
 
   /* ---- 플레이리스트 탭 하단 바 ---- */
   let bar = null;
-  if (isPlaylist) {
+  {   // 플레이리스트 탭에서만 보이지만, 탭을 옮겨 다녀도 되도록 항상 만들어 두고 hidden으로 제어
     bar = document.createElement("div");
     bar.id = "neoBar";
     bar.className = "neo-bar";
@@ -859,6 +863,7 @@ export function mountCompanion(opts) {
   let seeking = false;
 
   uiRefresh = (st) => {
+    const isPlaylist = pageActive === "playlist";
     const showMini = st.active && !isPlaylist;
     mini.hidden = !showMini;
     dock.classList.toggle("is-playing", st.playing);
@@ -875,9 +880,10 @@ export function mountCompanion(opts) {
     }
 
     if (bar) {
-      bar.hidden = !st.active;
-      document.body.classList.toggle("has-neo-bar", st.active);
-      if (st.active) {
+      const barOn = st.active && isPlaylist;
+      bar.hidden = !barOn;
+      document.body.classList.toggle("has-neo-bar", barOn);
+      if (barOn) {
         $(bar, "#neoBarTrack").textContent = st.track?.name || "";
         $(bar, "#neoBarPl").textContent = st.pl?.title || "";
         $(bar, "#neoBarCover").style.backgroundImage = st.pl?.coverUrl ? cssUrl(st.pl.coverUrl) : "none";
