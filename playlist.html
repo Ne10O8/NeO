@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="./shared.css?v=20261228b" />
+  <link rel="stylesheet" href="./shared.css?v=20261228c" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     main {
@@ -95,6 +95,14 @@
     .pl-selected-chip button {
       border: none; background: transparent; font-weight: 800; cursor: pointer; padding: 0 2px;
     }
+
+    .pl-requests { display: none; background: var(--card-main); border: 2px solid var(--ink); border-radius: 14px; padding: 14px; flex-direction: column; gap: 10px; }
+    body.firebase-admin .pl-requests.has-items { display: flex; }
+    .pl-request-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; background: #fff; border: 1.5px solid var(--ink); border-radius: 10px; padding: 10px 12px; }
+    .pl-request-row > div:first-child { flex: 1; min-width: 200px; font-size: 13px; line-height: 1.5; word-break: break-word; }
+    .pl-register { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 12.5px; font-weight: 700; }
+    .pl-register:empty { display: none; }
+    .pl-register button:disabled { opacity: .45; cursor: default; }
 
     .pl-manual-rows { display: flex; flex-direction: column; gap: 8px; }
     .pl-manual-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; }
@@ -257,6 +265,11 @@
         </div>
       </form>
 
+      <div id="plRequests" class="pl-requests">
+        <div class="pl-picker-title">정식 등록 요청 (<span id="plRequestCount">0</span>)</div>
+        <div id="plRequestList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
       <div id="plGrid" class="pl-grid"></div>
 
       <div id="plDetail" class="pl-detail">
@@ -268,6 +281,7 @@
           </div>
           <button type="button" id="plBackBtn" class="pl-back-btn">← 목록으로</button>
         </div>
+        <div id="plRegister" class="pl-register"></div>
         <div id="plTracklist" class="pl-tracklist"></div>
       </div>
     </section>
@@ -275,9 +289,10 @@
 
   <script type="module">
     import {
-      db, ref, push, set, remove, onValue,
+      db, ref, get, push, set, update, remove, onValue,
+      onCoins, registrationInfo, requestRegistration, COIN_NAME, REGISTER_PRICE,
       mountShell, onSessionChange, openLoginModal, getSession, getActorLabel, escapeHtml, player
-    } from "./shared.js?v=20261228b";
+    } from "./shared.js?v=20261228c";
 
     if (mountShell({ active: "playlist" })) {
       const REPO_OWNER = "Ne10O8";
@@ -325,6 +340,9 @@
       let draftTracks = [];
 
       let currentPl = null;
+      let fulfilling = null;       // 어드민이 음원을 넣는 중인 요청
+      let requests = [];
+      let unsubRequests = null;
 
       function getCurrentOwnerKey() {
         const s = getSession();
@@ -544,24 +562,25 @@
 
       function syncBuilderMode() {
         const isAdmin = getSession().isAdmin;
-        const useAudioBuilder = isAdmin && editingPl?.kind !== "request";
+        const useAudioBuilder = isAdmin && (editingPl?.kind !== "request" || Boolean(fulfilling));
         plRefreshBtn.style.display = isAdmin ? "inline-flex" : "none";
         plAdminFields.style.display = useAudioBuilder ? "flex" : "none";
         plUserFields.style.display = useAudioBuilder ? "none" : "flex";
       }
 
-      function openBuilder(pl = null) {
+      function openBuilder(pl = null, request = null) {
         const s = getSession();
         if (!s.loggedIn) { openLoginModal(); return; }
         if (pl && !canManagePl(pl)) return;
 
+        fulfilling = request;
         editingPl = pl || null;
         plTitleInput.value = pl ? pl.title : "";
         syncBuilderMode();
 
-        if (s.isAdmin && pl?.kind !== "request") {
+        if (s.isAdmin && (pl?.kind !== "request" || request)) {
           draftCoverUrl = pl ? (pl.coverUrl || "") : "";
-          draftTracks = pl ? [...(pl.tracks || [])] : [];
+          draftTracks = pl && !request ? [...(pl.tracks || [])] : [];   // 요청 곡에는 음원이 없으므로 새로 고른다
           loadAssets(false);
           renderBuilderPickers();
         } else {
@@ -574,6 +593,7 @@
       }
 
       function closeBuilder() {
+        fulfilling = null;
         editingPl = null;
         draftCoverUrl = "";
         draftTracks = [];
@@ -592,7 +612,8 @@
         const title = plTitleInput.value.trim();
         if (!title) return;
 
-        const isEditingRequest = editingPl?.kind === "request";
+        const isEditingRequest = editingPl?.kind === "request" && !fulfilling;
+        if (fulfilling && !draftTracks.length) { alert("음원을 1곡 이상 골라 주세요."); return; }
         let payload;
 
         if (s.isAdmin && !isEditingRequest) {
@@ -631,6 +652,7 @@
         try {
           if (editingPl) await set(ref(db, `neo/playlists/${editingPl.id}`), payload);
           else await push(ref(db, "neo/playlists"), payload);
+          if (fulfilling) await set(ref(db, `neo/coins/${fulfilling.key}/spends/${fulfilling.id}/status`), "done");
           closeBuilder();
         } catch (err) {
           console.error(err);
@@ -718,6 +740,104 @@
         plDetail.classList.add("open");
         plDetail.scrollIntoView({ behavior: "smooth", block: "start" });
         highlightPlayingRow();
+        renderRegister();
+      }
+
+      /* ---- 정식 등록 요청 (사용자) ---- */
+      function renderRegister() {
+        const box = $("plRegister");
+        box.innerHTML = "";
+        const pl = playlists.find((p) => p.id === currentPl?.id);
+        const s = getSession();
+        if (!pl || pl.kind !== "request" || s.isAdmin || !s.insta || pl.ownerKey !== getCurrentOwnerKey()) return;
+        const info = registrationInfo(pl.id);
+        if (!info.ready) return;
+        if (info.status === "pending") { box.textContent = "정식 등록 요청이 접수됐어요. 어드민이 음원을 넣으면 재생할 수 있어요."; return; }
+        const short = info.balance < REGISTER_PRICE;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "pl-btn-dark";
+        btn.textContent = `정식 등록 요청 · ${REGISTER_PRICE} ${COIN_NAME}`;
+        btn.disabled = short;
+        btn.addEventListener("click", async () => {
+          if (!confirm(`${REGISTER_PRICE} ${COIN_NAME}를 사용해 "${pl.title}"의 정식 등록을 요청할까요?`)) return;
+          btn.disabled = true;
+          try { await requestRegistration(pl); }
+          catch (err) { console.error(err); alert("등록 요청에 실패했습니다. 잠시 뒤 다시 시도해 주세요."); renderRegister(); }
+        });
+        const note = document.createElement("span");
+        note.textContent = short ? `${REGISTER_PRICE - info.balance} ${COIN_NAME} 부족해요 (현재 ${info.balance})`
+          : info.status === "rejected" ? "지난 요청은 반려되어 코인을 돌려드렸어요." : `현재 ${info.balance} ${COIN_NAME}`;
+        box.append(btn, note);
+      }
+
+      /* ---- 정식 등록 요청 (어드민) ---- */
+      function renderRequests() {
+        $("plRequests").classList.toggle("has-items", requests.length > 0);
+        $("plRequestCount").textContent = String(requests.length);
+        $("plRequestList").innerHTML = requests.map((r, i) => {
+          const pl = playlists.find((p) => p.id === r.plId);
+          const songs = (pl?.tracks || []).map((t) => `${t.name || ""}${t.artist ? ` - ${t.artist}` : ""}`).join(", ");
+          return `
+            <div class="pl-request-row">
+              <div>
+                <strong>${escapeHtml(pl?.title || r.title || "")}</strong> · ${escapeHtml(pl?.ownerLabel || decodeURIComponent(r.key))} · ${Number(r.amt) || 0} ${COIN_NAME}<br />
+                ${pl ? escapeHtml(songs) : "삭제된 플레이리스트예요. 반려해서 코인을 돌려주세요."}
+              </div>
+              <div style="display:flex; gap:6px;">
+                ${pl ? `<button type="button" class="pl-btn-dark" data-fill="${i}">음원 넣기</button>` : ""}
+                <button type="button" class="pl-btn-light" data-reject="${i}">반려·환불</button>
+              </div>
+            </div>`;
+        }).join("");
+      }
+
+      $("plRequestList").addEventListener("click", async (e) => {
+        if (!getSession().isAdmin) return;
+        const fill = e.target.closest("[data-fill]");
+        const reject = e.target.closest("[data-reject]");
+        if (fill) {
+          const r = requests[Number(fill.dataset.fill)];
+          const pl = playlists.find((p) => p.id === r?.plId);
+          if (!pl) return;
+          openBuilder(pl, r);
+          plBuilder.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (reject) {
+          const r = requests[Number(reject.dataset.reject)];
+          if (!r || !confirm(`이 요청을 반려하고 ${r.amt} ${COIN_NAME}를 돌려줄까요?`)) return;
+          reject.disabled = true;
+          try {
+            const spent = (await get(ref(db, `neo/coins/${r.key}/spent/total`))).val() || 0;
+            await update(ref(db, `neo/coins/${r.key}`), {
+              "spent/total": Math.max(0, spent - (Number(r.amt) || 0)),
+              [`spends/${r.id}/status`]: "rejected"
+            });
+          } catch (err) {
+            console.error(err);
+            alert("반려 처리에 실패했습니다.");
+            reject.disabled = false;
+          }
+        }
+      });
+
+      function watchRequests(isAdmin) {
+        if (!isAdmin) {
+          unsubRequests?.();
+          unsubRequests = null;
+          requests = [];
+          renderRequests();
+        } else if (!unsubRequests) {
+          unsubRequests = onValue(ref(db, "neo/coins"), (snap) => {
+            const arr = [];
+            Object.entries(snap.val() || {}).forEach(([key, node]) => {
+              Object.entries(node?.spends || {}).forEach(([id, s]) => {
+                if (s?.kind === "register" && !s.status) arr.push({ ...s, key, id });
+              });
+            });
+            requests = arr.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+            renderRequests();
+          }, (err) => console.error("[등록 요청]", err));
+        }
       }
 
       // 재생은 shared.js의 전역 플레이어(player)가 맡습니다. 페이지를 옮겨도 이어서 재생돼요.
@@ -754,9 +874,17 @@
         });
         playlists = arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         renderGrid();
+        renderRequests();
+        // 열어 둔 플리가 정식 등록되면 상세 화면도 바로 갱신
+        const open = currentPl && playlists.find((p) => p.id === currentPl.id);
+        if (open && open.kind !== currentPl.kind) openDetail(open); else renderRegister();
       });
 
+      onCoins(renderRegister);
+
       onSessionChange(({ isAdmin, loggedIn }) => {
+        watchRequests(isAdmin);
+        renderRegister();
         syncBuilderMode();
         if (!loggedIn) closeBuilder();
         if (!isAdmin) plUploader.classList.remove("open");

@@ -1,8 +1,9 @@
 // NE10O8 코인(BYTE) — 출석 체크, 활동 적립, 잔액 표시.
 // 저장 위치: neo/coins/{accountKey}. 지급량·하루 한도는 DB 규칙이 같은 식으로 검사하므로, 여기를 바꾸면 규칙도 함께 바꿔야 합니다.
-import { ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+import { ref, get, set, push, update, onValue } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
 export const COIN_NAME = "BYTE";
+export const REGISTER_PRICE = 50;   // 플레이리스트 정식 등록 (DB 규칙에도 같은 값이 있음)
 const DAILY_LIMIT = 3;
 const ACT_REWARD = { qna: 5, visit: 2 };
 const checkinReward = (streak) => Math.min(streak + 2, 10);
@@ -17,6 +18,7 @@ let pill = null;
 let modal = null;
 let busy = false;
 let queue = Promise.resolve();
+const listeners = new Set();
 
 /** 한국 시간 0시에 바뀌는 날짜 번호 (DB 규칙과 같은 계산) */
 const today = () => Math.floor((Date.now() + offset + 32400000) / 86400000);
@@ -43,6 +45,7 @@ function toast(text) {
 }
 
 function render() {
+  listeners.forEach((cb) => cb());
   if (!pill) return;
   pill.hidden = !accountKey;
   if (!accountKey) { modal.classList.remove("open"); return; }
@@ -91,6 +94,42 @@ export function earnCoins(type) {
     toast(`+${ACT_REWARD[type]} ${COIN_NAME}`);
   }).catch((err) => console.warn("코인 적립 실패:", err));
   return queue;
+}
+
+/** 잔액·요청 내역이 바뀔 때마다 cb 호출. 반환값을 부르면 해제 */
+export function onCoins(cb) {
+  listeners.add(cb);
+  cb();
+  return () => listeners.delete(cb);
+}
+
+/** 내 플레이리스트의 가장 최근 등록 요청 상태와 현재 잔액 */
+export function registrationInfo(plId) {
+  const mine = Object.values(data.spends || {}).filter((s) => s.kind === "register" && s.plId === plId);
+  const last = mine.sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
+  return {
+    ready: Boolean(accountKey) && loaded,
+    balance: balance(),
+    status: last ? last.status || "pending" : ""
+  };
+}
+
+/** 코인 차감과 요청 기록을 한 번에 저장한다 (둘 중 하나만 저장되는 일이 없도록) */
+export async function requestRegistration(pl) {
+  const info = registrationInfo(pl.id);
+  if (!info.ready || busy || info.status === "pending" || info.balance < REGISTER_PRICE) return;
+  busy = true;
+  try {
+    const id = push(coinRef("/spends")).key;
+    await update(coinRef(), {
+      spent: { total: (data.spent?.total || 0) + REGISTER_PRICE, last: id },
+      [`spends/${id}`]: { kind: "register", amt: REGISTER_PRICE, plId: pl.id, title: pl.title || "", ts: Date.now() }
+    });
+    toast(`-${REGISTER_PRICE} ${COIN_NAME} 등록 요청 완료`);
+  } finally {
+    busy = false;
+    render();
+  }
 }
 
 function watch(key) {
