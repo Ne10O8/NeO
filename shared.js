@@ -7,9 +7,9 @@ import {
   getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { mountCompanion, player, setCompanionPage, onSettingsChange as _onSettingsChange } from "./companion.js?v=20261228c";
-import { mountCoins, onCoins as _onCoins } from "./coins.js?v=20261228c";
-export { earnCoins, registrationInfo, requestRegistration, COIN_NAME, REGISTER_PRICE } from "./coins.js?v=20261228c";
+import { mountCompanion, player, setCompanionPage, onSettingsChange as _onSettingsChange } from "./companion.js?v=20261228d";
+import { mountCoins, onCoins as _onCoins } from "./coins.js?v=20261228d";
+export { earnCoins, registrationInfo, requestRegistration, coinBalance, COIN_NAME, REGISTER_PRICE } from "./coins.js?v=20261228d";
 export function onCoins(cb) {
   const un = _onCoins(cb);
   pageDisposers.push(un);
@@ -35,7 +35,7 @@ export function onSettingsChange(cb) {
 export {
   player, getVolume, setVolume, isIntroEnabled, setIntroEnabled,
   playIntro, playBell
-} from "./companion.js?v=20261228c";
+} from "./companion.js?v=20261228d";
 
 /* ---------------- Firebase ---------------- */
 const firebaseConfig = {
@@ -60,7 +60,7 @@ export const KEYS = {
   THEME: "ne10o8_theme_v1"
 };
 
-import { ADMIN_EMAIL, SUB_ADMIN_EMAIL } from "./config.js?v=20261228c";
+import { ADMIN_EMAIL, SUB_ADMIN_EMAIL } from "./config.js?v=20261228d";
 export { ADMIN_EMAIL, SUB_ADMIN_EMAIL };
 
 const GEAR_SVG = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/></svg>`;
@@ -228,7 +228,7 @@ onAuthStateChanged(auth, (user) => {
 
 export async function logout() {
   player.stop(); // 로그아웃하면 재생 중이던 음악도 끈다
-  try { await import("./push.js?v=20261228c").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
+  try { await import("./push.js?v=20261228d").then((m) => m.onLogoutPush()); } catch (_) {} // DM 알림 등록 해제(로그인 정보가 필요하므로 먼저)
   writeInstaSession(null);
   if (state.isAdmin || state.isSubAdmin) {
     try { await signOut(auth); } catch (err) { console.error(err); }
@@ -612,7 +612,7 @@ export function mountShell({ active = "" } = {}) {
       <button id="roleBtn" class="role-btn" type="button">GUEST</button>
     </div>`;
 
-  subscribeSession((sess) => { import("./push.js?v=20261228c").then((m) => m.autoSync(sess)).catch(() => {}); });
+  subscribeSession((sess) => { import("./push.js?v=20261228d").then((m) => m.autoSync(sess)).catch(() => {}); });
   roleBtn = header.querySelector("#roleBtn");
   roleBtn.addEventListener("click", () => {
     if (hasAnyLogin()) logout();

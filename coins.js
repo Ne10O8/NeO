@@ -23,8 +23,10 @@ const listeners = new Set();
 /** 한국 시간 0시에 바뀌는 날짜 번호 (DB 규칙과 같은 계산) */
 const today = () => Math.floor((Date.now() + offset + 32400000) / 86400000);
 const coinRef = (path = "") => ref(db, `neo/coins/${accountKey}${path}`);
-const balance = () => (data.grant?.total || 0) + (data.checkin?.total || 0)
-  + (data.act?.qna?.total || 0) + (data.act?.visit?.total || 0) - (data.spent?.total || 0);
+/** neo/coins/{key} 노드의 잔액 */
+export const coinBalance = (node) => (node?.grant?.total || 0) + (node?.checkin?.total || 0)
+  + (node?.act?.qna?.total || 0) + (node?.act?.visit?.total || 0) - (node?.spent?.total || 0);
+const balance = () => coinBalance(data);
 const todayCount = (type) => (data.act?.[type]?.d === today() ? data.act[type].n : 0);
 
 function nextCheckin() {

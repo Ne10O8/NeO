@@ -16,7 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <link rel="stylesheet" href="./shared.css?v=20261228c" />
+  <link rel="stylesheet" href="./shared.css?v=20261228d" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     main {
@@ -146,6 +146,18 @@
       <div class="section-title"><span>ACCESS LOGS</span></div>
 
       <div class="sub-block">
+        <div class="sub-block-head"><span>BYTE 지급</span></div>
+        <form id="grantForm" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <select id="grantUser" required aria-label="지급할 사용자" style="flex:1; min-width:200px; font:inherit; padding:8px; border:1.5px solid #000; border-radius:8px; background:#fff;"></select>
+          <input type="number" id="grantAmount" min="1" max="10000" step="1" placeholder="수량" required style="width:110px;" />
+          <input type="text" id="grantMemo" maxlength="60" placeholder="메모 (선택, 공개될 수 있음)" style="flex:1; min-width:180px;" />
+          <button type="submit" id="grantBtn" class="action-btn">지급</button>
+        </form>
+        <div id="grantStatus" role="status" style="font-size:12.5px; font-weight:700; min-height:18px;"></div>
+        <div id="grantList" class="log-list"></div>
+      </div>
+
+      <div class="sub-block">
         <div class="sub-block-head">
           <span>IP &amp; MAP · LINKED</span>
           <div class="head-tools">
@@ -233,14 +245,15 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script type="module">
     import {
-      db, ref, remove, onValue, query, limitToLast,
+      db, ref, get, push, update, remove, onValue, query, limitToLast, coinBalance, COIN_NAME, formatTime,
       mountShell, onSessionChange, openLoginModal, escapeHtml
-    } from "./shared.js?v=20261228c";
+    } from "./shared.js?v=20261228d";
 
     if (mountShell({ active: "logs" })) {
       let accessLogs = [];
       let instaAccounts = [];
       let errorReports = [];
+      let coins = {};
       let hideAdminLogs = false;
       let unsubs = [];
       let unifiedMap = null;
@@ -648,6 +661,62 @@
         remove(ref(db, `neo/errorReports/${delBtn.dataset.delError}`)).catch(console.error);
       });
 
+      /* ---- BYTE 지급 (어드민 전용) ---- */
+      const grantUser = document.getElementById("grantUser");
+      const grantStatus = document.getElementById("grantStatus");
+      const accName = (acc) => acc.authType === "signup" || String(acc.id).startsWith("id_")
+        ? `${acc.username || acc.handle || acc.id}${acc.name ? ` (${acc.name})` : ""} · ID`
+        : `@${acc.handle || acc.id}`;
+
+      function renderGrantSection() {
+        const picked = grantUser.value;
+        const accounts = [...instaAccounts].sort((a, b) => accName(a).localeCompare(accName(b), "ko"));
+        grantUser.innerHTML = '<option value="">사용자 선택</option>' + accounts.map((a) =>
+          `<option value="${escapeHtml(a.id)}">${escapeHtml(accName(a))} · ${coinBalance(coins[a.id])} ${COIN_NAME}</option>`).join("");
+        grantUser.value = picked;
+
+        const names = new Map(instaAccounts.map((a) => [a.id, accName(a)]));
+        const history = Object.entries(coins)
+          .flatMap(([key, node]) => Object.values(node?.grants || {}).map((g) => ({ ...g, key })))
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+          .slice(0, 20);
+        document.getElementById("grantList").innerHTML = history.map((g) => `
+          <div class="log-entry">
+            <div style="min-width:0; flex:1;">
+              <div class="log-meta">${escapeHtml(g.time || "")} · ${escapeHtml(names.get(g.key) || g.key)}</div>
+              <div class="log-body">+${Number(g.amt) || 0} ${COIN_NAME}${g.memo ? ` · ${escapeHtml(g.memo)}` : ""}</div>
+            </div>
+          </div>`).join("");
+      }
+
+      document.getElementById("grantForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const key = grantUser.value;
+        const amt = Number(document.getElementById("grantAmount").value);
+        const memo = document.getElementById("grantMemo").value.trim();
+        if (!key || !Number.isInteger(amt) || amt < 1 || amt > 10000) return;
+        const name = grantUser.selectedOptions[0].textContent.split(" · ")[0];
+        if (!confirm(`${name}에게 ${amt} ${COIN_NAME}를 지급할까요?`)) return;
+        const btn = document.getElementById("grantBtn");
+        btn.disabled = true;
+        grantStatus.textContent = "";
+        try {
+          const total = (await get(ref(db, `neo/coins/${key}/grant/total`))).val() || 0;
+          const id = push(ref(db, `neo/coins/${key}/grants`)).key;
+          await update(ref(db, `neo/coins/${key}`), {
+            "grant/total": total + amt,
+            [`grants/${id}`]: { amt, memo, ts: Date.now(), time: formatTime() }
+          });
+          grantStatus.textContent = `${name}에게 ${amt} ${COIN_NAME}를 지급했어요.`;
+          e.target.reset();
+        } catch (err) {
+          console.error(err);
+          grantStatus.textContent = `지급 실패: ${err.code || err.message || "권한 확인 필요"}`;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
       function subscribeAdminLogs() {
         if (unsubs.length) return;
         const onErr = (name) => (err) => {
@@ -665,11 +734,16 @@
             instaAccounts = toArrayDesc(s);
             renderIpSection();
             renderInstaSection();
+            renderGrantSection();
           }, onErr("instaAccounts")),
           onValue(query(ref(db, "neo/errorReports"), limitToLast(200)), (s) => {
             errorReports = toArrayDesc(s);
             renderErrorSection();
-          }, onErr("errorReports"))
+          }, onErr("errorReports")),
+          onValue(ref(db, "neo/coins"), (s) => {
+            coins = s.val() || {};
+            renderGrantSection();
+          }, onErr("coins"))
         ];
       }
 
@@ -678,7 +752,8 @@
         unsubs = [];
         destroyUnifiedMap();
         closeAccountDetail();
-        accessLogs = []; instaAccounts = []; errorReports = [];
+        accessLogs = []; instaAccounts = []; errorReports = []; coins = {};
+        grantUser.innerHTML = ""; grantStatus.textContent = ""; document.getElementById("grantList").innerHTML = "";
         ipLogBody.innerHTML = instaLogBody.innerHTML = signupLogBody.innerHTML = "";
         errorLogList.innerHTML = "";
         ipCountLabel.textContent = instaCountLabel.textContent = signupCountLabel.textContent = errorCountLabel.textContent = "0";
