@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-  <link rel="stylesheet" href="./shared.css?v=20261225i" />
+  <link rel="stylesheet" href="./shared.css?v=20261228a" />
   <script>try{if(localStorage.getItem("ne10o8_intro_v1")!=="off"&&!sessionStorage.getItem("ne10o8_intro_seen_v1"))document.documentElement.classList.add("intro-pending");}catch(_){}</script>
   <style>
     main {
@@ -105,8 +105,8 @@
     import {
       db, ref, push, remove, onValue, query, limitToLast,
       mountShell, onSessionChange, getSession, getActorLabel,
-      escapeHtml, formatTime, getReplyCount, focusHashTarget
-    } from "./shared.js?v=20261225i";
+      escapeHtml, formatTime, getReplyCount, focusHashTarget, earnCoins
+    } from "./shared.js?v=20261228a";
 
     if (mountShell({ active: "qna" })) {
       let sortMode = "BEST";
@@ -205,6 +205,7 @@
                 createdAt: Date.now()
               });
               input.value = "";
+              earnCoins("qna");
             } catch (err) {
               alert("답변 등록에 실패했습니다.");
               console.error(err);
@@ -252,6 +253,7 @@
           });
           qaQuestionInput.value = "";
           qaDetailInput.value = "";
+          earnCoins("qna");
         } catch (err) {
           alert("질문 등록에 실패했습니다.");
           console.error(err);
