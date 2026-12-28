@@ -773,7 +773,7 @@ export function mountCompanion(opts) {
   const closeReport = () => report.classList.remove("open");
   reportBtn.addEventListener("click", () => {
     reportMsg.textContent = "";
-    reportScreen.value = document.body.classList.contains("is-home") ? "홈" : (SCREENS[opts.active] && opts.active !== "home" ? SCREENS[opts.active] : "기타");
+    reportScreen.value = SCREENS[pageActive] || "기타";   // 탭을 옮겨도 지금 보고 있는 화면 기준
     if (!reportName.value) reportName.value = opts.getReporterName();
     report.classList.add("open");
     (reportName.value ? reportInput : reportName).focus();
